@@ -144,6 +144,27 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
                 style = style.bg(colors.bg_selected).add_modifier(Modifier::BOLD);
             }
 
+            let mut title_style = Style::default().fg(colors.text);
+            let mut is_highlighted = false;
+            let title_lower = item.title.to_lowercase();
+
+            for keyword in &app.highlight_keywords {
+                if !keyword.is_empty() && title_lower.contains(&keyword.to_lowercase()) {
+                    is_highlighted = true;
+                    break;
+                }
+            }
+
+            if is_highlighted {
+                title_style = title_style
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD)
+                    .add_modifier(Modifier::ITALIC);
+                if i != app.selected_item {
+                    style = style.bg(Color::Rgb(40, 40, 0));
+                }
+            }
+
             let content = Line::from(vec![
                 Span::styled(
                     format!(" {} ", item.formatted_time),
@@ -153,7 +174,7 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
                     format!(" {} ", item.formatted_source),
                     Style::default().fg(colors.green),
                 ),
-                Span::styled(&item.title, Style::default().fg(colors.text)),
+                Span::styled(&item.title, title_style),
             ]);
 
             ListItem::new(content).style(style)

@@ -40,6 +40,7 @@ pub struct Config {
     pub active_hours_end: u32,
     pub worker_threads: usize,
     pub theme: Theme,
+    pub highlight_keywords: Vec<String>,
 }
 
 impl Default for Config {
@@ -52,6 +53,11 @@ impl Default for Config {
             active_hours_end: 22,
             worker_threads: 4,
             theme: Theme::Black,
+            highlight_keywords: vec![
+                "Indonesia".to_string(),
+                "KPK".to_string(),
+                "Gempa".to_string(),
+            ],
         }
     }
 }

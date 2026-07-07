@@ -91,7 +91,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
-    let mut app = App::new(db, config.theme);
+    let mut app = App::new(db, config.theme, config.highlight_keywords.clone());
     app.on_tick();
 
     loop {

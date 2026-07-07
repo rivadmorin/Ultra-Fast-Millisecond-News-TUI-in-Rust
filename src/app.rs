@@ -30,12 +30,13 @@ pub struct App {
     pub is_showing_help: bool,
     pub search_query: String,
     pub theme: Theme,
+    pub highlight_keywords: Vec<String>,
     pub refresh_countdown: i64,
     last_db_change: u64,
 }
 
 impl App {
-    pub fn new(db: Arc<Db>, theme: Theme) -> Self {
+    pub fn new(db: Arc<Db>, theme: Theme, highlight_keywords: Vec<String>) -> Self {
         let categories = get_categories();
         App {
             db,
@@ -50,6 +51,7 @@ impl App {
             is_showing_help: false,
             search_query: String::new(),
             theme,
+            highlight_keywords,
             refresh_countdown: 0,
             last_db_change: 0,
         }
@@ -167,7 +169,7 @@ impl App {
                 if self.view_mode == ViewMode::Reading {
                     self.view_mode = if self
                         .items
-                        .get(0)
+                        .first()
                         .map(|i| i.source.as_str() == "DuckDuckGo")
                         .unwrap_or(false)
                     {
@@ -213,7 +215,7 @@ impl App {
                 if self.view_mode == ViewMode::Reading {
                     self.view_mode = if self
                         .items
-                        .get(0)
+                        .first()
                         .map(|i| i.source.as_str() == "DuckDuckGo")
                         .unwrap_or(false)
                     {
