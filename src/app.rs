@@ -41,6 +41,9 @@ pub struct App {
     pub search_query: String,
     pub refresh_countdown: i64,
     last_db_change: u64,
+    last_search_query: String,
+    last_is_searching: bool,
+    last_selected_category: usize,
     pub settings_selected_field: SettingsField,
     pub settings_edit_mode: bool,
     pub settings_edit_buffer: String,
@@ -65,6 +68,9 @@ impl App {
             search_query: String::new(),
             refresh_countdown: 0,
             last_db_change: 0,
+            last_search_query: String::new(),
+            last_is_searching: false,
+            last_selected_category: 0,
             settings_selected_field: SettingsField::Keywords,
             settings_edit_mode: false,
             settings_edit_buffer: String::new(),
@@ -79,14 +85,26 @@ impl App {
         let next = self.db.next_fetch_timestamp.load(Ordering::Relaxed);
         self.refresh_countdown = (next - now).max(0);
 
+        let query_changed = self.search_query != self.last_search_query;
+        let category_changed = self.selected_category != self.last_selected_category;
+        let db_changed = current_change > self.last_db_change;
+        let searching_changed = self.is_searching != self.last_is_searching;
+
+        #[allow(clippy::collapsible_if)]
         if self.view_mode != ViewMode::GlobalSearch
-            && (self.is_searching || current_change > self.last_db_change)
+            && (db_changed || query_changed || category_changed || searching_changed)
         {
             self.fetch_items_from_db();
-            if let Ok(stats) = self.db.get_stats() {
-                self.stats = stats;
+            #[allow(clippy::collapsible_if)]
+            if db_changed {
+                if let Ok(stats) = self.db.get_stats() {
+                    self.stats = stats;
+                }
             }
             self.last_db_change = current_change;
+            self.last_search_query = self.search_query.clone();
+            self.last_selected_category = self.selected_category;
+            self.last_is_searching = self.is_searching;
         }
     }
 
