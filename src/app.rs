@@ -1,4 +1,4 @@
-use crate::config::Theme;
+use crate::config::{Config, Theme};
 use crate::db::{Db, NewsItem};
 use crate::scraper::Scraper;
 use crate::sources::get_categories;
@@ -15,10 +15,20 @@ pub enum ViewMode {
     Main,
     Reading,
     GlobalSearch,
+    Settings,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SettingsField {
+    Keywords,
+    FetchIntervalActive,
+    FetchIntervalIdle,
+    Theme,
 }
 
 pub struct App {
     pub db: Arc<Db>,
+    pub config: Config,
     pub categories: Vec<&'static str>,
     pub selected_category: usize,
     pub selected_item: usize,
@@ -29,17 +39,20 @@ pub struct App {
     pub is_searching: bool,
     pub is_showing_help: bool,
     pub search_query: String,
-    pub theme: Theme,
-    pub highlight_keywords: Vec<String>,
     pub refresh_countdown: i64,
     last_db_change: u64,
+    pub settings_selected_field: SettingsField,
+    pub settings_edit_mode: bool,
+    pub settings_edit_buffer: String,
+    pub settings_selected_keyword_idx: usize,
 }
 
 impl App {
-    pub fn new(db: Arc<Db>, theme: Theme, highlight_keywords: Vec<String>) -> Self {
+    pub fn new(db: Arc<Db>, config: Config) -> Self {
         let categories = get_categories();
         App {
             db,
+            config,
             categories,
             selected_category: 0,
             selected_item: 0,
@@ -50,10 +63,12 @@ impl App {
             is_searching: false,
             is_showing_help: false,
             search_query: String::new(),
-            theme,
-            highlight_keywords,
             refresh_countdown: 0,
             last_db_change: 0,
+            settings_selected_field: SettingsField::Keywords,
+            settings_edit_mode: false,
+            settings_edit_buffer: String::new(),
+            settings_selected_keyword_idx: 0,
         }
     }
 
@@ -124,6 +139,124 @@ impl App {
         }
     }
 
+    #[allow(clippy::collapsible_if)]
+    pub fn handle_settings_input(&mut self, key: crossterm::event::KeyEvent) {
+        use crossterm::event::KeyCode;
+        if self.settings_edit_mode {
+            match key.code {
+                KeyCode::Enter => {
+                    self.settings_edit_mode = false;
+                    match self.settings_selected_field {
+                        SettingsField::Keywords => {
+                            if !self.settings_edit_buffer.is_empty() {
+                                self.config
+                                    .highlight_keywords
+                                    .push(self.settings_edit_buffer.clone());
+                            }
+                        }
+                        SettingsField::FetchIntervalActive => {
+                            if let Ok(val) = self.settings_edit_buffer.parse::<u64>() {
+                                self.config.fetch_interval_active_seconds = val;
+                            }
+                        }
+                        SettingsField::FetchIntervalIdle => {
+                            if let Ok(val) = self.settings_edit_buffer.parse::<u64>() {
+                                self.config.fetch_interval_idle_seconds = val;
+                            }
+                        }
+                        _ => {}
+                    }
+                    let _ = self.config.save();
+                }
+                KeyCode::Esc => {
+                    self.settings_edit_mode = false;
+                }
+                KeyCode::Backspace => {
+                    self.settings_edit_buffer.pop();
+                }
+                KeyCode::Char(c) => {
+                    self.settings_edit_buffer.push(c);
+                }
+                _ => {}
+            }
+            return;
+        }
+        match key.code {
+            KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('c') => {
+                self.view_mode = ViewMode::Main;
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                self.settings_selected_field = match self.settings_selected_field {
+                    SettingsField::Keywords => SettingsField::FetchIntervalActive,
+                    SettingsField::FetchIntervalActive => SettingsField::FetchIntervalIdle,
+                    SettingsField::FetchIntervalIdle => SettingsField::Theme,
+                    SettingsField::Theme => SettingsField::Theme,
+                };
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                self.settings_selected_field = match self.settings_selected_field {
+                    SettingsField::Theme => SettingsField::FetchIntervalIdle,
+                    SettingsField::FetchIntervalIdle => SettingsField::FetchIntervalActive,
+                    SettingsField::FetchIntervalActive => SettingsField::Keywords,
+                    SettingsField::Keywords => SettingsField::Keywords,
+                };
+            }
+            KeyCode::Right | KeyCode::Char('l') => {
+                if self.settings_selected_field == SettingsField::Keywords {
+                    if !self.config.highlight_keywords.is_empty()
+                        && self.settings_selected_keyword_idx
+                            < self.config.highlight_keywords.len() - 1
+                    {
+                        self.settings_selected_keyword_idx += 1;
+                    }
+                }
+            }
+            KeyCode::Left | KeyCode::Char('h') => {
+                if self.settings_selected_field == SettingsField::Keywords {
+                    if self.settings_selected_keyword_idx > 0 {
+                        self.settings_selected_keyword_idx -= 1;
+                    }
+                }
+            }
+            KeyCode::Enter => match self.settings_selected_field {
+                SettingsField::Keywords
+                | SettingsField::FetchIntervalActive
+                | SettingsField::FetchIntervalIdle => {
+                    self.settings_edit_mode = true;
+                    self.settings_edit_buffer.clear();
+                }
+                SettingsField::Theme => {
+                    self.config.theme = match self.config.theme {
+                        Theme::Black => Theme::White,
+                        Theme::White => Theme::DeepBlue,
+                        Theme::DeepBlue => Theme::Matrix,
+                        Theme::Matrix => Theme::Black,
+                    };
+                    let _ = self.config.save();
+                }
+            },
+            KeyCode::Char('d') | KeyCode::Delete => {
+                if self.settings_selected_field == SettingsField::Keywords
+                    && !self.config.highlight_keywords.is_empty()
+                {
+                    if self.settings_selected_keyword_idx < self.config.highlight_keywords.len() {
+                        self.config
+                            .highlight_keywords
+                            .remove(self.settings_selected_keyword_idx);
+                        if self.settings_selected_keyword_idx
+                            >= self.config.highlight_keywords.len()
+                            && self.settings_selected_keyword_idx > 0
+                        {
+                            self.settings_selected_keyword_idx -= 1;
+                        }
+                        let _ = self.config.save();
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub fn on_key(&mut self, key: crossterm::event::KeyEvent) {
         use crossterm::event::KeyCode;
 
@@ -132,6 +265,10 @@ impl App {
             return;
         }
 
+        if self.view_mode == ViewMode::Settings {
+            self.handle_settings_input(key);
+            return;
+        }
         if self.is_searching {
             match key.code {
                 KeyCode::Enter => {
@@ -181,6 +318,8 @@ impl App {
                     self.view_mode = ViewMode::Main;
                     self.search_query.clear();
                     self.fetch_items_from_db();
+                } else if self.view_mode == ViewMode::Settings {
+                    self.view_mode = ViewMode::Main;
                 } else {
                     self.should_quit = true;
                 }
@@ -194,11 +333,14 @@ impl App {
                 self.search_query.clear();
                 self.view_mode = ViewMode::GlobalSearch;
             }
+            KeyCode::Char('c') => {
+                self.view_mode = ViewMode::Settings;
+            }
             KeyCode::Char('?') | KeyCode::F(1) => {
                 self.is_showing_help = true;
             }
             KeyCode::Char('t') => {
-                self.theme = match self.theme {
+                self.config.theme = match self.config.theme {
                     Theme::Black => Theme::White,
                     Theme::White => Theme::DeepBlue,
                     Theme::DeepBlue => Theme::Matrix,

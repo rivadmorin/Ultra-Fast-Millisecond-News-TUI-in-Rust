@@ -16,10 +16,39 @@ pub struct NewsArticle {
     pub scraped_at: String,
 }
 
+use lazy_static::lazy_static;
+
+lazy_static! {
+    pub static ref REQWEST_CLIENT: reqwest::blocking::Client = reqwest::blocking::Client::builder().user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36").timeout(std::time::Duration::from_secs(10)).build().unwrap();
+}
+
 pub struct Scraper;
 
 impl Scraper {
+    #[allow(clippy::collapsible_if)]
     pub fn fetch_raw(url: &str) -> Result<Vec<u8>> {
+        // Try fast path first
+        let mut needs_stealth = false;
+        match REQWEST_CLIENT.get(url).send() {
+            Ok(resp) => {
+                if resp.status().is_success() {
+                    if let Ok(bytes) = resp.bytes() {
+                        return Ok(bytes.to_vec());
+                    }
+                } else if resp.status().as_u16() == 403 || resp.status().as_u16() == 401 || resp.status().as_u16() == 503 {
+                    needs_stealth = true;
+                }
+            }
+            Err(_) => {
+                return Err(anyhow!("Network error or invalid domain."));
+            }
+        }
+
+        if !needs_stealth {
+            return Err(anyhow!("HTTP error or non-XML content, not blocked by Cloudflare."));
+        }
+
+        // Fallback to slow stealthy python session ONLY if 403/401/503
         let result: PyResult<Vec<u8>> = Python::with_gil(|py| {
             let scrapling = py.import("scrapling")?;
             let fetchers = scrapling.getattr("fetchers")?;

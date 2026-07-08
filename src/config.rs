@@ -51,7 +51,7 @@ impl Default for Config {
             fetch_interval_idle_seconds: 300,
             active_hours_start: 6,
             active_hours_end: 22,
-            worker_threads: 4,
+            worker_threads: 50,
             theme: Theme::Black,
             highlight_keywords: vec![
                 "Indonesia".to_string(),
@@ -84,6 +84,18 @@ impl Config {
             }
         }
         Config::default()
+    }
+
+    pub fn save(&self) -> Result<(), std::io::Error> {
+        if let Some(proj_dirs) = ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
+            let config_dir = proj_dirs.config_dir();
+            let config_path = config_dir.join("config.toml");
+            let _ = fs::create_dir_all(config_dir);
+            if let Ok(toml) = toml::to_string_pretty(self) {
+                fs::write(config_path, toml)?;
+            }
+        }
+        Ok(())
     }
 }
 

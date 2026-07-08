@@ -5,7 +5,7 @@ pub struct FeedSource {
 }
 
 pub fn get_sources() -> Vec<FeedSource> {
-    vec![
+    let mut sources = vec![
         // ==========================================
         // INDONESIA (Premium & Regional)
         // ==========================================
@@ -931,11 +931,21 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Legal",
             source_name: "DOJ News",
         },
-    ]
+    ];
+
+    for (url, name, category) in crate::seed_data::get_seed_sources() {
+        sources.push(FeedSource {
+            url,
+            source_name: name,
+            category,
+        });
+    }
+
+    sources
 }
 
 pub fn get_categories() -> Vec<&'static str> {
-    vec![
+    let mut cats = vec![
         "All",
         "Indonesia",
         "World",
@@ -951,7 +961,17 @@ pub fn get_categories() -> Vec<&'static str> {
         "Gaming",
         "Auto",
         "Legal",
-    ]
+        "Teknologi",
+        "Nasional",
+        "Internasional",
+        "Ekonomi",
+        "Olahraga",
+        "Hiburan",
+        "Sains",
+    ];
+    cats.sort();
+    cats.dedup();
+    cats
 }
 
 #[cfg(test)]
