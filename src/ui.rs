@@ -1,4 +1,4 @@
-use crate::app::{App, ViewMode};
+use crate::app::{App, SettingsField, ViewMode};
 use crate::config::Theme;
 use chrono::{TimeZone, Timelike, Utc};
 use ratatui::{
@@ -58,7 +58,7 @@ impl ThemeColors {
 }
 
 pub fn draw(f: &mut Frame, app: &mut App) {
-    let colors = ThemeColors::from_theme(app.theme);
+    let colors = ThemeColors::from_theme(app.config.theme);
 
     f.render_widget(
         Block::default().style(Style::default().bg(colors.bg)),
@@ -73,6 +73,7 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     match app.view_mode {
         ViewMode::Reading => draw_reading_view(f, app, chunks[0], &colors),
         ViewMode::Main | ViewMode::GlobalSearch => draw_main_view(f, app, chunks[0], &colors),
+        ViewMode::Settings => draw_settings_view(f, app, chunks[0], &colors),
     }
 
     draw_help_bar(f, app, chunks[1], &colors);
@@ -148,7 +149,7 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
             let mut is_highlighted = false;
             let title_lower = item.title.to_lowercase();
 
-            for keyword in &app.highlight_keywords {
+            for keyword in &app.config.highlight_keywords {
                 if !keyword.is_empty() && title_lower.contains(&keyword.to_lowercase()) {
                     is_highlighted = true;
                     break;
@@ -257,7 +258,7 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
         ),
         Span::raw(" | "),
         Span::styled(
-            format!("Theme: {:?}", app.theme),
+            format!("Theme: {:?}", app.config.theme),
             Style::default().fg(colors.cyan),
         ),
     ]);
@@ -462,4 +463,92 @@ fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
             Constraint::Percentage((100 - percent_x) / 2),
         ])
         .split(popup_layout[1])[1]
+}
+
+fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
+    let block = Block::default()
+        .title(Span::styled(
+            " Settings ",
+            Style::default()
+                .fg(colors.cyan)
+                .add_modifier(Modifier::BOLD),
+        ))
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(colors.gray));
+
+    let mut list_items = Vec::new();
+
+    let active_style = Style::default()
+        .fg(colors.cyan)
+        .add_modifier(Modifier::REVERSED);
+    let normal_style = Style::default().fg(colors.text);
+
+    // Keywords
+    let kw_style = if app.settings_selected_field == SettingsField::Keywords {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut kw_text = format!("Highlight Keywords: {:?}", app.config.highlight_keywords);
+    if app.settings_selected_field == SettingsField::Keywords && app.settings_edit_mode {
+        kw_text = format!("Highlight Keywords (Add): {}_", app.settings_edit_buffer);
+    } else if app.settings_selected_field == SettingsField::Keywords {
+        kw_text.push_str(" [Press Enter to Add, Left/Right to Select, Del to Remove]");
+        if !app.config.highlight_keywords.is_empty() {
+            kw_text.push_str(&format!(
+                " (Selected idx: {})",
+                app.settings_selected_keyword_idx
+            ));
+        }
+    }
+    list_items.push(ListItem::new(Span::styled(kw_text, kw_style)));
+
+    // Fetch Interval Active
+    let fa_style = if app.settings_selected_field == SettingsField::FetchIntervalActive {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut fa_text = format!(
+        "Fetch Interval Active (s): {}",
+        app.config.fetch_interval_active_seconds
+    );
+    if app.settings_selected_field == SettingsField::FetchIntervalActive && app.settings_edit_mode {
+        fa_text = format!("Fetch Interval Active (s): {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(fa_text, fa_style)));
+
+    // Fetch Interval Idle
+    let fi_style = if app.settings_selected_field == SettingsField::FetchIntervalIdle {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut fi_text = format!(
+        "Fetch Interval Idle (s): {}",
+        app.config.fetch_interval_idle_seconds
+    );
+    if app.settings_selected_field == SettingsField::FetchIntervalIdle && app.settings_edit_mode {
+        fi_text = format!("Fetch Interval Idle (s): {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(fi_text, fi_style)));
+
+    // Theme
+    let th_style = if app.settings_selected_field == SettingsField::Theme {
+        active_style
+    } else {
+        normal_style
+    };
+    let th_text = format!("Theme: {:?}", app.config.theme);
+    list_items.push(ListItem::new(Span::styled(th_text, th_style)));
+
+    let items_list = List::new(list_items)
+        .block(block)
+        .style(Style::default().bg(colors.bg));
+
+    f.render_widget(items_list, area);
+
+    if app.is_showing_help {
+        draw_help_popup(f, app, colors);
+    }
 }

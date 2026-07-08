@@ -3,6 +3,7 @@ mod config;
 mod db;
 mod fetcher;
 mod scraper;
+mod seed_data;
 mod sources;
 mod ui;
 
@@ -91,7 +92,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
-    let mut app = App::new(db, config.theme, config.highlight_keywords.clone());
+    let mut app = App::new(db, config.clone());
     app.on_tick();
 
     loop {
