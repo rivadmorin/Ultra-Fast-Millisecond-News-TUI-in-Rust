@@ -3,7 +3,6 @@ mod config;
 mod db;
 mod fetcher;
 mod scraper;
-mod seed_data;
 mod sources;
 mod ui;
 
@@ -11,7 +10,9 @@ use app::{App, AppEvent};
 use config::Config;
 use db::Db;
 use directories::ProjectDirs;
-use std::{env, error::Error, io, sync::Arc};
+use std::{error::Error, io, sync::Arc};
+use simplelog::{WriteLogger, LevelFilter, Config as LogConfig};
+use std::fs::File;
 
 use crossterm::{
     event::{self, Event as CEvent},
@@ -23,18 +24,28 @@ use tokio::time::Duration;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let args: Vec<String> = env::args().collect();
-
-    if args.len() > 1 && args[1] == "--scrape" {
-        let url = if args.len() > 2 {
-            &args[2]
-        } else {
-            "https://techcrunch.com/2024/03/18/nvidia-blackwell-gpu-b200/"
-        };
-        println!("Scraping URL: {}", url);
-        scraper::run_example_scraper(url)?;
-        return Ok(());
+    let log_path = if let Some(proj_dirs) = ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
+        let log_dir = proj_dirs.data_local_dir();
+        let _ = std::fs::create_dir_all(log_dir);
+        log_dir.join("live_news_tui.log")
+    } else {
+        std::path::PathBuf::from("live_news_tui.log")
+    };
+    if let Ok(file) = File::create(log_path) {
+        let _ = WriteLogger::init(
+            LevelFilter::Info,
+            LogConfig::default(),
+            file,
+        );
     }
+
+    let original_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic_info| {
+        let _ = disable_raw_mode();
+        let mut stdout = io::stdout();
+        let _ = execute!(stdout, LeaveAlternateScreen);
+        original_hook(panic_info);
+    }));
 
     let config = Config::load();
 
@@ -51,7 +62,18 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let db_cleanup = Arc::clone(&db);
     let policy = config.retention.clone();
     tokio::spawn(async move {
-        let _ = db_cleanup.cleanup_old_data(&policy);
+        // Run auto-cleanup check on startup
+        if let Ok(size_bytes) = db_cleanup.get_db_size() {
+            if size_bytes > 500 * 1024 * 1024 {
+                log::info!("Database size exceeds 500 MB ({:.2} MB). Running startup cleanup and vacuum...", size_bytes as f64 / 1024.0 / 1024.0);
+                let _ = db_cleanup.cleanup_old_data(&policy);
+                let _ = db_cleanup.vacuum();
+            } else {
+                let _ = db_cleanup.cleanup_old_data(&policy);
+            }
+        } else {
+            let _ = db_cleanup.cleanup_old_data(&policy);
+        }
     });
 
     let fetch_db = Arc::clone(&db);

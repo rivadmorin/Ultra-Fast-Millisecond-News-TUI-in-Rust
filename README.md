@@ -68,14 +68,83 @@ graph TD
 
 ## 🛠️ Panduan Instalasi & DevOps
 
-### 1. Prasyarat
+### 1. Prasyarat Sistem
 - **Rust Toolchain** (v1.75+)
 - **Python** (v3.10+)
-- **Dependencies**: `pip install scrapling duckduckgo-search`
+- **Git** (Diperlukan untuk kloning dan instalasi)
+- **Debian/Ubuntu**: `pkg-config`, `libssl-dev`
+- **Python dependencies**: `scrapling`, `duckduckgo-search`
 
-### 2. Instalasi Satu Perintah
+---
+
+### 2. Panduan Instalasi Linux (Debian/Ubuntu)
+
+#### Cara A: Kloning Manual & Skrip Interaktif
 ```bash
+git clone https://github.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust.git
+cd Ultra-Fast-Millisecond-News-TUI-in-Rust
 ./install.sh
+```
+
+#### Cara B: One-Line Installer (Instalasi Cepat)
+Pemasangan otomatis dan setup dependensi dalam satu perintah:
+```bash
+curl -sSf https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust/master/install.sh | bash
+```
+
+#### Menjalankan Aplikasi
+Gunakan launcher untuk langsung masuk ke aplikasi:
+```bash
+./run.sh
+# Atau panggil langsung dari terminal
+live_news_tui
+```
+
+#### Uninstaller Satu Perintah
+```bash
+# Via skrip lokal
+./uninstall.sh
+
+# Via One-Liner Curl
+curl -sSf https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust/master/uninstall.sh | bash
+```
+
+---
+
+### 3. Panduan Instalasi Windows (PowerShell)
+
+#### Cara A: Kloning Manual & Skrip Interaktif
+Buka PowerShell (Run as Administrator jika ingin memasang dependensi otomatis):
+```powershell
+git clone https://github.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust.git
+cd Ultra-Fast-Millisecond-News-TUI-in-Rust
+Set-ExecutionPolicy Bypass -Scope Process -Force
+.\install.ps1
+```
+
+#### Cara B: One-Line Installer (Instalasi Cepat)
+Jalankan di jendela PowerShell:
+```powershell
+irm https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust/master/install.ps1 | iex
+```
+
+#### Menjalankan Aplikasi
+Jalankan launcher atau klik ganda berkas `run.bat`:
+```cmd
+run.bat
+```
+Atau dari terminal:
+```powershell
+live_news_tui
+```
+
+#### Uninstaller Satu Perintah
+```powershell
+# Via skrip lokal
+.\uninstall.ps1
+
+# Via One-Liner PowerShell
+irm https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust/master/uninstall.ps1 | iex
 ```
 
 ---

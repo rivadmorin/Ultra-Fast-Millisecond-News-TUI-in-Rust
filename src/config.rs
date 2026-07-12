@@ -41,6 +41,7 @@ pub struct Config {
     pub worker_threads: usize,
     pub theme: Theme,
     pub highlight_keywords: Vec<String>,
+    pub ai_search_prefix: String,
 }
 
 impl Default for Config {
@@ -51,13 +52,14 @@ impl Default for Config {
             fetch_interval_idle_seconds: 300,
             active_hours_start: 6,
             active_hours_end: 22,
-            worker_threads: 50,
+            worker_threads: 8,
             theme: Theme::Black,
             highlight_keywords: vec![
                 "Indonesia".to_string(),
                 "KPK".to_string(),
                 "Gempa".to_string(),
             ],
+            ai_search_prefix: String::new(),
         }
     }
 }
@@ -71,8 +73,18 @@ impl Config {
 
             if config_path.exists() {
                 if let Ok(content) = fs::read_to_string(&config_path) {
-                    if let Ok(config) = toml::from_str(&content) {
-                        return config;
+                    match toml::from_str(&content) {
+                        Ok(config) => return config,
+                        Err(e) => {
+                            log::error!("Failed to parse config TOML: {}. Backing up and resetting.", e);
+                            let corrupt_path = config_dir.join("config.toml.corrupt");
+                            let _ = fs::rename(&config_path, &corrupt_path);
+                            let config = Config::default();
+                            if let Ok(toml) = toml::to_string_pretty(&config) {
+                                let _ = fs::write(&config_path, toml);
+                            }
+                            return config;
+                        }
                     }
                 }
             } else {
@@ -90,10 +102,10 @@ impl Config {
         if let Some(proj_dirs) = ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
             let config_dir = proj_dirs.config_dir();
             let config_path = config_dir.join("config.toml");
-            let _ = fs::create_dir_all(config_dir);
-            if let Ok(toml) = toml::to_string_pretty(self) {
-                fs::write(config_path, toml)?;
-            }
+            fs::create_dir_all(config_dir)?;
+            let toml = toml::to_string_pretty(self)
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+            fs::write(config_path, toml)?;
         }
         Ok(())
     }
