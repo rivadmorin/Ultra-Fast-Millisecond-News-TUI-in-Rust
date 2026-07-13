@@ -24,7 +24,7 @@ function checkUrl(url) {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
         'Accept': 'application/xml, text/xml, */*'
       },
-      timeout: 5000
+      timeout: 15000
     };
     const req = https.get(url, options, (res) => {
       let data = '';
@@ -39,7 +39,7 @@ function checkUrl(url) {
     });
     req.on('timeout', () => {
       req.destroy();
-      resolve({ url, statusCode: 0, isOk: false, error: 'Timeout after 5s' });
+      resolve({ url, statusCode: 0, isOk: false, error: 'Timeout after 15s' });
     });
   });
 }
