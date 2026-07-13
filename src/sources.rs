@@ -36,6 +36,21 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Indonesia",
             source_name: "Politik Indonesia",
         },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengamanan+demo+polri&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Pengamanan Demo",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jalur+diblokir+OR+rekayasa+lalu+lintas+polri&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Rekayasa Lintas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jalan+ditutup+OR+jalur+terputus+OR+jalan+longsor+OR+banjir+jalan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Jalur Terhambat",
+        },
         // ==========================================
         // GEOPOLITICS
         // ==========================================
@@ -53,6 +68,16 @@ pub fn get_sources() -> Vec<FeedSource> {
             url: "https://news.google.com/rss/search?q=geopolitik&hl=id&gl=ID&ceid=ID:id",
             category: "Geopolitics",
             source_name: "Geopolitik Indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitik+indonesia+OR+geopolitics+global&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News - Geopolitik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+internasional+OR+kabar+dunia&hl=id&gl=ID&ceid=ID:id",
+            category: "World",
+            source_name: "Google News - Internasional",
         },
         // ==========================================
         // FINANCE ADDITIONAL STOCK FEEDS
@@ -77,9 +102,39 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Finance",
             source_name: "Investasi Saham",
         },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ihsg+hari+ini+OR+pergerakan+ihsg+OR+indeks+harga+saham+gabungan&hl=id&gl=ID&ceid=ID:id",
+            category: "Finance",
+            source_name: "Google News - IHSG Saham",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=stabilitas+pasar+saham+OR+stabilitas+pasar+modal+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Finance",
+            source_name: "Google News - Stabilitas Pasar",
+        },
+        FeedSource {
+            url: "https://www.cnbcindonesia.com/market/rss",
+            category: "Finance",
+            source_name: "CNBC Indonesia - Market",
+        },
         // ==========================================
         // AI
         // ==========================================
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kecerdasan+buatan+OR+artificial+intelligence+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "AI",
+            source_name: "Google News - AI Indonesia",
+        },
+        FeedSource {
+            url: "https://www.wired.com/feed/tag/ai/latest/rss",
+            category: "AI",
+            source_name: "Wired - AI",
+        },
+        FeedSource {
+            url: "https://id.techinasia.com/feed",
+            category: "Tech",
+            source_name: "Tech in Asia Indonesia",
+        },
         FeedSource {
             url: "https://news.google.com/rss/search?q=agentic%20ai&hl=en-US&gl=US&ceid=US:en",
             category: "AI",
@@ -2073,6 +2128,221 @@ pub fn get_sources() -> Vec<FeedSource> {
         // ==========================================
         // INDONESIA
         // ==========================================
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+aceh&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Aceh",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sumatera+utara&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sumatera Utara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sumatera+barat&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sumatera Barat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+riau&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Riau",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+kepulauan+riau&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Kepulauan Riau",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+jambi&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Jambi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+bengkulu&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Bengkulu",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sumatera+selatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sumatera Selatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+bangka+belitung&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Bangka Belitung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+lampung&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Lampung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+banten&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Banten",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+jakarta&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - DKI Jakarta",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+jawa+barat&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Jawa Barat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+jawa+tengah&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Jawa Tengah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+yogyakarta&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - DI Yogyakarta",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+jawa+timur&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Jawa Timur",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+bali&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Bali",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+nusa+tenggara+barat&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Nusa Tenggara Barat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+nusa+tenggara+timur&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Nusa Tenggara Timur",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+kalimantan+barat&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Kalimantan Barat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+kalimantan+tengah&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Kalimantan Tengah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+kalimantan+selatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Kalimantan Selatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+kalimantan+timur&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Kalimantan Timur",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+kalimantan+utara&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Kalimantan Utara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sulawesi+utara&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sulawesi Utara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+gorontalo&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Gorontalo",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sulawesi+tengah&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sulawesi Tengah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sulawesi+barat&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sulawesi Barat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sulawesi+selatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sulawesi Selatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+sulawesi+tenggara&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Sulawesi Tenggara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+maluku&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Maluku",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+maluku+utara&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Maluku Utara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+papua+barat&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Papua Barat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+papua&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Papua",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+papua+tengah&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Papua Tengah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+papua+pegunungan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Papua Pegunungan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+papua+selatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Papua Selatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+papua+barat+daya&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Papua Barat Daya",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+surabaya&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Surabaya",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+bandung&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Bandung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+medan&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Medan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+makassar&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Makassar",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=berita+semarang&hl=id&gl=ID&ceid=ID:id",
+            category: "Indonesia",
+            source_name: "Google News - Semarang",
+        },
         FeedSource {
             url: "https://www.antaranews.com/rss/terkini.xml",
             category: "Indonesia",
