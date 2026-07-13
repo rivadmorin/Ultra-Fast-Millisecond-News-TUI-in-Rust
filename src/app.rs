@@ -7,6 +7,7 @@ use chrono::TimeZone;
 pub enum AppEvent {
     Tick,
     Input(crossterm::event::KeyEvent),
+    DbResult(Vec<NewsItem>),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -80,6 +81,8 @@ pub struct App {
     pub custom_feed_name: String,
     pub custom_feed_cat: String,
     pub highlight_unread_counts: std::collections::HashMap<String, usize>,
+    pub event_tx: Option<tokio::sync::mpsc::UnboundedSender<AppEvent>>,
+    pub category_cache: std::collections::HashMap<String, Vec<NewsItem>>,
 }
 
 impl App {
@@ -129,6 +132,8 @@ impl App {
             custom_feed_name: String::new(),
             custom_feed_cat: String::new(),
             highlight_unread_counts,
+            event_tx: None,
+            category_cache: std::collections::HashMap::new(),
         }
     }
 
@@ -185,29 +190,84 @@ impl App {
         let cat = if self.categories[self.selected_category] == "All" {
             None
         } else {
-            Some(self.categories[self.selected_category])
+            Some(self.categories[self.selected_category].to_string())
         };
 
         let search = if self.search_query.is_empty() {
             None
         } else {
-            Some(self.search_query.as_str())
+            Some(self.search_query.clone())
         };
 
         let highlight_kws = if self.show_highlights_only {
-            Some(self.config.highlight_keywords.as_slice())
+            Some(self.config.highlight_keywords.clone())
         } else {
             None
         };
 
-        if let Ok(new_items) = self.db.get_latest_items(200, cat, search, highlight_kws) {
-            self.items = new_items;
+        // Cache key for non-search views
+        let cache_key = if search.is_none() {
+            Some(format!("{}:{}", self.categories[self.selected_category], self.show_highlights_only))
+        } else {
+            None
+        };
 
-            if self.items.is_empty() {
-                self.selected_item = 0;
-            } else if self.selected_item >= self.items.len() {
-                self.selected_item = self.items.len() - 1;
+        if let Some(ref key) = cache_key {
+            if let Some(cached_items) = self.category_cache.get(key) {
+                self.items = cached_items.clone();
+                if self.items.is_empty() {
+                    self.selected_item = 0;
+                } else if self.selected_item >= self.items.len() {
+                    self.selected_item = self.items.len() - 1;
+                }
+                return; // Return immediately from memory cache!
             }
+        }
+
+        // If not in cache, fetch asynchronously using spawn_blocking
+        if let Some(ref tx) = self.event_tx {
+            let db = Arc::clone(&self.db);
+            let tx_clone = tx.clone();
+            
+            tokio::spawn(async move {
+                let res = tokio::task::spawn_blocking(move || {
+                    db.get_latest_items(
+                        200,
+                        cat.as_deref(),
+                        search.as_deref(),
+                        highlight_kws.as_deref(),
+                    )
+                }).await;
+
+                if let Ok(Ok(items)) = res {
+                    let _ = tx_clone.send(AppEvent::DbResult(items));
+                }
+            });
+        } else {
+            // Fallback for startup when event_tx is not set yet
+            if let Ok(new_items) = self.db.get_latest_items(200, cat.as_deref(), search.as_deref(), highlight_kws.as_deref()) {
+                self.items = new_items;
+                if self.items.is_empty() {
+                    self.selected_item = 0;
+                } else if self.selected_item >= self.items.len() {
+                    self.selected_item = self.items.len() - 1;
+                }
+            }
+        }
+    }
+
+    pub fn on_db_result(&mut self, items: Vec<NewsItem>) {
+        // Cache the items if we are not in search mode
+        if self.search_query.is_empty() {
+            let key = format!("{}:{}", self.categories[self.selected_category], self.show_highlights_only);
+            self.category_cache.insert(key, items.clone());
+        }
+
+        self.items = items;
+        if self.items.is_empty() {
+            self.selected_item = 0;
+        } else if self.selected_item >= self.items.len() {
+            self.selected_item = self.items.len() - 1;
         }
     }
 
@@ -549,8 +609,8 @@ impl App {
         let searching_changed = self.is_searching != self.last_is_searching;
 
         if db_changed || query_changed || category_changed || searching_changed {
-            self.fetch_items_from_db();
             if db_changed {
+                self.category_cache.clear();
                 if let Ok(stats) = self.db.get_stats() {
                     self.stats = stats;
                 }
@@ -559,6 +619,7 @@ impl App {
                     self.load_insights_data();
                 }
             }
+            self.fetch_items_from_db();
             self.last_db_change = current_change;
             self.last_search_query = self.search_query.clone();
             self.last_selected_category = self.selected_category;
@@ -616,7 +677,7 @@ impl App {
                     if !self.items.is_empty() {
                         let item = &self.items[self.selected_item];
                         let mut query = item.title.clone();
-                        if item.category == "AI" && !self.config.ai_search_prefix.is_empty() {
+                        if !self.config.ai_search_prefix.is_empty() {
                             query = format!("{} {}", self.config.ai_search_prefix, query);
                         }
                         let google_url = format!(
@@ -731,19 +792,19 @@ impl App {
                             async move {
                                 if skip.load(Ordering::Relaxed) { return; }
                                 let mut final_url = url.clone();
-                                if category == "AI" && !config.ai_search_prefix.is_empty() {
-                                    if let Some(pos) = final_url.find("?q=") {
-                                        let (base, query_part) = final_url.split_at(pos + 3);
-                                        let encoded_prefix = url_encode(&config.ai_search_prefix);
-                                        final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
-                                    }
-                                }
-                                let fetch_result = tokio::task::spawn_blocking(move || crate::scraper::Scraper::fetch_raw(&final_url)).await;
-                                let mut fetch_success = false;
-                                match fetch_result {
-                                    Ok(Ok(bytes)) => {
-                                        let cursor = std::io::Cursor::new(bytes);
-                                        if let Ok(feed) = feed_rs::parser::parse(cursor) {
+                                 if !config.ai_search_prefix.is_empty() {
+                                     if let Some(pos) = final_url.find("?q=") {
+                                         let (base, query_part) = final_url.split_at(pos + 3);
+                                         let encoded_prefix = url_encode(&config.ai_search_prefix);
+                                         final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
+                                     }
+                                 }
+                                 let fetch_result = crate::scraper::Scraper::fetch_raw(&final_url).await;
+                                 let mut fetch_success = false;
+                                 match fetch_result {
+                                     Ok(bytes) => {
+                                         let cursor = std::io::Cursor::new(bytes);
+                                         if let Ok(feed) = feed_rs::parser::parse(cursor) {
                                             fetch_success = true;
                                             let mut items = Vec::new();
                                             for entry in feed.entries {
@@ -795,7 +856,7 @@ impl App {
                 if !self.items.is_empty() {
                     let item = &self.items[self.selected_item];
                     let mut query = item.title.clone();
-                    if item.category == "AI" && !self.config.ai_search_prefix.is_empty() {
+                    if !self.config.ai_search_prefix.is_empty() {
                         query = format!("{} {}", self.config.ai_search_prefix, query);
                     }
                     let google_url = format!(

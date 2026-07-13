@@ -448,6 +448,12 @@ fn highlight_line<'a>(text: &'a str, keywords: &[String], normal_style: Style, h
 }
 
 fn draw_reading_view(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
+    if app.items.is_empty() || app.selected_item >= app.items.len() {
+        let empty_msg = Paragraph::new("No items selected or feed is empty.")
+            .block(Block::default().borders(Borders::ALL).border_style(Style::default().fg(colors.gray)));
+        f.render_widget(empty_msg, area);
+        return;
+    }
     let item = &app.items[app.selected_item];
 
     let datetime = Utc.timestamp_opt(item.timestamp, 0)

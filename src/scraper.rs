@@ -3,7 +3,7 @@ use anyhow::{Result, anyhow};
 use lazy_static::lazy_static;
 
 lazy_static! {
-    pub static ref REQWEST_CLIENT: reqwest::blocking::Client = reqwest::blocking::Client::builder()
+    pub static ref REQWEST_CLIENT: reqwest::Client = reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
         .timeout(std::time::Duration::from_secs(5))
         .build()
@@ -13,15 +13,15 @@ lazy_static! {
 pub struct Scraper;
 
 impl Scraper {
-    pub fn fetch_raw(url: &str) -> Result<Vec<u8>> {
+    pub async fn fetch_raw(url: &str) -> Result<Vec<u8>> {
         let max_attempts = 3;
         let mut delay = std::time::Duration::from_millis(500);
 
         for attempt in 1..=max_attempts {
-            match REQWEST_CLIENT.get(url).send() {
+            match REQWEST_CLIENT.get(url).send().await {
                 Ok(resp) => {
                     if resp.status().is_success() {
-                        match resp.bytes() {
+                        match resp.bytes().await {
                             Ok(bytes) => return Ok(bytes.to_vec()),
                             Err(e) => {
                                 if attempt == max_attempts {
@@ -39,10 +39,9 @@ impl Scraper {
                     }
                 }
             }
-            std::thread::sleep(delay);
+            tokio::time::sleep(delay).await;
             delay = delay * 2;
         }
         Err(anyhow!("Failed after maximum retry attempts"))
     }
 }
-

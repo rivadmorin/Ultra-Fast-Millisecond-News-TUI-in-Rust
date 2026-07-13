@@ -8,6 +8,19 @@ use std::io::Cursor;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::time::{Duration, sleep};
+use std::collections::HashMap;
+use std::sync::Mutex;
+use tokio::time::Instant;
+
+lazy_static::lazy_static! {
+    static ref DOMAIN_LIMITS: Mutex<HashMap<String, Instant>> = Mutex::new(HashMap::new());
+}
+
+fn get_domain(url: &str) -> Option<&str> {
+    let without_protocol = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
+    let domain = without_protocol.split('/').next()?;
+    Some(domain)
+}
 
 pub fn url_encode(s: &str) -> String {
     let mut encoded = String::new();
@@ -85,8 +98,9 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
         use futures::stream::{self, StreamExt};
         let db_ref = &db;
         let config_ref = &config;
-        let consecutive_errors = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let skip_remaining = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        
+        // Track domain failures per-cycle for circuit breaking
+        let domain_failures = Arc::new(Mutex::new(HashMap::<String, usize>::new()));
 
         stream::iter(shuffled_sources)
             .map(|source| {
@@ -95,16 +109,12 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                 let source_name = source.source_name.to_string();
                 let category = source.category.to_string();
                 let config = config_ref.clone();
-                let consec_errs = Arc::clone(&consecutive_errors);
-                let skip = Arc::clone(&skip_remaining);
+                let failures = Arc::clone(&domain_failures);
 
                 async move {
-                    if skip.load(Ordering::Relaxed) {
-                        return;
-                    }
-
                     let mut final_url = url.clone();
-                    if category == "AI" && !config.ai_search_prefix.is_empty() {
+                    // Apply AI Search Prefix globally to any RSS feed url containing ?q= if not empty
+                    if !config.ai_search_prefix.is_empty() {
                         if let Some(pos) = final_url.find("?q=") {
                             let (base, query_part) = final_url.split_at(pos + 3);
                             let encoded_prefix = url_encode(&config.ai_search_prefix);
@@ -112,17 +122,53 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                         }
                     }
 
-                    let fetch_result = tokio::task::spawn_blocking(move || Scraper::fetch_raw(&final_url)).await;
+                    let domain = get_domain(&final_url).unwrap_or("unknown").to_string();
 
+                    // Per-host/domain Circuit Breaker check
+                    {
+                        let fail_map = failures.lock().unwrap();
+                        if let Some(&count) = fail_map.get(&domain) {
+                            if count >= 3 {
+                                log::warn!("Domain {} circuit breaker active ({} consecutive errors). Skipping fetch.", domain, count);
+                                let _ = db.update_feed_status(&url, &source_name, false);
+                                return;
+                            }
+                        }
+                    }
+
+                    // Per-host/domain Politeness Rate Limiting
+                    let now_instant = Instant::now();
+                    let delay_duration = {
+                        let mut limits = DOMAIN_LIMITS.lock().unwrap();
+                        let next_allowed = limits.entry(domain.clone()).or_insert(now_instant);
+                        if *next_allowed > now_instant {
+                            let delay = *next_allowed - now_instant;
+                            *next_allowed = *next_allowed + Duration::from_millis(500); // add 500ms politeness gap for next request
+                            Some(delay)
+                        } else {
+                            *next_allowed = now_instant + Duration::from_millis(500);
+                            None
+                        }
+                    };
+
+                    if let Some(delay) = delay_duration {
+                        sleep(delay).await;
+                    }
+
+                    let fetch_result = Scraper::fetch_raw(&final_url).await;
                     let mut fetch_success = false;
 
                     match fetch_result {
-                        Ok(Ok(bytes)) => {
+                        Ok(bytes) => {
                             let cursor = Cursor::new(bytes);
                             match feed_rs::parser::parse(cursor) {
                                 Ok(feed) => {
                                     fetch_success = true;
-                                    consec_errs.store(0, Ordering::Relaxed);
+                                    // Reset domain failure counter upon successful parse
+                                    {
+                                        let mut fail_map = failures.lock().unwrap();
+                                        fail_map.insert(domain.clone(), 0);
+                                    }
 
                                     let mut items = Vec::new();
                                     for entry in feed.entries {
@@ -201,20 +247,11 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                                 }
                             }
                         }
-                        Ok(Err(e)) => {
-                            error!("Failed to fetch source {}: {}", source_name, e);
-                            let prev_errs = consec_errs.fetch_add(1, Ordering::Relaxed);
-                            if prev_errs + 1 >= 5 {
-                                log::warn!("Total of 5 consecutive network errors detected. Circuit breaker triggered: skipping remaining fetches in this cycle.");
-                                skip.store(true, Ordering::Relaxed);
-                            }
-                        }
                         Err(e) => {
-                            error!("Task join error or panic for {}: {}", source_name, e);
-                            let prev_errs = consec_errs.fetch_add(1, Ordering::Relaxed);
-                            if prev_errs + 1 >= 5 {
-                                skip.store(true, Ordering::Relaxed);
-                            }
+                            error!("Failed to fetch source {} (domain: {}): {}", source_name, domain, e);
+                            let mut fail_map = failures.lock().unwrap();
+                            let entry = fail_map.entry(domain).or_insert(0);
+                            *entry += 1;
                         }
                     }
 
@@ -226,6 +263,11 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
             .await;
 
         db.is_syncing.store(false, Ordering::Relaxed);
+
+        // Force WAL Checkpoint to compact database WAL files after the fetch cycle
+        if let Err(e) = db.force_checkpoint() {
+            log::warn!("Failed to run WAL checkpoint: {}", e);
+        }
 
         let sleep_start_time = Utc::now().timestamp();
         db.next_fetch_timestamp

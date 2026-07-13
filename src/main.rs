@@ -101,12 +101,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
+    let key_tx = tx.clone();
     tokio::spawn(async move {
         loop {
             #[allow(clippy::collapsible_if)]
             if let Ok(true) = crossterm::event::poll(Duration::from_millis(100)) {
                 if let Ok(CEvent::Key(key)) = event::read() {
-                    if tx.send(AppEvent::Input(key)).is_ok() {
+                    if key_tx.send(AppEvent::Input(key)).is_ok() {
                         // Successfully sent
                     }
                 }
@@ -115,6 +116,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     });
 
     let mut app = App::new(db, config.clone());
+    app.event_tx = Some(tx.clone());
     app.on_tick();
 
     loop {
@@ -124,6 +126,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
             match event {
                 AppEvent::Input(key) => app.on_key(key),
                 AppEvent::Tick => app.on_tick(),
+                AppEvent::DbResult(items) => app.on_db_result(items),
             }
         }
 

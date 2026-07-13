@@ -1,14 +1,36 @@
 use crate::config::RetentionPolicy;
 use chrono::{TimeZone, Utc};
 use log::info;
-use rusqlite::{Connection, Result, params};
+use rusqlite::{Connection, params};
+use r2d2::Pool;
+use r2d2_sqlite::SqliteConnectionManager;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::time::Duration;
+use anyhow::Result;
+
+#[derive(Debug)]
+pub struct SqliteCustomizer {
+    pub busy_timeout: Duration,
+}
+
+impl r2d2::CustomizeConnection<Connection, rusqlite::Error> for SqliteCustomizer {
+    fn on_acquire(&self, conn: &mut Connection) -> std::result::Result<(), rusqlite::Error> {
+        conn.execute_batch(&format!(
+            "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA cache_size = -4000;
+             PRAGMA temp_store = MEMORY;
+             PRAGMA busy_timeout = {};",
+            self.busy_timeout.as_millis()
+        ))
+    }
+}
 
 pub struct Db {
-    read_conn: Mutex<Connection>,
-    write_conn: Mutex<Connection>,
+    read_pool: Pool<SqliteConnectionManager>,
+    write_pool: Pool<SqliteConnectionManager>,
     change_counter: Arc<AtomicU64>,
     pub next_fetch_timestamp: Arc<AtomicI64>,
     pub is_syncing: Arc<AtomicBool>,
@@ -31,20 +53,24 @@ pub struct NewsItem {
 impl Db {
     pub fn new<P: AsRef<Path>>(path: P) -> Result<Self> {
         let db_path = path.as_ref().to_path_buf();
-        
-        let read_conn = Connection::open(&db_path)?;
-        read_conn.pragma_update(None, "journal_mode", "WAL")?;
-        read_conn.pragma_update(None, "synchronous", "NORMAL")?;
-        read_conn.pragma_update(None, "cache_size", -4000)?; // 4MB cache
-        read_conn.pragma_update(None, "temp_store", "MEMORY")?;
-        read_conn.pragma_update(None, "busy_timeout", 5000)?;
 
-        let write_conn = Connection::open(&db_path)?;
-        write_conn.pragma_update(None, "journal_mode", "WAL")?;
-        write_conn.pragma_update(None, "synchronous", "NORMAL")?;
-        write_conn.pragma_update(None, "cache_size", -4000)?; // 4MB cache
-        write_conn.pragma_update(None, "temp_store", "MEMORY")?;
-        write_conn.pragma_update(None, "busy_timeout", 5000)?;
+        let read_manager = SqliteConnectionManager::file(&db_path);
+        let read_pool = Pool::builder()
+            .max_size(8)
+            .connection_customizer(Box::new(SqliteCustomizer {
+                busy_timeout: Duration::from_secs(5),
+            }))
+            .build(read_manager)?;
+
+        let write_manager = SqliteConnectionManager::file(&db_path);
+        let write_pool = Pool::builder()
+            .max_size(1) // Single writer to prevent SQLITE_BUSY locking contention
+            .connection_customizer(Box::new(SqliteCustomizer {
+                busy_timeout: Duration::from_secs(5),
+            }))
+            .build(write_manager)?;
+
+        let write_conn = write_pool.get()?;
 
         write_conn.execute(
             "CREATE TABLE IF NOT EXISTS news (
@@ -62,6 +88,40 @@ impl Db {
 
         // Safely add the column if it was created with an older schema
         let _ = write_conn.execute("ALTER TABLE news ADD COLUMN read INTEGER DEFAULT 0", []);
+
+        // Setup FTS5 virtual table
+        write_conn.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS news_fts USING fts5(
+                title,
+                description,
+                content='news',
+                content_rowid='id'
+            )",
+            [],
+        )?;
+
+        // Setup triggers to keep FTS5 synchronized with news table
+        write_conn.execute(
+            "CREATE TRIGGER IF NOT EXISTS news_ai AFTER INSERT ON news BEGIN
+                INSERT INTO news_fts(rowid, title, description) VALUES (new.id, new.title, new.description);
+            END",
+            [],
+        )?;
+
+        write_conn.execute(
+            "CREATE TRIGGER IF NOT EXISTS news_ad AFTER DELETE ON news BEGIN
+                INSERT INTO news_fts(news_fts, rowid, title, description) VALUES('delete', old.id, old.title, old.description);
+            END",
+            [],
+        )?;
+
+        write_conn.execute(
+            "CREATE TRIGGER IF NOT EXISTS news_au AFTER UPDATE ON news BEGIN
+                INSERT INTO news_fts(news_fts, rowid, title, description) VALUES('delete', old.id, old.title, old.description);
+                INSERT INTO news_fts(rowid, title, description) VALUES (new.id, new.title, new.description);
+            END",
+            [],
+        )?;
 
         write_conn.execute(
             "CREATE TABLE IF NOT EXISTS custom_sources (
@@ -95,11 +155,19 @@ impl Db {
             [],
         )?;
 
-        info!("Database initialized with separate read/write connections and performance optimizations");
+        // Rebuild FTS5 table index if empty but main table has items
+        let count: i64 = write_conn.query_row("SELECT count(*) FROM news", [], |r| r.get(0))?;
+        let fts_count: i64 = write_conn.query_row("SELECT count(*) FROM news_fts", [], |r| r.get(0))?;
+        if count > 0 && fts_count == 0 {
+            info!("FTS5 index empty. Rebuilding index from existing data...");
+            write_conn.execute("INSERT INTO news_fts(news_fts) VALUES('rebuild')", [])?;
+        }
+
+        info!("Database initialized with connection pooling, FTS5 virtual table, and WAL triggers");
 
         Ok(Db {
-            read_conn: Mutex::new(read_conn),
-            write_conn: Mutex::new(write_conn),
+            read_pool,
+            write_pool,
             change_counter: Arc::new(AtomicU64::new(1)),
             next_fetch_timestamp: Arc::new(AtomicI64::new(0)),
             is_syncing: Arc::new(AtomicBool::new(false)),
@@ -116,12 +184,13 @@ impl Db {
     }
 
     pub fn insert_items(&self, items: &[NewsItem]) -> Result<usize> {
-        let mut conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let tx = conn.transaction()?;
+        let conn = self.write_pool.get()?;
+        // SQLite permits only one write transaction at a time. Using IMMEDIATE mode prevents deadlock.
+        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         let mut count = 0;
 
         {
-            let mut stmt = tx.prepare(
+            let mut stmt = conn.prepare_cached(
                 "INSERT OR IGNORE INTO news (title, source, category, url, description, timestamp)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             )?;
@@ -139,7 +208,7 @@ impl Db {
             }
         }
 
-        tx.commit()?;
+        conn.execute("COMMIT TRANSACTION", [])?;
         if count > 0 {
             self.increment_change_counter();
         }
@@ -153,11 +222,9 @@ impl Db {
         search: Option<&str>,
         highlight_keywords: Option<&[String]>,
     ) -> Result<Vec<NewsItem>> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = self.read_pool.get()?;
 
-        let mut query = String::from(
-            "SELECT title, source, category, url, description, timestamp, read FROM news WHERE 1=1",
-        );
+        let mut query = String::from("SELECT title, source, category, url, description, timestamp, read FROM news WHERE 1=1");
         let mut params_vec: Vec<rusqlite::types::Value> = Vec::new();
 
         if let Some(cat) = category {
@@ -166,10 +233,16 @@ impl Db {
         }
 
         if let Some(q) = search {
-            query.push_str(" AND (title LIKE ? OR description LIKE ?)");
-            let pattern = format!("%{}%", q);
-            params_vec.push(rusqlite::types::Value::Text(pattern.clone()));
-            params_vec.push(rusqlite::types::Value::Text(pattern));
+            if !q.is_empty() {
+                // SQLite FTS5 Match Query for ultra fast word search
+                query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
+                // Format query to match keywords, support trailing prefix matches optionally
+                let formatted_query = q.split_whitespace()
+                    .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+                    .collect::<Vec<_>>()
+                    .join(" AND ");
+                params_vec.push(rusqlite::types::Value::Text(formatted_query));
+            }
         }
 
         if let Some(kws) = highlight_keywords {
@@ -194,7 +267,7 @@ impl Db {
         query.push_str(" ORDER BY timestamp DESC, id DESC LIMIT ?");
         params_vec.push(rusqlite::types::Value::Integer(limit as i64));
 
-        let mut stmt = conn.prepare(&query)?;
+        let mut stmt = conn.prepare_cached(&query)?;
         let mut rows = stmt.query(rusqlite::params_from_iter(params_vec))?;
 
         let mut items = Vec::new();
@@ -229,7 +302,7 @@ impl Db {
     }
 
     pub fn cleanup_old_data(&self, policy: &RetentionPolicy) -> Result<usize> {
-        let conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = self.write_pool.get()?;
         let cutoff = Utc::now().timestamp() - (policy.as_seconds() as i64);
         let deleted = conn.execute("DELETE FROM news WHERE timestamp < ?1", params![cutoff])?;
         if deleted > 0 {
@@ -240,14 +313,21 @@ impl Db {
     }
 
     pub fn vacuum(&self) -> Result<()> {
-        let conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = self.write_pool.get()?;
         conn.execute("VACUUM", [])?;
         info!("Database vacuumed");
         Ok(())
     }
 
+    pub fn force_checkpoint(&self) -> Result<()> {
+        let conn = self.write_pool.get()?;
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)", [])?;
+        info!("Database WAL checkpoint completed");
+        Ok(())
+    }
+
     pub fn get_stats(&self) -> Result<(usize, usize)> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = self.read_pool.get()?;
         let count: usize = conn.query_row("SELECT COUNT(*) FROM news", [], |r| r.get(0))?;
         let sources: usize =
             conn.query_row("SELECT COUNT(DISTINCT source) FROM news", [], |r| r.get(0))?;
@@ -255,10 +335,10 @@ impl Db {
     }
 
     pub fn update_feed_status(&self, url: &str, source_name: &str, success: bool) -> Result<()> {
-        let mut conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let tx = conn.transaction()?;
+        let conn = self.write_pool.get()?;
+        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
-            let mut stmt = tx.prepare(
+            let mut stmt = conn.prepare_cached(
                 "INSERT OR REPLACE INTO feed_status (url, source_name, last_success, last_fetch_time)
                  VALUES (?1, ?2, ?3, ?4)"
             )?;
@@ -266,13 +346,13 @@ impl Db {
             let now = Utc::now().timestamp();
             stmt.execute(params![url, source_name, success_val, now])?;
         }
-        tx.commit()?;
+        conn.execute("COMMIT TRANSACTION", [])?;
         Ok(())
     }
 
     pub fn get_feed_health_stats(&self) -> Result<(usize, usize)> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let mut stmt = conn.prepare("SELECT COALESCE(SUM(last_success), 0), COUNT(*) FROM feed_status")?;
+        let conn = self.read_pool.get()?;
+        let mut stmt = conn.prepare_cached("SELECT COALESCE(SUM(last_success), 0), COUNT(*) FROM feed_status")?;
         let mut rows = stmt.query([])?;
         if let Some(row) = rows.next()? {
             let healthy: i64 = row.get(0)?;
@@ -284,7 +364,7 @@ impl Db {
     }
 
     pub fn get_ingestion_rate_stats(&self) -> Result<(f64, usize)> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = self.read_pool.get()?;
         let cutoff = Utc::now().timestamp() - 86400; // 24 hours ago
         let count: i64 = conn.query_row(
             "SELECT COUNT(*) FROM news WHERE timestamp >= ?",
@@ -296,8 +376,8 @@ impl Db {
     }
 
     pub fn get_recent_titles(&self, limit: usize) -> Result<Vec<String>> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let mut stmt = conn.prepare("SELECT title FROM news ORDER BY timestamp DESC LIMIT ?")?;
+        let conn = self.read_pool.get()?;
+        let mut stmt = conn.prepare_cached("SELECT title FROM news ORDER BY timestamp DESC LIMIT ?")?;
         let mut rows = stmt.query(params![limit as i64])?;
         let mut titles = Vec::new();
         while let Some(row) = rows.next()? {
@@ -307,8 +387,8 @@ impl Db {
     }
 
     pub fn get_category_counts(&self) -> Result<Vec<(String, usize)>> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let mut stmt = conn.prepare("SELECT category, COUNT(*) as c FROM news GROUP BY category ORDER BY c DESC")?;
+        let conn = self.read_pool.get()?;
+        let mut stmt = conn.prepare_cached("SELECT category, COUNT(*) as c FROM news GROUP BY category ORDER BY c DESC")?;
         let mut rows = stmt.query([])?;
         let mut counts = Vec::new();
         while let Some(row) = rows.next()? {
@@ -318,8 +398,8 @@ impl Db {
     }
 
     pub fn get_top_sources(&self, limit: usize) -> Result<Vec<(String, usize)>> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let mut stmt = conn.prepare("SELECT source, COUNT(*) as c FROM news GROUP BY source ORDER BY c DESC LIMIT ?")?;
+        let conn = self.read_pool.get()?;
+        let mut stmt = conn.prepare_cached("SELECT source, COUNT(*) as c FROM news GROUP BY source ORDER BY c DESC LIMIT ?")?;
         let mut rows = stmt.query(params![limit as i64])?;
         let mut sources = Vec::new();
         while let Some(row) = rows.next()? {
@@ -336,8 +416,8 @@ impl Db {
     }
 
     pub fn get_hourly_distribution(&self) -> Result<[usize; 4]> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let mut stmt = conn.prepare(
+        let conn = self.read_pool.get()?;
+        let mut stmt = conn.prepare_cached(
             "SELECT 
                 SUM(CASE WHEN CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) BETWEEN 0 AND 5 THEN 1 ELSE 0 END),
                 SUM(CASE WHEN CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) BETWEEN 6 AND 11 THEN 1 ELSE 0 END),
@@ -358,42 +438,42 @@ impl Db {
     }
 
     pub fn mark_as_read(&self, url: &str) -> Result<()> {
-        let mut conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let tx = conn.transaction()?;
+        let conn = self.write_pool.get()?;
+        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
-            let mut stmt = tx.prepare("UPDATE news SET read = 1 WHERE url = ?")?;
+            let mut stmt = conn.prepare_cached("UPDATE news SET read = 1 WHERE url = ?")?;
             stmt.execute(params![url])?;
         }
-        tx.commit()?;
+        conn.execute("COMMIT TRANSACTION", [])?;
         self.increment_change_counter();
         Ok(())
     }
 
     pub fn mark_all_as_read(&self, category: Option<&str>) -> Result<()> {
-        let mut conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let tx = conn.transaction()?;
+        let conn = self.write_pool.get()?;
+        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
             if let Some(cat) = category {
-                let mut stmt = tx.prepare("UPDATE news SET read = 1 WHERE category = ?")?;
+                let mut stmt = conn.prepare_cached("UPDATE news SET read = 1 WHERE category = ?")?;
                 stmt.execute(params![cat])?;
             } else {
-                let mut stmt = tx.prepare("UPDATE news SET read = 1")?;
+                let mut stmt = conn.prepare_cached("UPDATE news SET read = 1")?;
                 stmt.execute([])?;
             }
         }
-        tx.commit()?;
+        conn.execute("COMMIT TRANSACTION", [])?;
         self.increment_change_counter();
         Ok(())
     }
 
     pub fn get_highlight_unread_counts(&self, keywords: &[String]) -> Result<std::collections::HashMap<String, usize>> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
+        let conn = self.read_pool.get()?;
         let mut counts = std::collections::HashMap::new();
         if keywords.is_empty() {
             return Ok(counts);
         }
 
-        let mut stmt = conn.prepare("SELECT category, title, description FROM news WHERE read = 0")?;
+        let mut stmt = conn.prepare_cached("SELECT category, title, description FROM news WHERE read = 0")?;
         let mut rows = stmt.query([])?;
 
         while let Some(row) = rows.next()? {
@@ -419,34 +499,34 @@ impl Db {
     }
 
     pub fn insert_custom_source(&self, url: &str, category: &str, name: &str) -> Result<()> {
-        let mut conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let tx = conn.transaction()?;
+        let conn = self.write_pool.get()?;
+        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
-            let mut stmt = tx.prepare(
+            let mut stmt = conn.prepare_cached(
                 "INSERT OR REPLACE INTO custom_sources (url, category, source_name) VALUES (?, ?, ?)"
             )?;
             stmt.execute(params![url, category, name])?;
         }
-        tx.commit()?;
+        conn.execute("COMMIT TRANSACTION", [])?;
         self.increment_change_counter();
         Ok(())
     }
 
     pub fn delete_custom_source(&self, url: &str) -> Result<()> {
-        let mut conn = self.write_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let tx = conn.transaction()?;
+        let conn = self.write_pool.get()?;
+        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
-            let mut stmt = tx.prepare("DELETE FROM custom_sources WHERE url = ?")?;
+            let mut stmt = conn.prepare_cached("DELETE FROM custom_sources WHERE url = ?")?;
             stmt.execute(params![url])?;
         }
-        tx.commit()?;
+        conn.execute("COMMIT TRANSACTION", [])?;
         self.increment_change_counter();
         Ok(())
     }
 
     pub fn get_custom_sources(&self) -> Result<Vec<(String, String, String)>> {
-        let conn = self.read_conn.lock().unwrap_or_else(|e| e.into_inner());
-        let mut stmt = conn.prepare("SELECT url, category, source_name FROM custom_sources")?;
+        let conn = self.read_pool.get()?;
+        let mut stmt = conn.prepare_cached("SELECT url, category, source_name FROM custom_sources")?;
         let mut rows = stmt.query([])?;
         let mut list = Vec::new();
         while let Some(row) = rows.next()? {
