@@ -1,39 +1,46 @@
 # 🚀 Live News TUI: The Ultimate Terminal Intelligence Aggregator
 
-**Live News TUI** adalah platform agregator berita berbasis Terminal User Interface (TUI) tingkat elit. Dirancang untuk kecepatan milidetik, privasi mutlak, dan estetika profesional kelas workstation. Aplikasi ini menggabungkan ketangguhan sistem **Rust** dengan fleksibilitas mesin scraping **Python (Scrapling)** dan kemampuan pencarian global **DuckDuckGo** untuk menghadirkan berita global secara stealth.
+**Live News TUI** adalah platform agregator berita berbasis Terminal User Interface (TUI) tingkat elit. Dirancang untuk kecepatan milidetik, privasi mutlak, dan estetika profesional kelas workstation. Aplikasi ini mengkombinasikan ketangguhan sistem asinkron **Rust** dengan arsitektur penyimpanan **SQLite WAL** dan mesin pencarian **FTS5** internal untuk menghadirkan berita secara stealth, cepat, dan efisien.
 
 ---
 
 ## ✨ Fitur Unggulan (Elite Features)
 
-### 🕵️ Stealth Scraping Engine (Hybrid Architecture)
-Ditenagai oleh library `Scrapling` di sisi Python yang diintegrasikan secara native melalui `PyO3`.
-- **Anti-Bot Bypass**: Menembus proteksi Cloudflare (403/429) secara otomatis.
-- **Stealthy Sessions**: Mensimulasikan sidik jari browser manusia asli.
+### ⚡ Performa Workstation Asinkron & Stealth
+- **Pure Rust Engine**: Dibangun sepenuhnya menggunakan Rust asinkron (`tokio` & `futures`) untuk menjamin performa tanpa jeda dan konsumsi memori minimal. Bebas dependensi Python/PyO3.
+- **Stealth Scraper**: Pengambilan berita non-blocking secara paralel menggunakan `reqwest`. Dilengkapi dengan penyamaran User-Agent modern dan algoritma retry exponential backoff (3 kali percobaan dengan jeda dua kali lipat mulai dari 500ms).
+- **Circuit Breaker & Politeness Control**: Menghindari pemblokiran dengan circuit breaker per-domain (melewati domain setelah 3 kegagalan beruntun) serta pembatasan kecepatan politeness (jeda minimal 500ms per domain).
+- **Interleaving Sources**: Pengacakan sumber berita secara deterministik untuk meratakan distribusi kategori pada setiap siklus sinkronisasi.
 
-### 🔍 Custom Global Search (DuckDuckGo Integration)
-Bosan dengan sumber yang ada? Cari berita apapun di seluruh dunia secara real-time:
-- **Global Search (`s`)**: Tekan `s` untuk melakukan pencarian kata kunci global menggunakan engine DuckDuckGo.
-- **Instant Filtering**: Filter hasil pencarian secara instan langsung di terminal.
+### 🔍 SQLite FTS5 & Local Search
+- **Full-Text Search (FTS5)**: Pencarian cepat berbasis kata kunci di seluruh database lokal menggunakan modul virtual table FTS5 SQLite. Terpelihara secara real-time melalui pemicu (triggers) database (`INSERT`, `UPDATE`, `DELETE`).
+- **Local Search (`/`)**: Saring berita pada kategori aktif secara instan langsung di layar utama terminal Anda.
 
-### 🌐 Cakupan Berita Masif (100+ Premium Sources)
-- **🇮🇩 Indonesia Premium**: Detikcom, Kompas, Antara, CNN ID, CNBC ID, Tempo, Bisnis.com, Republika, Kumparan.
-- **🌍 Geopolitik & World**: Reuters, BBC, NYT World, Al Jazeera, SCMP, The Guardian, DW, France 24.
-- **💰 Finance & Global Economy**: Bloomberg, WSJ, Financial Times, The Economist, Investing.com, Forbes.
-- **🔬 Tech, AI & Innovation**: Hacker News, TechCrunch, OpenAI, DeepMind, The Verge, Wired.
-- **₿ Crypto & Web3**: CoinDesk, CoinTelegraph, Bitcoin Magazine, Decrypt, The Block.
-- **🧪 Science & Health**: NASA, Nature, Science Daily, Healthline, WHO, LiveScience.
+### ⚙️ Settings TUI (Layar Pengaturan Interaktif)
+Tekan tombol `c` untuk masuk ke panel pengaturan dinamis langsung di terminal:
+- **Custom RSS Feeds**: Tambah RSS feed kustom Anda lengkap dengan Kategori dan Nama Sumber.
+- **Google Alerts Search**: Tambahkan kata kunci pencarian sebagai sumber berita dinamis berbasis Google Alerts RSS.
+- **Keywords Highlight**: Kelola kata kunci penting untuk ditandai dalam daftar berita.
+- **Fetch Settings**: Ubah interval penarikan berita (saat aktif & idle) dan waktu jam aktif penarikan secara real-time.
+- **System Actions**: Jalankan manual database cleanup, vacuum, serta penghapusan feed kustom.
 
-### ⚡ Performa Workstation Modern
-- **Rust/Tokio Core**: Arsitektur asinkron untuk performa tanpa hambatan.
-- **SQLite WAL Mode**: Database teroptimasi untuk manajemen ribuan artikel.
-- **Sync Countdown**: Indikator hitung mundur real-time untuk sinkronisasi berita.
+### 📊 Insights Dashboard (Analisis Data Real-Time)
+Tekan tombol `i` untuk memantau data analitik kesehatan sistem pengumpul berita Anda:
+- **Top Keywords & Top Sources**: Statistik kata kunci dan sumber berita paling dominan.
+- **News Volume & Rate**: Grafik laju penyerapan berita per 24 jam terakhir dan ukuran file database.
+- **Feed Health**: Rasio keberhasilan vs kegagalan penarikan dari seluruh sumber berita.
+- **Hourly Distribution**: Grafik pembagian frekuensi kedatangan berita berdasarkan waktu lokal.
+
+### 🛡️ Fitur Stealth & Kenyamanan
+- **Boss Mode (`b`)**: Sembunyikan daftar berita secara instan dengan layar terminal samaran (harmless command shell) jika ada orang mendekat.
+- **Bell Alert (`\x07`)**: Bunyi bel terminal otomatis jika ada berita penting yang cocok dengan kata kunci sorotan Anda masuk.
+- **Highlights Toggle (`h`)**: Filter cepat daftar berita hanya untuk menampilkan berita yang mengandung kata kunci sorotan.
 
 ---
 
 ## 🏛️ Arsitektur Sistem
 
-### Visual Alur Data (Hybrid Rust-Python)
+### Visual Alur Data (Pure Rust)
 
 ```mermaid
 graph TD
@@ -45,20 +52,21 @@ graph TD
 
     subgraph Logic_Layer [Core Engine - Rust/Tokio]
         D[App State Store]
-        E[Background Fetcher]
-        F[Async SQLite Manager]
+        E[Async Background Fetcher]
+        F[Async SQLite Connection Pool - r2d2]
     end
 
-    subgraph Python_Bridge [Stealth Module - PyO3]
-        G[Scrapling Fetcher]
-        H[DuckDuckGo Search]
+    subgraph DB_Layer [Storage Engine - SQLite WAL]
+        G[Main News Table]
+        H[FTS5 Virtual Table]
+        I[Custom Sources Table]
     end
 
-    I[Global Sources] -->|Stealth Fetch| G
-    H -->|Search Results| D
-    G -->|Raw Bytes| E
-    E -->|Write Transaction| F
-    F -->|Indexed Query| D
+    J[Global RSS Sources] -->|Async Fetch| E
+    E -->|Write Connection Pool| F
+    F -->|Insert / Update| G
+    G -->|SQL Triggers| H
+    F -->|Query / FTS5 Match| D
     D -->|State Subscription| A
     B -->|Dynamic Styling| A
     C -->|Events / Actions| D
@@ -70,10 +78,8 @@ graph TD
 
 ### 1. Prasyarat Sistem
 - **Rust Toolchain** (v1.75+)
-- **Python** (v3.10+)
 - **Git** (Diperlukan untuk kloning dan instalasi)
 - **Debian/Ubuntu**: `pkg-config`, `libssl-dev`
-- **Python dependencies**: `scrapling`, `duckduckgo-search`
 
 ---
 
@@ -96,7 +102,7 @@ curl -sSf https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-Ne
 Gunakan launcher untuk langsung masuk ke aplikasi:
 ```bash
 ./run.sh
-# Atau panggil langsung dari terminal
+# Atau panggil langsung dari terminal jika PATH sudah dikonfigurasi
 live_news_tui
 ```
 
@@ -151,17 +157,23 @@ irm https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI
 
 ## ⌨️ Navigasi & Pintasan Keyboard
 
-| Tombol | Aksi |
-| :--- | :--- |
-| `s` | **Global Search**: Cari topik berita apapun di dunia (via DDG) |
-| `/` | **Local Search**: Filter berita di kategori yang sedang dibuka |
-| `t` | **Theme**: Ganti tema (Black, White, DeepBlue, Matrix) |
-| `o` | **Open**: Buka URL berita di Browser sistem default |
-| `Enter` | **Read**: Baca detail artikel di terminal |
-| `Esc / q` | **Back**: Kembali ke daftar berita atau keluar aplikasi |
-| `h / l` | **Category**: Navigasi antar tab kategori |
-| `j / k` | **Navigate**: Scroll daftar berita |
-| `?` | **Help**: Tampilkan jendela bantuan |
+| Tombol | Layar Utama | Layar Membaca (Reading) | Layar Pengaturan (Settings) | Layar Analitik (Insights) |
+| :--- | :--- | :--- | :--- | :--- |
+| `q` | Keluar aplikasi | Kembali ke layar utama | Kembali ke layar utama | Kembali ke layar utama |
+| `Esc` | Bersihkan pencarian kueri | Kembali ke layar utama | Batal mengedit bidang | Kembali ke layar utama |
+| `/` | **Local Search**: Saring daftar berita | - | - | - |
+| `c` | Buka **Settings TUI** | - | Kembali ke layar utama | - |
+| `i` | Buka **Insights Dashboard** | - | - | Kembali ke layar utama |
+| `r` | Jalankan **Manual Fetch Cycle** (asinkron) | - | - | - |
+| `b` | Aktifkan **Boss Mode** | - | - | - |
+| `h` | Toggle **Sorotan Saja (Highlights Only)** | - | - | - |
+| `m` | Tandai semua berita sebagai terbaca | - | - | - |
+| `t` | Ganti Tema (Black, White, DeepBlue, Matrix) | - | Ganti Tema | - |
+| `o` | Cari berita di Google via Browser default | Cari berita di Google via Browser default | - | - |
+| `Enter` | **Buka Berita**: masuk ke layar detail & tandai terbaca | - | Mulai edit / Simpan nilai | - |
+| `j / k` | Navigasi turun/naik daftar berita | Gulir (Scroll) teks turun/naik | Navigasi antar opsi bidang | - |
+| `h / l` | Navigasi antar tab kategori berita | - | Navigasi horizontal (kata kunci/feed kustom) | - |
+| `?` | Tampilkan jendela Bantuan (Help overlay) | - | - | - |
 
 ---
 

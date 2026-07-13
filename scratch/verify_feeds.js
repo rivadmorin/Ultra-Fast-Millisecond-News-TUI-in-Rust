@@ -26,16 +26,19 @@ function checkUrl(url) {
       },
       timeout: 5000
     };
-    https.get(url, options, (res) => {
+    const req = https.get(url, options, (res) => {
       let data = '';
       res.on('data', (chunk) => { data += chunk; });
       res.on('end', () => {
         const isOk = res.statusCode >= 200 && res.statusCode < 300;
         resolve({ url, statusCode: res.statusCode, isOk, error: null });
       });
-    }).on('error', (err) => {
+    });
+    req.on('error', (err) => {
       resolve({ url, statusCode: 0, isOk: false, error: err.message });
-    }).on('timeout', () => {
+    });
+    req.on('timeout', () => {
+      req.destroy();
       resolve({ url, statusCode: 0, isOk: false, error: 'Timeout after 5s' });
     });
   });
