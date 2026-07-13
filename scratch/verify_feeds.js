@@ -1,6 +1,18 @@
 const https = require('https');
 
-const newFeeds = [
+const provinces = [
+  "aceh", "sumatera+utara", "sumatera+barat", "riau", "kepulauan+riau", "jambi", 
+  "bengkulu", "sumatera+selatan", "bangka+belitung", "lampung", "banten", "jakarta", 
+  "jawa+barat", "jawa+tengah", "yogyakarta", "jawa+timur", "bali", "nusa+tenggara+barat", 
+  "nusa+tenggara+timur", "kalimantan+barat", "kalimantan+tengah", "kalimantan+selatan", 
+  "kalimantan+timur", "kalimantan+utara", "sulawesi+utara", "gorontalo", "sulawesi+tengah", 
+  "sulawesi+barat", "sulawesi+selatan", "sulawesi+tenggara", "maluku", "maluku+utara", 
+  "papua+barat", "papua", "papua+tengah", "papua+pegunungan", "papua+selatan", "papua+barat+daya"
+];
+
+const cities = ["surabaya", "bandung", "medan", "makassar", "semarang"];
+
+const coreFeeds = [
   "https://news.google.com/rss/search?q=pengamanan+demo+polri&hl=id&gl=ID&ceid=ID:id",
   "https://news.google.com/rss/search?q=jalur+diblokir+OR+rekayasa+lalu+lintas+polri&hl=id&gl=ID&ceid=ID:id",
   "https://news.google.com/rss/search?q=jalan+ditutup+OR+jalur+terputus+OR+jalan+longsor+OR+banjir+jalan&hl=id&gl=ID&ceid=ID:id",
@@ -11,10 +23,13 @@ const newFeeds = [
   "https://www.wired.com/feed/tag/ai/latest/rss",
   "https://id.techinasia.com/feed",
   "https://news.google.com/rss/search?q=geopolitik+indonesia+OR+geopolitics+global&hl=id&gl=ID&ceid=ID:id",
-  "https://news.google.com/rss/search?q=berita+internasional+OR+kabar+dunia&hl=id&gl=ID&ceid=ID:id",
-  "https://news.google.com/rss/search?q=berita+jakarta&hl=id&gl=ID&ceid=ID:id",
-  "https://news.google.com/rss/search?q=berita+surabaya&hl=id&gl=ID&ceid=ID:id",
-  "https://news.google.com/rss/search?q=berita+papua&hl=id&gl=ID&ceid=ID:id"
+  "https://news.google.com/rss/search?q=berita+internasional+OR+kabar+dunia&hl=id&gl=ID&ceid=ID:id"
+];
+
+const newFeeds = [
+  ...coreFeeds,
+  ...provinces.map(p => `https://news.google.com/rss/search?q=berita+${p}&hl=id&gl=ID&ceid=ID:id`),
+  ...cities.map(c => `https://news.google.com/rss/search?q=berita+${c}&hl=id&gl=ID&ceid=ID:id`)
 ];
 
 function checkUrl(url) {
@@ -35,7 +50,8 @@ function checkUrl(url) {
       });
     });
     req.on('error', (err) => {
-      resolve({ url, statusCode: 0, isOk: false, error: err.message });
+      const errMsg = err.message || err.code || 'Connection Error';
+      resolve({ url, statusCode: 0, isOk: false, error: errMsg });
     });
     req.on('timeout', () => {
       req.destroy();
@@ -60,11 +76,17 @@ async function run() {
       console.log(`[WARN] 503 (Expected Cloud Block) : ${res.url.slice(0, 70)}...`);
       successCount++;
     } else {
-      console.log(`[FAIL] Error: ${res.error || `HTTP ${res.statusCode}`} : ${res.url}`);
+      console.log(`[FAIL] Error: ${res.error || `HTTP ${res.statusCode}`} : ${url}`);
     }
   }
   
   console.log(`\nVerification finished: ${successCount}/${newFeeds.length} feeds are verified and functional.`);
+  if (successCount < newFeeds.length) {
+    console.error("Some feeds failed to verify!");
+    process.exit(1);
+  } else {
+    process.exit(0);
+  }
 }
 
 run();
