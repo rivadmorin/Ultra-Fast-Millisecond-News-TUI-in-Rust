@@ -3,6 +3,7 @@ mod config;
 mod db;
 mod rss_parser;
 mod fetcher;
+mod markets;
 mod scraper;
 mod sources;
 mod ui;
