@@ -1,15 +1,228 @@
 diff --git a/.jules/innovator.md b/.jules/innovator.md
 new file mode 100644
-index 0000000..44cdf8a
+index 0000000..7d440af
 --- /dev/null
 +++ b/.jules/innovator.md
 @@ -0,0 +1,4 @@
-+## 2026-07-14 - Innovator Context Established
-+**Feature Expansion Gap:** Adding 200 new Crypto RSS feeds to sources.rs.
-+**Integration Obstacle:** N/A.
-+**Modular Design Strategy:** Isolated addition strictly into `src/sources.rs` vector, formatted nicely. Found and fixed that generating external scripts can cause unnecessary code changes if formatting isn't targeted correctly to just the changed file. Used `cargo fmt -- src/sources.rs` or restored unrelated files to keep changes minimal.
++## 2024-10-24 - [Expand Security Feed Sources]
++**Feature Expansion Gap:** 200 verified active RSS feed sources needed for the Security category (50% global, 50% Indonesian) to broaden threat intelligence coverage.
++**Integration Obstacle:** High volume of potential dead links necessitates real-time verification script prior to insertion into the static `src/sources.rs` file. Feed definitions are split between hardcoded structs and dynamic generation from keyword lists.
++**Modular Design Strategy:** Dynamically fetched and verified URLs (Direct RSS + Google News queries) are aggregated and seamlessly appended to the `sources` vector within the existing `get_sources()` function to conform to the current memory-efficient static data initialization pattern.
+diff --git a/src/app.rs b/src/app.rs
+index 9eed3a2..cdc71c6 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -212,8 +212,8 @@ impl App {
+             None
+         };
+ 
+-        if let Some(ref key) = cache_key {
+-            if let Some(cached_items) = self.category_cache.get(key) {
++        if let Some(ref key) = cache_key
++            && let Some(cached_items) = self.category_cache.get(key) {
+                 self.items = cached_items.clone();
+                 if self.items.is_empty() {
+                     self.selected_item = 0;
+@@ -222,7 +222,6 @@ impl App {
+                 }
+                 return; // Return immediately from memory cache!
+             }
+-        }
+ 
+         // If not in cache, fetch asynchronously using spawn_blocking
+         if let Some(ref tx) = self.event_tx {
+@@ -792,54 +791,50 @@ impl App {
+                             async move {
+                                 if skip.load(Ordering::Relaxed) { return; }
+                                 let mut final_url = url.clone();
+-                                 if !config.ai_search_prefix.is_empty() {
+-                                     if let Some(pos) = final_url.find("?q=") {
++                                 if !config.ai_search_prefix.is_empty()
++                                     && let Some(pos) = final_url.find("?q=") {
+                                          let (base, query_part) = final_url.split_at(pos + 3);
+                                          let encoded_prefix = url_encode(&config.ai_search_prefix);
+                                          final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
+                                      }
+-                                 }
+                                  let fetch_result = crate::scraper::Scraper::fetch_raw(&final_url).await;
+                                  let mut fetch_success = false;
+-                                 match fetch_result {
+-                                     Ok(bytes) => {
+-                                         let cursor = std::io::Cursor::new(bytes);
+-                                         if let Ok(feed) = feed_rs::parser::parse(cursor) {
+-                                            fetch_success = true;
+-                                            let mut items = Vec::new();
+-                                            for entry in feed.entries {
+-                                                let title = entry.title.map(|t| t.content).unwrap_or_else(|| "No Title".to_string());
+-                                                let item_url = entry.links.first().map(|l| l.href.clone()).unwrap_or_default();
+-                                                let description = entry.summary.map(|s| html2md::parse_html(&s.content));
+-                                                let mut timestamp = entry.published.map(|d| d.timestamp()).unwrap_or_else(|| chrono::Utc::now().timestamp());
+-                                                let now_ts = chrono::Utc::now().timestamp();
+-                                                if timestamp > now_ts + 600 { timestamp = now_ts; }
+-                                                if !item_url.is_empty() {
+-                                                    let datetime = chrono::Utc.timestamp_opt(timestamp, 0).latest().unwrap_or_else(|| chrono::Utc.timestamp_opt(0, 0).unwrap());
+-                                                    let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
+-                                                    let local_datetime = datetime.with_timezone(&offset);
+-                                                    let formatted_time = local_datetime.format("%H:%M").to_string();
+-                                                    let formatted_source = format!("[{}]", source_name);
+-                                                    items.push(NewsItem {
+-                                                        title,
+-                                                        source: source_name.clone(),
+-                                                        category: category.clone(),
+-                                                        url: item_url,
+-                                                        description,
+-                                                        timestamp,
+-                                                        formatted_time,
+-                                                        formatted_source,
+-                                                        read: false,
+-                                                    });
+-                                                }
+-                                            }
+-                                            if !items.is_empty() {
+-                                                let _ = db.insert_items(&items);
+-                                            }
+-                                        }
+-                                    }
+-                                    _ => {}
+-                                }
++                                 if let Ok(bytes) = fetch_result {
++                                      let cursor = std::io::Cursor::new(bytes);
++                                      if let Ok(feed) = feed_rs::parser::parse(cursor) {
++                                         fetch_success = true;
++                                         let mut items = Vec::new();
++                                         for entry in feed.entries {
++                                             let title = entry.title.map(|t| t.content).unwrap_or_else(|| "No Title".to_string());
++                                             let item_url = entry.links.first().map(|l| l.href.clone()).unwrap_or_default();
++                                             let description = entry.summary.map(|s| html2md::parse_html(&s.content));
++                                             let mut timestamp = entry.published.map(|d| d.timestamp()).unwrap_or_else(|| chrono::Utc::now().timestamp());
++                                             let now_ts = chrono::Utc::now().timestamp();
++                                             if timestamp > now_ts + 600 { timestamp = now_ts; }
++                                             if !item_url.is_empty() {
++                                                 let datetime = chrono::Utc.timestamp_opt(timestamp, 0).latest().unwrap_or_else(|| chrono::Utc.timestamp_opt(0, 0).unwrap());
++                                                 let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
++                                                 let local_datetime = datetime.with_timezone(&offset);
++                                                 let formatted_time = local_datetime.format("%H:%M").to_string();
++                                                 let formatted_source = format!("[{}]", source_name);
++                                                 items.push(NewsItem {
++                                                     title,
++                                                     source: source_name.clone(),
++                                                     category: category.clone(),
++                                                     url: item_url,
++                                                     description,
++                                                     timestamp,
++                                                     formatted_time,
++                                                     formatted_source,
++                                                     read: false,
++                                                 });
++                                             }
++                                         }
++                                         if !items.is_empty() {
++                                             let _ = db.insert_items(&items);
++                                         }
++                                     }
++                                 }
+                                 let _ = db.update_feed_status(&url, &source_name, fetch_success);
+                             }
+                         })
+diff --git a/src/db.rs b/src/db.rs
+index 878d6d9..e2b92c8 100644
+--- a/src/db.rs
++++ b/src/db.rs
+@@ -232,8 +232,8 @@ impl Db {
+             params_vec.push(rusqlite::types::Value::Text(cat.to_string()));
+         }
+ 
+-        if let Some(q) = search {
+-            if !q.is_empty() {
++        if let Some(q) = search
++            && !q.is_empty() {
+                 // SQLite FTS5 Match Query for ultra fast word search
+                 query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
+                 // Format query to match keywords, support trailing prefix matches optionally
+@@ -243,10 +243,9 @@ impl Db {
+                     .join(" AND ");
+                 params_vec.push(rusqlite::types::Value::Text(formatted_query));
+             }
+-        }
+ 
+-        if let Some(kws) = highlight_keywords {
+-            if !kws.is_empty() {
++        if let Some(kws) = highlight_keywords
++            && !kws.is_empty() {
+                 let mut kw_clauses = Vec::new();
+                 for kw in kws {
+                     if !kw.is_empty() {
+@@ -259,10 +258,9 @@ impl Db {
+                 if !kw_clauses.is_empty() {
+                     query.push_str(" AND (");
+                     query.push_str(&kw_clauses.join(" OR "));
+-                    query.push_str(")");
++                    query.push(')');
+                 }
+             }
+-        }
+ 
+         query.push_str(" ORDER BY timestamp DESC, id DESC LIMIT ?");
+         params_vec.push(rusqlite::types::Value::Integer(limit as i64));
+diff --git a/src/fetcher.rs b/src/fetcher.rs
+index da58c8d..1c08794 100644
+--- a/src/fetcher.rs
++++ b/src/fetcher.rs
+@@ -114,26 +114,24 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
+                 async move {
+                     let mut final_url = url.clone();
+                     // Apply AI Search Prefix globally to any RSS feed url containing ?q= if not empty
+-                    if !config.ai_search_prefix.is_empty() {
+-                        if let Some(pos) = final_url.find("?q=") {
++                    if !config.ai_search_prefix.is_empty()
++                        && let Some(pos) = final_url.find("?q=") {
+                             let (base, query_part) = final_url.split_at(pos + 3);
+                             let encoded_prefix = url_encode(&config.ai_search_prefix);
+                             final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
+                         }
+-                    }
+ 
+                     let domain = get_domain(&final_url).unwrap_or("unknown").to_string();
+ 
+                     // Per-host/domain Circuit Breaker check
+                     {
+                         let fail_map = failures.lock().unwrap();
+-                        if let Some(&count) = fail_map.get(&domain) {
+-                            if count >= 3 {
++                        if let Some(&count) = fail_map.get(&domain)
++                            && count >= 3 {
+                                 log::warn!("Domain {} circuit breaker active ({} consecutive errors). Skipping fetch.", domain, count);
+                                 let _ = db.update_feed_status(&url, &source_name, false);
+                                 return;
+                             }
+-                        }
+                     }
+ 
+                     // Per-host/domain Politeness Rate Limiting
+@@ -143,7 +141,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
+                         let next_allowed = limits.entry(domain.clone()).or_insert(now_instant);
+                         if *next_allowed > now_instant {
+                             let delay = *next_allowed - now_instant;
+-                            *next_allowed = *next_allowed + Duration::from_millis(500); // add 500ms politeness gap for next request
++                            *next_allowed += Duration::from_millis(500); // add 500ms politeness gap for next request
+                             Some(delay)
+                         } else {
+                             *next_allowed = now_instant + Duration::from_millis(500);
+diff --git a/src/scraper.rs b/src/scraper.rs
+index 52f911e..7d0679c 100644
+--- a/src/scraper.rs
++++ b/src/scraper.rs
+@@ -40,7 +40,7 @@ impl Scraper {
+                 }
+             }
+             tokio::time::sleep(delay).await;
+-            delay = delay * 2;
++            delay *= 2;
+         }
+         Err(anyhow!("Failed after maximum retry attempts"))
+     }
 diff --git a/src/sources.rs b/src/sources.rs
-index a77ead2..6bb31f5 100644
+index a77ead2..74ea5a6 100644
 --- a/src/sources.rs
 +++ b/src/sources.rs
 @@ -5,7 +5,6 @@ pub struct FeedSource {
@@ -20,1014 +233,7 @@ index a77ead2..6bb31f5 100644
  pub fn get_sources() -> Vec<FeedSource> {
      let mut sources = vec![
          // ==========================================
-@@ -5113,92 +5112,1568 @@ pub fn get_sources() -> Vec<FeedSource> {
-             category: "Tech",
-             source_name: "Spotify Engineering",
-         },
-+        // ==========================================
-+        // CRYPTO (Generated)
-+        // ==========================================
-+        FeedSource {
-+            url: "https://cointelegraph.com/rss",
-+            category: "Crypto",
-+            source_name: "CoinTelegraph",
-+        },
-+        FeedSource {
-+            url: "https://cryptoslate.com/feed/",
-+            category: "Crypto",
-+            source_name: "CryptoSlate",
-+        },
-+        FeedSource {
-+            url: "https://www.newsbtc.com/feed/",
-+            category: "Crypto",
-+            source_name: "NewsBTC",
-+        },
-+        FeedSource {
-+            url: "https://cryptopotato.com/feed/",
-+            category: "Crypto",
-+            source_name: "CryptoPotato",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bitcoin&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Bitcoin News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ethereum&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Ethereum News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Cryptocurrency&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Cryptocurrency News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=DeFi&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "DeFi News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Web3&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Web3 News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Blockchain&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Blockchain News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Altcoin&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Altcoin News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=NFT&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "NFT News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Layer-2&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Layer-2 News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Regulation&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Regulation News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=SEC%20Crypto&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "SEC Crypto News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Binance&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Binance News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Coinbase&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Coinbase News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Solana&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Solana News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ripple&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Ripple News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Cardano&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Cardano News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Polkadot&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Polkadot News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Smart%20Contracts&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Smart Contracts News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Stablecoin&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Stablecoin News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Tether&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Tether News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=USDC&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "USDC News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Wallet&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Wallet News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Hardware%20Wallet&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Hardware Wallet News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Exchange&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Exchange News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Market&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Market News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Trading&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Trading News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Investing&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Investing News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Mining&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Mining News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bitcoin%20Halving&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Bitcoin Halving News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ethereum%20Merge&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Ethereum Merge News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Polygon&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Polygon News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Arbitrum&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Arbitrum News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Optimism&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Optimism News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Hacks&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Hacks News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Scams&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Scams News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Security&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Security News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Adoption&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Adoption News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Central%20Bank%20Digital%20Currency&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Central Bank Digital Currency News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=CBDC&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "CBDC News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=MiCA&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "MiCA News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Taxes&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Taxes News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Laws&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Laws News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20News&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto News News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bitcoin%20Price&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Bitcoin Price News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ethereum%20Price&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Ethereum Price News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Analysis&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Analysis News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Charts&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Charts News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Portfolio&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Portfolio News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Lending&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Lending News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Staking&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Staking News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Yield%20Farming&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Yield Farming News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Liquidity%20Pools&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Liquidity Pools News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Decentralized%20Exchange&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Decentralized Exchange News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=DEX&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "DEX News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=CEX&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "CEX News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Tokenomics&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Tokenomics News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Initial%20Coin%20Offering&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Initial Coin Offering News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ICO&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "ICO News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=IEO&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "IEO News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=IDO&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "IDO News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Airdrop&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Airdrop News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Community&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Community News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Events&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Events News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Podcasts&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Podcasts News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Influencers&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Influencers News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Institutional&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Institutional News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bitcoin%20ETF&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Bitcoin ETF News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ethereum%20ETF&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Ethereum ETF News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Custody&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Custody News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Venture%20Capital&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Venture Capital News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Startups&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Startups News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Web3%20Gaming&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Web3 Gaming News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Play%20to%20Earn&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Play to Earn News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Metaverse&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Metaverse News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Art&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Art News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Collectibles&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Collectibles News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Soulbound%20Tokens&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Soulbound Tokens News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Zero%20Knowledge%20Proofs&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Zero Knowledge Proofs News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ZK%20Rollups&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "ZK Rollups News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Optimistic%20Rollups&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Optimistic Rollups News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ethereum%20Virtual%20Machine&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Ethereum Virtual Machine News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=EVM&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "EVM News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Solidity&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Solidity News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Rust%20Crypto&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Rust Crypto News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Development&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Development News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Web3%20Infrastructure&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Web3 Infrastructure News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Decentralized%20Identity&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Decentralized Identity News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Decentralized%20Storage&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Decentralized Storage News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=IPFS&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "IPFS News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Filecoin&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Filecoin News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Arweave&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Arweave News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Oracles&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Oracles News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Chainlink&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Chainlink News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=The%20Graph&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "The Graph News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Crypto%20Governance&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "Crypto Governance News",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=DAO&hl=en-US&gl=US&ceid=US:en",
-+            category: "Crypto",
-+            source_name: "DAO News",
-+        },
-+        FeedSource {
-+            url: "https://www.cnnindonesia.com/ekonomi/rss",
-+            category: "Crypto",
-+            source_name: "CNN ID Ekonomi",
-+        },
-+        FeedSource {
-+            url: "https://www.cnbcindonesia.com/market/rss",
-+            category: "Crypto",
-+            source_name: "CNBC ID Market",
-+        },
-+        FeedSource {
-+            url: "https://www.antaranews.com/rss/ekonomi.xml",
-+            category: "Crypto",
-+            source_name: "Antara Ekonomi",
-+        },
-+        FeedSource {
-+            url: "https://sindikasi.okezone.com/export/economy",
-+            category: "Crypto",
-+            source_name: "Okezone Ekonomi",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bitcoin%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Bitcoin Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bappebti&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Bappebti ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Tokocrypto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Tokocrypto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Indodax&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Indodax ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ethereum%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Ethereum Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Aset%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Aset Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pajak%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pajak Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Investasi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Investasi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Regulasi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Regulasi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Mata%20Uang%20Digital&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Mata Uang Digital ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bursa%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Bursa Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Trading%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Trading Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Harga%20Bitcoin&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Harga Bitcoin ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Harga%20Ethereum&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Harga Ethereum ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Web3%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Web3 Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Blockchain%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Blockchain Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Komunitas%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Komunitas Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Edukasi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Edukasi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Penipuan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Penipuan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Keamanan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Keamanan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Penambangan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Penambangan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Dompet%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Dompet Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Token%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Token Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Coin%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Coin Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Lokal&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Lokal ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Halal&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Halal ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=MUI%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "MUI Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=OJK%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "OJK Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=BI%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "BI Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Rupiah%20Digital&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Rupiah Digital ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=CBDC%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "CBDC Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=NFT%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "NFT Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Karya%20Seni%20NFT&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Karya Seni NFT ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Game%20Web3&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Game Web3 ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Metaverse%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Metaverse Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=DeFi%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "DeFi Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Altcoin%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Altcoin Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Prediksi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Prediksi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Analisis%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Analisis Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pasar%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pasar Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Tren%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Tren Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Berita%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Berita Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Startup%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Startup Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Developer%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Developer Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Smart%20Contract%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Smart Contract Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Syariah&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Syariah ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Investasi%20Bodong&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Investasi Bodong ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Robot%20Trading%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Robot Trading Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Cuan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Cuan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Rugi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Rugi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Pemula&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Pemula ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Lanjutan&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Lanjutan ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Strategi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Strategi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Portofolio%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Portofolio Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pintu%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pintu Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pluang%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pluang Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ajaib%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Ajaib Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Triv%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Triv Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Zipmex%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Zipmex Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Luno%20Indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Luno Indonesia ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Rekeningku&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Rekeningku ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Bursa%20Berjangka%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Bursa Berjangka Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kliring%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kliring Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kustodian%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kustodian Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Regulator%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Regulator Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kebijakan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kebijakan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Hukum%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Hukum Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pencucian%20Uang%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pencucian Uang Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Ilegal&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Ilegal ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Legal&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Legal ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Daftar%20Kripto%20Legal&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Daftar Kripto Legal ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Potensial&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Potensial ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Hari%20Ini&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Hari Ini ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Terbaru&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Terbaru ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Terkini&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Terkini ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Update%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Update Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Info%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Info Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Seputar%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Seputar Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Dunia%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Dunia Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Ekosistem%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Ekosistem Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Adopsi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Adopsi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Masa%20Depan&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Masa Depan ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Teknologi%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Teknologi Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Jaringan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Jaringan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Terdesentralisasi&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Terdesentralisasi ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Sentralisasi&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Sentralisasi ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pertukaran%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pertukaran Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Pasangan%20Perdagangan%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Pasangan Perdagangan Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Volume%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Volume Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kapitalisasi%20Pasar%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kapitalisasi Pasar Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Dominasi%20Bitcoin&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Dominasi Bitcoin ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Indeks%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Indeks Kripto ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Terbaik&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Terbaik ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Kripto%20Terburuk&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Kripto Terburuk ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=Saham%20Kripto&hl=id&gl=ID&ceid=ID:id",
-+            category: "Crypto",
-+            source_name: "Saham Kripto ID",
-+        },
-     ];
+@@ -5117,90 +5116,1569 @@ pub fn get_sources() -> Vec<FeedSource> {
  
      let extra_feeds = vec![
          // World
@@ -1650,8 +856,1016 @@ index a77ead2..6bb31f5 100644
 +        "synthetic data",
      ];
  
++    let security_feeds = vec![
++        FeedSource {
++            url: "https://krebsonsecurity.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - krebsonsecurity.com",
++        },
++        FeedSource {
++            url: "https://thehackernews.com/feeds/posts/default",
++            category: "Security",
++            source_name: "Direct Global - thehackernews.com",
++        },
++        FeedSource {
++            url: "https://www.darkreading.com/rss.xml",
++            category: "Security",
++            source_name: "Direct Global - www.darkreading.com",
++        },
++        FeedSource {
++            url: "https://www.csoonline.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - www.csoonline.com",
++        },
++        FeedSource {
++            url: "https://www.schneier.com/blog/atom.xml",
++            category: "Security",
++            source_name: "Direct Global - www.schneier.com",
++        },
++        FeedSource {
++            url: "https://feeds.feedburner.com/TheHackersNews",
++            category: "Security",
++            source_name: "Direct Global - feeds.feedburner.com",
++        },
++        FeedSource {
++            url: "https://www.welivesecurity.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - www.welivesecurity.com",
++        },
++        FeedSource {
++            url: "https://cyberscoop.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - cyberscoop.com",
++        },
++        FeedSource {
++            url: "https://www.infosecurity-magazine.com/rss/news/",
++            category: "Security",
++            source_name: "Direct Global - www.infosecurity-magazine.com",
++        },
++        FeedSource {
++            url: "https://www.helpnetsecurity.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - www.helpnetsecurity.com",
++        },
++        FeedSource {
++            url: "https://portswigger.net/daily-swig/rss",
++            category: "Security",
++            source_name: "Direct Global - portswigger.net",
++        },
++        FeedSource {
++            url: "https://securityaffairs.com/feed",
++            category: "Security",
++            source_name: "Direct Global - securityaffairs.com",
++        },
++        FeedSource {
++            url: "https://latesthackingnews.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - latesthackingnews.com",
++        },
++        FeedSource {
++            url: "https://heimdalsecurity.com/blog/feed/",
++            category: "Security",
++            source_name: "Direct Global - heimdalsecurity.com",
++        },
++        FeedSource {
++            url: "https://gbhackers.com/feed/",
++            category: "Security",
++            source_name: "Direct Global - gbhackers.com",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cybersecurity&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cybersecurity",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=data+leak&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - data leak",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=zero-day+vulnerability&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - zero-day vulnerability",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ransomware&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - ransomware",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=malware+analysis&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - malware analysis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=network+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - network security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=penetration+testing&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - penetration testing",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+attack&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber attack",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=info+sec&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - info sec",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=phishing+attack&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - phishing attack",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=identity+theft&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - identity theft",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=firewall+configuration&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - firewall configuration",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=endpoint+protection&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - endpoint protection",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ddos+attack&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - ddos attack",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cloud+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cloud security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=threat+intelligence&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - threat intelligence",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=security+patch&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - security patch",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=bug+bounty&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - bug bounty",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=advanced+persistent+threat&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - advanced persistent threat",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=social+engineering&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - social engineering",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=data+breach&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - data breach",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cryptojacking&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cryptojacking",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=dark+web+monitoring&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - dark web monitoring",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=spyware&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - spyware",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=trojan+horse&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - trojan horse",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=botnet&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - botnet",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=credential+stuffing&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - credential stuffing",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=supply+chain+attack&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - supply chain attack",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=incident+response&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - incident response",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+warfare+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber warfare security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=iot+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - iot security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=mobile+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - mobile security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=application+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - application security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=devsecops&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - devsecops",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=vulnerability+management&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - vulnerability management",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=zero+trust+architecture&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - zero trust architecture",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=biometric+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - biometric security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=multifactor+authentication&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - multifactor authentication",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=password+manager&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - password manager",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=security+awareness&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - security awareness",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+espionage&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber espionage",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=security+compliance&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - security compliance",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=insider+threat&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - insider threat",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=data+encryption&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - data encryption",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=network+segmentation&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - network segmentation",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=siem&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - siem",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=soc+operations&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - soc operations",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=digital+forensics&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - digital forensics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=vulnerability+scanner&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - vulnerability scanner",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=exploit+kit&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - exploit kit",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ransomware+payment&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - ransomware payment",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hacker+group&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - hacker group",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=state+sponsored+attack&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - state sponsored attack",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+defense&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber defense",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=security+auditing&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - security auditing",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=mac+spoofing&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - mac spoofing",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ip+spoofing&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - ip spoofing",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=man+in+the+middle&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - man in the middle",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cross+site+scripting&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cross site scripting",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sql+injection&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - sql injection",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=buffer+overflow&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - buffer overflow",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=rootkit&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - rootkit",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keylogger&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - keylogger",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=adware&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - adware",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=scareware&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - scareware",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=wiper+malware&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - wiper malware",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+resilience&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber resilience",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=threat+hunting&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - threat hunting",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=identity+access+management&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - identity access management",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=privileged+access+management&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - privileged access management",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=data+loss+prevention&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - data loss prevention",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cloud+access+security+broker&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cloud access security broker",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=secure+web+gateway&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - secure web gateway",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=intrusion+detection+system&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - intrusion detection system",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=intrusion+prevention+system&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - intrusion prevention system",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=honeypot+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - honeypot security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+insurance&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber insurance",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+extortion&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - cyber extortion",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=threat+actor&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - threat actor",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=vulnerability+disclosure&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - vulnerability disclosure",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=security+by+design&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - security by design",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=privacy+preserving&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - privacy preserving",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=anonymity+network&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - anonymity network",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=tor+network+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - tor network security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=vpn+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Security",
++            source_name: "Google News - vpn security",
++        },
++        FeedSource {
++            url: "https://www.cnnindonesia.com/teknologi/rss",
++            category: "Security",
++            source_name: "Direct Indo - www.cnnindonesia.com",
++        },
++        FeedSource {
++            url: "https://sindikasi.okezone.com/index.php/techno/RSS2.0",
++            category: "Security",
++            source_name: "Direct Indo - sindikasi.okezone.com",
++        },
++        FeedSource {
++            url: "https://tekno.tempo.co/rss",
++            category: "Security",
++            source_name: "Direct Indo - tekno.tempo.co",
++        },
++        FeedSource {
++            url: "https://www.antaranews.com/rss/tekno.xml",
++            category: "Security",
++            source_name: "Direct Indo - www.antaranews.com",
++        },
++        FeedSource {
++            url: "https://www.jawapos.com/teknologi/rss",
++            category: "Security",
++            source_name: "Direct Indo - www.jawapos.com",
++        },
++        FeedSource {
++            url: "https://inet.detik.com/rss",
++            category: "Security",
++            source_name: "Direct Indo - inet.detik.com",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kebocoran+data&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - kebocoran data",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ransomware+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - ransomware indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=peretas&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - peretas",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=serangan+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - serangan siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+jaringan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan jaringan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=virus+komputer&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - virus komputer",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=malware+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - malware indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=penipuan+online&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - penipuan online",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=peretasan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - peretasan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+informasi&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan informasi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kebocoran+password&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - kebocoran password",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perlindungan+data+pribadi&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - perlindungan data pribadi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=uu+pdp&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - uu pdp",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=bssn&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - bssn",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kominfo+blokir&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - kominfo blokir",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=phising+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - phising indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pencurian+data&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pencurian data",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=celah+keamanan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - celah keamanan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kerentanan+sistem&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - kerentanan sistem",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=situs+pemerintah+diretas&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - situs pemerintah diretas",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=judi+online+retas&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - judi online retas",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=serangan+ddos+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - serangan ddos indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=trojan+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - trojan indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ransomware+lockbit&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - ransomware lockbit",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pdn+down&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pdn down",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=bjorka&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - bjorka",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hacker+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - hacker indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=forensik+digital&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - forensik digital",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+aplikasi&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan aplikasi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+cloud&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan cloud",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+endpoint&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan endpoint",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=autentikasi+ganda&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - autentikasi ganda",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sandi+jebol&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - sandi jebol",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pembobolan+atm&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pembobolan atm",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=skimming+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - skimming indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=soceng&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - soceng",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=rekayasa+sosial&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - rekayasa sosial",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=penipuan+whatsapp&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - penipuan whatsapp",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=penipuan+apk&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - penipuan apk",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=aplikasi+palsu&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - aplikasi palsu",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=malware+perbankan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - malware perbankan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=serangan+apt&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - serangan apt",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=insiden+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - insiden siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=audit+keamanan+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - audit keamanan siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=enkripsi+data&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - enkripsi data",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=tanda+tangan+elektronik&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - tanda tangan elektronik",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sertifikat+digital&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - sertifikat digital",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+iot+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan iot indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+data+center&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan data center",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=peretasan+situs+web&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - peretasan situs web",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=deface+web&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - deface web",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=injeksi+sql&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - injeksi sql",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pencurian+identitas&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pencurian identitas",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pemalsuan+identitas&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pemalsuan identitas",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ancaman+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - ancaman siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=+intelijen+ancaman&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News -  intelijen ancaman",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sistem+deteksi+intrusi&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - sistem deteksi intrusi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pemulihan+bencana+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pemulihan bencana siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=manajemen+risiko+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - manajemen risiko siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kesadaran+keamanan+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - kesadaran keamanan siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=literasi+keamanan+digital&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - literasi keamanan digital",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pelanggaran+data&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pelanggaran data",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=denda+kebocoran+data&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - denda kebocoran data",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=peretasan+email&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - peretasan email",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=spoofing+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - spoofing indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=serangan+man-in-the-middle&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - serangan man-in-the-middle",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pemerasan+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pemerasan siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=jual+beli+data+bocor&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - jual beli data bocor",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=dark+web+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - dark web indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pemantauan+jaringan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pemantauan jaringan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengujian+penetrasi&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pengujian penetrasi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=bug+bounty+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - bug bounty indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=etika+peretas&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - etika peretas",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=white+hat+hacker&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - white hat hacker",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=black+hat+hacker&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - black hat hacker",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+crime+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - cyber crime indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=polisi+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - polisi siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=patroli+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - patroli siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=uu+ite&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - uu ite",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=penipuan+pinjol&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - penipuan pinjol",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=peretasan+m-banking&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - peretasan m-banking",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengambilalihan+akun&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pengambilalihan akun",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=spam+email+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - spam email indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=serangan+brute+force&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - serangan brute force",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+otentikasi&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - keamanan otentikasi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengamanan+server&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pengamanan server",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=patch+keamanan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - patch keamanan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=update+sistem+keamanan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - update sistem keamanan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kerentanan+zero-day&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - kerentanan zero-day",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=serangan+rantai+pasokan&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - serangan rantai pasokan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ancaman+insider&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - ancaman insider",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pencurian+kekayaan+intelektual+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - pencurian kekayaan intelektual siber",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=spionase+siber&hl=id&gl=ID&ceid=ID:id",
++            category: "Security",
++            source_name: "Google News - spionase siber",
++        },
++    ];
++    for feed in security_feeds {
++        sources.push(feed);
++    }
++
      let categories_kws = vec![
-@@ -5213,9 +6688,15 @@ pub fn get_sources() -> Vec<FeedSource> {
+         ("Indonesia", indonesia_kws),
+         ("Finance", saham_kws),
+@@ -5213,9 +6691,15 @@ pub fn get_sources() -> Vec<FeedSource> {
          for kw in kws {
              let encoded = url_encode(kw);
              let url_str = if cat == "Indonesia" {
@@ -1669,4 +1883,17 @@ index a77ead2..6bb31f5 100644
              };
              let source_name_str = format!("Google News - {}", kw);
  
+diff --git a/src/ui.rs b/src/ui.rs
+index 9f0b25e..5f6c6a2 100644
+--- a/src/ui.rs
++++ b/src/ui.rs
+@@ -532,7 +532,7 @@ fn draw_reading_view(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors)
+         Paragraph::new(text)
+             .block(block)
+             .wrap(Wrap { trim: true })
+-            .scroll((app.reading_scroll as u16, 0)),
++            .scroll((app.reading_scroll, 0)),
+         area,
+     );
+ }
 

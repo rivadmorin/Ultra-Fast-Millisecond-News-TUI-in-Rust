@@ -10132,6 +10132,1002 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Crypto",
             source_name: "Saham Kripto ID",
         },
+
+        FeedSource {
+            url: "https://krebsonsecurity.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - krebsonsecurity.com",
+        },
+        FeedSource {
+            url: "https://thehackernews.com/feeds/posts/default",
+            category: "Security",
+            source_name: "Direct Global - thehackernews.com",
+        },
+        FeedSource {
+            url: "https://www.darkreading.com/rss.xml",
+            category: "Security",
+            source_name: "Direct Global - www.darkreading.com",
+        },
+        FeedSource {
+            url: "https://www.csoonline.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - www.csoonline.com",
+        },
+        FeedSource {
+            url: "https://www.schneier.com/blog/atom.xml",
+            category: "Security",
+            source_name: "Direct Global - www.schneier.com",
+        },
+        FeedSource {
+            url: "https://feeds.feedburner.com/TheHackersNews",
+            category: "Security",
+            source_name: "Direct Global - feeds.feedburner.com",
+        },
+        FeedSource {
+            url: "https://www.welivesecurity.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - www.welivesecurity.com",
+        },
+        FeedSource {
+            url: "https://cyberscoop.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - cyberscoop.com",
+        },
+        FeedSource {
+            url: "https://www.infosecurity-magazine.com/rss/news/",
+            category: "Security",
+            source_name: "Direct Global - www.infosecurity-magazine.com",
+        },
+        FeedSource {
+            url: "https://www.helpnetsecurity.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - www.helpnetsecurity.com",
+        },
+        FeedSource {
+            url: "https://portswigger.net/daily-swig/rss",
+            category: "Security",
+            source_name: "Direct Global - portswigger.net",
+        },
+        FeedSource {
+            url: "https://securityaffairs.com/feed",
+            category: "Security",
+            source_name: "Direct Global - securityaffairs.com",
+        },
+        FeedSource {
+            url: "https://latesthackingnews.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - latesthackingnews.com",
+        },
+        FeedSource {
+            url: "https://heimdalsecurity.com/blog/feed/",
+            category: "Security",
+            source_name: "Direct Global - heimdalsecurity.com",
+        },
+        FeedSource {
+            url: "https://gbhackers.com/feed/",
+            category: "Security",
+            source_name: "Direct Global - gbhackers.com",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cybersecurity&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cybersecurity",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=data+leak&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - data leak",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=zero-day+vulnerability&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - zero-day vulnerability",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ransomware&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - ransomware",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=malware+analysis&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - malware analysis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=network+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - network security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penetration+testing&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - penetration testing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+attack&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber attack",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=info+sec&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - info sec",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=phishing+attack&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - phishing attack",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=identity+theft&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - identity theft",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=firewall+configuration&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - firewall configuration",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=endpoint+protection&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - endpoint protection",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ddos+attack&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - ddos attack",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cloud+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cloud security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=threat+intelligence&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - threat intelligence",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=security+patch&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - security patch",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bug+bounty&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - bug bounty",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=advanced+persistent+threat&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - advanced persistent threat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=social+engineering&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - social engineering",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=data+breach&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - data breach",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cryptojacking&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cryptojacking",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dark+web+monitoring&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - dark web monitoring",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=spyware&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - spyware",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=trojan+horse&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - trojan horse",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=botnet&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - botnet",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=credential+stuffing&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - credential stuffing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=supply+chain+attack&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - supply chain attack",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=incident+response&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - incident response",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+warfare+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber warfare security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=iot+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - iot security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mobile+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - mobile security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=application+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - application security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=devsecops&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - devsecops",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vulnerability+management&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - vulnerability management",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=zero+trust+architecture&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - zero trust architecture",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=biometric+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - biometric security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=multifactor+authentication&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - multifactor authentication",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=password+manager&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - password manager",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=security+awareness&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - security awareness",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+espionage&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber espionage",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=security+compliance&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - security compliance",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=insider+threat&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - insider threat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=data+encryption&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - data encryption",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=network+segmentation&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - network segmentation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=siem&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - siem",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=soc+operations&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - soc operations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=digital+forensics&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - digital forensics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vulnerability+scanner&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - vulnerability scanner",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=exploit+kit&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - exploit kit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ransomware+payment&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - ransomware payment",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hacker+group&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - hacker group",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=state+sponsored+attack&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - state sponsored attack",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+defense&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber defense",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=security+auditing&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - security auditing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mac+spoofing&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - mac spoofing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ip+spoofing&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - ip spoofing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=man+in+the+middle&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - man in the middle",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cross+site+scripting&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cross site scripting",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sql+injection&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - sql injection",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=buffer+overflow&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - buffer overflow",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rootkit&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - rootkit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keylogger&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - keylogger",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=adware&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - adware",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=scareware&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - scareware",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=wiper+malware&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - wiper malware",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+resilience&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber resilience",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=threat+hunting&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - threat hunting",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=identity+access+management&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - identity access management",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=privileged+access+management&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - privileged access management",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=data+loss+prevention&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - data loss prevention",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cloud+access+security+broker&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cloud access security broker",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=secure+web+gateway&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - secure web gateway",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=intrusion+detection+system&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - intrusion detection system",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=intrusion+prevention+system&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - intrusion prevention system",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=honeypot+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - honeypot security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+insurance&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber insurance",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+extortion&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - cyber extortion",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=threat+actor&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - threat actor",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vulnerability+disclosure&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - vulnerability disclosure",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=security+by+design&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - security by design",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=privacy+preserving&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - privacy preserving",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=anonymity+network&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - anonymity network",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tor+network+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - tor network security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vpn+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Security",
+            source_name: "Google News - vpn security",
+        },
+        FeedSource {
+            url: "https://sindikasi.okezone.com/index.php/techno/RSS2.0",
+            category: "Security",
+            source_name: "Direct Indo - sindikasi.okezone.com",
+        },
+        FeedSource {
+            url: "https://tekno.tempo.co/rss",
+            category: "Security",
+            source_name: "Direct Indo - tekno.tempo.co",
+        },
+        FeedSource {
+            url: "https://www.antaranews.com/rss/tekno.xml",
+            category: "Security",
+            source_name: "Direct Indo - www.antaranews.com",
+        },
+        FeedSource {
+            url: "https://www.jawapos.com/teknologi/rss",
+            category: "Security",
+            source_name: "Direct Indo - www.jawapos.com",
+        },
+        FeedSource {
+            url: "https://inet.detik.com/rss",
+            category: "Security",
+            source_name: "Direct Indo - inet.detik.com",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kebocoran+data&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - kebocoran data",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ransomware+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - ransomware indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peretas&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - peretas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=serangan+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - serangan siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+jaringan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan jaringan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=virus+komputer&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - virus komputer",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=malware+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - malware indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penipuan+online&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - penipuan online",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peretasan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - peretasan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+informasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan informasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kebocoran+password&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - kebocoran password",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perlindungan+data+pribadi&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - perlindungan data pribadi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=uu+pdp&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - uu pdp",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bssn&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - bssn",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kominfo+blokir&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - kominfo blokir",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=phising+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - phising indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pencurian+data&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pencurian data",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=celah+keamanan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - celah keamanan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kerentanan+sistem&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - kerentanan sistem",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=situs+pemerintah+diretas&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - situs pemerintah diretas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=judi+online+retas&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - judi online retas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=serangan+ddos+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - serangan ddos indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=trojan+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - trojan indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ransomware+lockbit&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - ransomware lockbit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pdn+down&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pdn down",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bjorka&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - bjorka",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hacker+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - hacker indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=forensik+digital&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - forensik digital",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+aplikasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan aplikasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+cloud&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan cloud",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+endpoint&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan endpoint",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=autentikasi+ganda&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - autentikasi ganda",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sandi+jebol&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - sandi jebol",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pembobolan+atm&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pembobolan atm",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=skimming+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - skimming indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=soceng&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - soceng",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rekayasa+sosial&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - rekayasa sosial",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penipuan+whatsapp&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - penipuan whatsapp",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penipuan+apk&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - penipuan apk",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=aplikasi+palsu&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - aplikasi palsu",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=malware+perbankan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - malware perbankan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=serangan+apt&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - serangan apt",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=insiden+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - insiden siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=audit+keamanan+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - audit keamanan siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=enkripsi+data&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - enkripsi data",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tanda+tangan+elektronik&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - tanda tangan elektronik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sertifikat+digital&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - sertifikat digital",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+iot+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan iot indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+data+center&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan data center",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peretasan+situs+web&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - peretasan situs web",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=deface+web&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - deface web",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=injeksi+sql&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - injeksi sql",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pencurian+identitas&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pencurian identitas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pemalsuan+identitas&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pemalsuan identitas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ancaman+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - ancaman siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=+intelijen+ancaman&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News -  intelijen ancaman",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sistem+deteksi+intrusi&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - sistem deteksi intrusi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pemulihan+bencana+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pemulihan bencana siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=manajemen+risiko+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - manajemen risiko siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kesadaran+keamanan+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - kesadaran keamanan siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=literasi+keamanan+digital&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - literasi keamanan digital",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pelanggaran+data&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pelanggaran data",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=denda+kebocoran+data&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - denda kebocoran data",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peretasan+email&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - peretasan email",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=spoofing+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - spoofing indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=serangan+man-in-the-middle&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - serangan man-in-the-middle",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pemerasan+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pemerasan siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jual+beli+data+bocor&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - jual beli data bocor",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dark+web+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - dark web indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pemantauan+jaringan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pemantauan jaringan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengujian+penetrasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pengujian penetrasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bug+bounty+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - bug bounty indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=etika+peretas&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - etika peretas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=white+hat+hacker&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - white hat hacker",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=black+hat+hacker&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - black hat hacker",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+crime+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - cyber crime indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=polisi+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - polisi siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=patroli+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - patroli siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=uu+ite&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - uu ite",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penipuan+pinjol&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - penipuan pinjol",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peretasan+m-banking&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - peretasan m-banking",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengambilalihan+akun&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pengambilalihan akun",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=spam+email+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - spam email indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=serangan+brute+force&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - serangan brute force",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+otentikasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - keamanan otentikasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengamanan+server&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pengamanan server",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=patch+keamanan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - patch keamanan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=update+sistem+keamanan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - update sistem keamanan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kerentanan+zero-day&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - kerentanan zero-day",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=serangan+rantai+pasokan&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - serangan rantai pasokan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ancaman+insider&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - ancaman insider",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pencurian+kekayaan+intelektual+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - pencurian kekayaan intelektual siber",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=spionase+siber&hl=id&gl=ID&ceid=ID:id",
+            category: "Security",
+            source_name: "Google News - spionase siber",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
