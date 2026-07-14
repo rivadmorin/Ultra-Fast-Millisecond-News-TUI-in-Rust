@@ -9151,6 +9151,987 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Lifestyle",
             source_name: "CNN Indonesia Gaya Hidup",
         },
+
+        FeedSource {
+            url: "https://cryptoslate.com/feed/",
+            category: "Crypto",
+            source_name: "CryptoSlate",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bitcoin&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Bitcoin News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ethereum&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Ethereum News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Cryptocurrency&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Cryptocurrency News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=DeFi&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "DeFi News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Web3&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Web3 News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Blockchain&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Blockchain News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Altcoin&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Altcoin News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=NFT&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "NFT News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Layer-2&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Layer-2 News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Regulation&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Regulation News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=SEC%20Crypto&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "SEC Crypto News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Binance&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Binance News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Coinbase&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Coinbase News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Solana&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Solana News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ripple&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Ripple News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Cardano&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Cardano News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Polkadot&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Polkadot News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Smart%20Contracts&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Smart Contracts News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Stablecoin&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Stablecoin News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Tether&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Tether News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=USDC&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "USDC News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Wallet&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Wallet News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Hardware%20Wallet&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Hardware Wallet News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Exchange&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Exchange News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Market&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Market News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Trading&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Trading News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Investing&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Investing News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Mining&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Mining News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bitcoin%20Halving&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Bitcoin Halving News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ethereum%20Merge&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Ethereum Merge News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Polygon&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Polygon News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Arbitrum&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Arbitrum News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Optimism&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Optimism News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Hacks&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Hacks News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Scams&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Scams News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Security&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Security News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Adoption&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Adoption News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Central%20Bank%20Digital%20Currency&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Central Bank Digital Currency News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=CBDC&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "CBDC News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=MiCA&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "MiCA News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Taxes&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Taxes News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Laws&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Laws News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20News&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto News News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bitcoin%20Price&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Bitcoin Price News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ethereum%20Price&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Ethereum Price News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Analysis&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Analysis News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Charts&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Charts News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Portfolio&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Portfolio News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Lending&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Lending News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Staking&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Staking News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Yield%20Farming&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Yield Farming News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Liquidity%20Pools&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Liquidity Pools News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Decentralized%20Exchange&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Decentralized Exchange News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=DEX&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "DEX News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=CEX&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "CEX News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Tokenomics&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Tokenomics News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Initial%20Coin%20Offering&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Initial Coin Offering News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ICO&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "ICO News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=IEO&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "IEO News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=IDO&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "IDO News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Airdrop&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Airdrop News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Community&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Community News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Events&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Events News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Podcasts&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Podcasts News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Influencers&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Influencers News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Institutional&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Institutional News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bitcoin%20ETF&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Bitcoin ETF News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ethereum%20ETF&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Ethereum ETF News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Custody&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Custody News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Venture%20Capital&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Venture Capital News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Startups&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Startups News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Web3%20Gaming&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Web3 Gaming News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Play%20to%20Earn&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Play to Earn News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Metaverse&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Metaverse News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Art&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Art News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Collectibles&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Collectibles News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Soulbound%20Tokens&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Soulbound Tokens News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Zero%20Knowledge%20Proofs&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Zero Knowledge Proofs News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ZK%20Rollups&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "ZK Rollups News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Optimistic%20Rollups&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Optimistic Rollups News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ethereum%20Virtual%20Machine&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Ethereum Virtual Machine News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=EVM&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "EVM News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Solidity&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Solidity News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Rust%20Crypto&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Rust Crypto News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Development&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Development News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Web3%20Infrastructure&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Web3 Infrastructure News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Decentralized%20Identity&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Decentralized Identity News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Decentralized%20Storage&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Decentralized Storage News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=IPFS&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "IPFS News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Filecoin&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Filecoin News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Arweave&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Arweave News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Oracles&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Oracles News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Chainlink&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Chainlink News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=The%20Graph&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "The Graph News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Crypto%20Governance&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "Crypto Governance News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=DAO&hl=en-US&gl=US&ceid=US:en",
+            category: "Crypto",
+            source_name: "DAO News",
+        },
+        FeedSource {
+            url: "https://www.cnnindonesia.com/ekonomi/rss",
+            category: "Crypto",
+            source_name: "CNN ID Ekonomi",
+        },
+        FeedSource {
+            url: "https://www.antaranews.com/rss/ekonomi.xml",
+            category: "Crypto",
+            source_name: "Antara Ekonomi",
+        },
+        FeedSource {
+            url: "https://sindikasi.okezone.com/export/economy",
+            category: "Crypto",
+            source_name: "Okezone Ekonomi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bitcoin%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Bitcoin Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bappebti&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Bappebti ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Tokocrypto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Tokocrypto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Indodax&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Indodax ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ethereum%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Ethereum Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Aset%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Aset Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pajak%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pajak Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Investasi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Investasi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Regulasi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Regulasi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Mata%20Uang%20Digital&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Mata Uang Digital ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bursa%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Bursa Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Trading%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Trading Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Harga%20Bitcoin&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Harga Bitcoin ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Harga%20Ethereum&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Harga Ethereum ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Web3%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Web3 Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Blockchain%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Blockchain Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Komunitas%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Komunitas Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Edukasi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Edukasi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Penipuan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Penipuan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Keamanan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Keamanan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Penambangan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Penambangan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Dompet%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Dompet Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Token%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Token Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Coin%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Coin Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Lokal&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Lokal ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Halal&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Halal ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=MUI%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "MUI Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=OJK%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "OJK Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=BI%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "BI Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Rupiah%20Digital&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Rupiah Digital ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=CBDC%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "CBDC Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=NFT%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "NFT Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Karya%20Seni%20NFT&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Karya Seni NFT ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Game%20Web3&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Game Web3 ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Metaverse%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Metaverse Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=DeFi%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "DeFi Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Altcoin%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Altcoin Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Prediksi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Prediksi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Analisis%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Analisis Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pasar%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pasar Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Tren%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Tren Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Berita%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Berita Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Startup%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Startup Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Developer%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Developer Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Smart%20Contract%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Smart Contract Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Syariah&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Syariah ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Investasi%20Bodong&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Investasi Bodong ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Robot%20Trading%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Robot Trading Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Cuan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Cuan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Rugi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Rugi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Pemula&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Pemula ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Lanjutan&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Lanjutan ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Strategi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Strategi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Portofolio%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Portofolio Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pintu%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pintu Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pluang%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pluang Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ajaib%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Ajaib Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Triv%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Triv Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Zipmex%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Zipmex Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Luno%20Indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Luno Indonesia ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Rekeningku&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Rekeningku ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Bursa%20Berjangka%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Bursa Berjangka Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kliring%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kliring Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kustodian%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kustodian Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Regulator%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Regulator Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kebijakan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kebijakan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Hukum%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Hukum Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pencucian%20Uang%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pencucian Uang Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Ilegal&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Ilegal ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Legal&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Legal ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Daftar%20Kripto%20Legal&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Daftar Kripto Legal ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Potensial&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Potensial ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Hari%20Ini&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Hari Ini ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Terbaru&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Terbaru ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Terkini&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Terkini ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Update%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Update Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Info%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Info Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Seputar%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Seputar Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Dunia%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Dunia Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Ekosistem%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Ekosistem Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Adopsi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Adopsi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Masa%20Depan&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Masa Depan ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Teknologi%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Teknologi Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Jaringan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Jaringan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Terdesentralisasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Terdesentralisasi ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Sentralisasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Sentralisasi ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pertukaran%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pertukaran Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Pasangan%20Perdagangan%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Pasangan Perdagangan Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Volume%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Volume Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kapitalisasi%20Pasar%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kapitalisasi Pasar Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Dominasi%20Bitcoin&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Dominasi Bitcoin ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Indeks%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Indeks Kripto ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Terbaik&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Terbaik ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Kripto%20Terburuk&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Kripto Terburuk ID",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=Saham%20Kripto&hl=id&gl=ID&ceid=ID:id",
+            category: "Crypto",
+            source_name: "Saham Kripto ID",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
