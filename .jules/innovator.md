@@ -14,3 +14,7 @@
 **Feature Expansion Gap:** Adding verified external RSS sources to a hardcoded list in a Rust CLI application.
 **Integration Obstacle:** The project runs an unstable rust version or lacks `#![feature(let_chains)]`. Running `cargo clippy --fix` globally refactored nested `if let` statements into `let_chains` syntax in files outside of my scope, breaking compilation and violating boundary rules.
 **Modular Design Strategy:** Isolated the verified feed source list inside `src/sources.rs`. Used `git checkout` to discard out-of-scope clippy fixes to ensure only the target file was updated, preserving build integrity while fulfilling the exact requirement.
+## 2024-05-24 - Modular Source Expansion
+**Feature Expansion Gap:** Adding 200 active RSS feeds for Science category.
+**Integration Obstacle:** Ensuring feeds are verified and categorized appropriately without cluttering the main loop.
+**Modular Design Strategy:** Used dynamic generation for Google News RSS via keywords while statically appending verified direct URLs into the central `sources.rs` vector.
