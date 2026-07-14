@@ -1,6 +1,7 @@
 mod app;
 mod config;
 mod db;
+mod rss_parser;
 mod fetcher;
 mod scraper;
 mod sources;
