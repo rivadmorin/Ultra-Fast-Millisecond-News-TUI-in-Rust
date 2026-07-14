@@ -1,5 +1,726 @@
+diff --git a/.jules/innovator.md b/.jules/innovator.md
+new file mode 100644
+index 0000000..3774b05
+--- /dev/null
++++ b/.jules/innovator.md
+@@ -0,0 +1,4 @@
++## 2025-02-20 - Adding Feeds Dynamically
++**Feature Expansion Gap:** Add 200 Geopolitics feeds.
++**Integration Obstacle:** The feed URLs needed to be manually verified with HTTP requests to ensure they are active before they could be safely integrated into the in-memory array (`src/sources.rs`).
++**Modular Design Strategy:** Kept logic isolated by appending new definitions under the existing `"Geopolitics"` category in the `get_sources` method of `src/sources.rs` avoiding any schema or runtime architecture changes.
+diff --git a/src/app.rs b/src/app.rs
+index 9eed3a2..231c1c2 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -1,8 +1,8 @@
+ use crate::config::{Config, Theme};
+ use crate::db::{Db, NewsItem};
+ use crate::sources::get_categories;
+-use std::sync::Arc;
+ use chrono::TimeZone;
++use std::sync::Arc;
+ 
+ pub enum AppEvent {
+     Tick,
+@@ -95,7 +95,9 @@ impl App {
+             *category_counts.entry(s.category).or_insert(0) += 1;
+         }
+ 
+-        let highlight_unread_counts = db.get_highlight_unread_counts(&config.highlight_keywords).unwrap_or_default();
++        let highlight_unread_counts = db
++            .get_highlight_unread_counts(&config.highlight_keywords)
++            .unwrap_or_default();
+ 
+         App {
+             db,
+@@ -147,9 +149,18 @@ impl App {
+             self.db.get_hourly_distribution(),
+         ) {
+             let stopwords: std::collections::HashSet<&str> = [
+-                "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah", "itu", "ini", "sebagai", "bagi", "akan", "oleh", "atau", "juga", "dapat", "ia", "kami", "mereka", "kita", "kamu", "saya", "dia", "tentang", "serta", "tersebut", "telah", "bisa", "ada", "berita", "kota", "hari", "terkait", "banyak", "menurut",
+-                "the", "to", "and", "a", "of", "in", "for", "on", "is", "at", "by", "an", "with", "from", "as", "about", "that", "this", "it", "are", "be", "was", "were", "or", "new", "us", "uk", "not", "but", "with", "after", "before", "news", "top", "latest", "how", "why", "who", "what", "where", "when", "which"
+-            ].iter().cloned().collect();
++                "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah",
++                "itu", "ini", "sebagai", "bagi", "akan", "oleh", "atau", "juga", "dapat", "ia",
++                "kami", "mereka", "kita", "kamu", "saya", "dia", "tentang", "serta", "tersebut",
++                "telah", "bisa", "ada", "berita", "kota", "hari", "terkait", "banyak", "menurut",
++                "the", "to", "and", "a", "of", "in", "for", "on", "is", "at", "by", "an", "with",
++                "from", "as", "about", "that", "this", "it", "are", "be", "was", "were", "or",
++                "new", "us", "uk", "not", "but", "with", "after", "before", "news", "top",
++                "latest", "how", "why", "who", "what", "where", "when", "which",
++            ]
++            .iter()
++            .cloned()
++            .collect();
+ 
+             let mut word_counts = std::collections::HashMap::new();
+             for title in titles {
+@@ -184,8 +195,6 @@ impl App {
+         }
+     }
+ 
+-
+-
+     fn fetch_items_from_db(&mut self) {
+         let cat = if self.categories[self.selected_category] == "All" {
+             None
+@@ -207,7 +216,10 @@ impl App {
+ 
+         // Cache key for non-search views
+         let cache_key = if search.is_none() {
+-            Some(format!("{}:{}", self.categories[self.selected_category], self.show_highlights_only))
++            Some(format!(
++                "{}:{}",
++                self.categories[self.selected_category], self.show_highlights_only
++            ))
+         } else {
+             None
+         };
+@@ -228,7 +240,7 @@ impl App {
+         if let Some(ref tx) = self.event_tx {
+             let db = Arc::clone(&self.db);
+             let tx_clone = tx.clone();
+-            
++
+             tokio::spawn(async move {
+                 let res = tokio::task::spawn_blocking(move || {
+                     db.get_latest_items(
+@@ -237,7 +249,8 @@ impl App {
+                         search.as_deref(),
+                         highlight_kws.as_deref(),
+                     )
+-                }).await;
++                })
++                .await;
+ 
+                 if let Ok(Ok(items)) = res {
+                     let _ = tx_clone.send(AppEvent::DbResult(items));
+@@ -245,7 +258,12 @@ impl App {
+             });
+         } else {
+             // Fallback for startup when event_tx is not set yet
+-            if let Ok(new_items) = self.db.get_latest_items(200, cat.as_deref(), search.as_deref(), highlight_kws.as_deref()) {
++            if let Ok(new_items) = self.db.get_latest_items(
++                200,
++                cat.as_deref(),
++                search.as_deref(),
++                highlight_kws.as_deref(),
++            ) {
+                 self.items = new_items;
+                 if self.items.is_empty() {
+                     self.selected_item = 0;
+@@ -259,7 +277,10 @@ impl App {
+     pub fn on_db_result(&mut self, items: Vec<NewsItem>) {
+         // Cache the items if we are not in search mode
+         if self.search_query.is_empty() {
+-            let key = format!("{}:{}", self.categories[self.selected_category], self.show_highlights_only);
++            let key = format!(
++                "{}:{}",
++                self.categories[self.selected_category], self.show_highlights_only
++            );
+             self.category_cache.insert(key, items.clone());
+         }
+ 
+@@ -272,12 +293,14 @@ impl App {
+     }
+ 
+     pub fn update_highlight_counts(&mut self) {
+-        if let Ok(counts) = self.db.get_highlight_unread_counts(&self.config.highlight_keywords) {
++        if let Ok(counts) = self
++            .db
++            .get_highlight_unread_counts(&self.config.highlight_keywords)
++        {
+             self.highlight_unread_counts = counts;
+         }
+     }
+ 
+-
+     #[allow(clippy::collapsible_if)]
+     pub fn handle_settings_input(&mut self, key: crossterm::event::KeyEvent) {
+         use crossterm::event::KeyCode;
+@@ -288,19 +311,31 @@ impl App {
+                     self.settings_error_msg = None;
+                     match self.settings_selected_field {
+                         SettingsField::Keywords => {
+-                            if self.settings_selected_keyword_idx < self.config.highlight_keywords.len() {
++                            if self.settings_selected_keyword_idx
++                                < self.config.highlight_keywords.len()
++                            {
+                                 if self.settings_edit_buffer.is_empty() {
+-                                    self.config.highlight_keywords.remove(self.settings_selected_keyword_idx);
+-                                    if self.settings_selected_keyword_idx >= self.config.highlight_keywords.len() && self.settings_selected_keyword_idx > 0 {
++                                    self.config
++                                        .highlight_keywords
++                                        .remove(self.settings_selected_keyword_idx);
++                                    if self.settings_selected_keyword_idx
++                                        >= self.config.highlight_keywords.len()
++                                        && self.settings_selected_keyword_idx > 0
++                                    {
+                                         self.settings_selected_keyword_idx -= 1;
+                                     }
+                                 } else {
+-                                    self.config.highlight_keywords[self.settings_selected_keyword_idx] = self.settings_edit_buffer.clone();
++                                    self.config.highlight_keywords
++                                        [self.settings_selected_keyword_idx] =
++                                        self.settings_edit_buffer.clone();
+                                 }
+                             } else {
+                                 if !self.settings_edit_buffer.is_empty() {
+-                                    self.config.highlight_keywords.push(self.settings_edit_buffer.clone());
+-                                    self.settings_selected_keyword_idx = self.config.highlight_keywords.len() - 1;
++                                    self.config
++                                        .highlight_keywords
++                                        .push(self.settings_edit_buffer.clone());
++                                    self.settings_selected_keyword_idx =
++                                        self.config.highlight_keywords.len() - 1;
+                                 }
+                             }
+                             let _ = self.config.save();
+@@ -340,22 +375,31 @@ impl App {
+                         SettingsField::AddGoogleAlert => {
+                             let keyword = self.settings_edit_buffer.trim().to_string();
+                             if keyword.is_empty() {
+-                                self.settings_error_msg = Some("Error: Keyword cannot be empty! Example: 'mutasi polri'".to_string());
++                                self.settings_error_msg = Some(
++                                    "Error: Keyword cannot be empty! Example: 'mutasi polri'"
++                                        .to_string(),
++                                );
+                                 self.settings_edit_mode = true;
+                             } else {
+                                 let encoded = url_encode(&keyword);
+-                                let url = format!("https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id", encoded);
++                                let url = format!(
++                                    "https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id",
++                                    encoded
++                                );
+                                 let category = if self.categories[self.selected_category] == "All" {
+                                     "Indonesia"
+                                 } else {
+                                     self.categories[self.selected_category]
+                                 };
+                                 let name = format!("Google Alert - {}", keyword);
+-                                if let Err(e) = self.db.insert_custom_source(&url, category, &name) {
+-                                    self.settings_error_msg = Some(format!("Error: Failed to save to DB: {}", e));
++                                if let Err(e) = self.db.insert_custom_source(&url, category, &name)
++                                {
++                                    self.settings_error_msg =
++                                        Some(format!("Error: Failed to save to DB: {}", e));
+                                     self.settings_edit_mode = true;
+                                 } else {
+-                                    self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
++                                    self.custom_sources_list =
++                                        self.db.get_custom_sources().unwrap_or_default();
+                                     self.selected_custom_source_idx = 0;
+                                 }
+                             }
+@@ -377,7 +421,9 @@ impl App {
+                         SettingsField::AddCustomFeedName => {
+                             let name = self.settings_edit_buffer.trim().to_string();
+                             if name.is_empty() {
+-                                self.settings_error_msg = Some("Error: Name cannot be empty! Example: 'Rust Blog'".to_string());
++                                self.settings_error_msg = Some(
++                                    "Error: Name cannot be empty! Example: 'Rust Blog'".to_string(),
++                                );
+                                 self.settings_edit_mode = true;
+                             } else {
+                                 self.custom_feed_name = name;
+@@ -386,20 +432,32 @@ impl App {
+                         SettingsField::AddCustomFeedCat => {
+                             let cat = self.settings_edit_buffer.trim().to_string();
+                             if cat.is_empty() {
+-                                self.settings_error_msg = Some("Error: Category cannot be empty! Example: 'Tech'".to_string());
++                                self.settings_error_msg = Some(
++                                    "Error: Category cannot be empty! Example: 'Tech'".to_string(),
++                                );
+                                 self.settings_edit_mode = true;
+-                            } else if self.custom_feed_url.is_empty() || self.custom_feed_name.is_empty() {
+-                                self.settings_error_msg = Some("Error: Please fill URL and Name fields first!".to_string());
++                            } else if self.custom_feed_url.is_empty()
++                                || self.custom_feed_name.is_empty()
++                            {
++                                self.settings_error_msg = Some(
++                                    "Error: Please fill URL and Name fields first!".to_string(),
++                                );
+                             } else {
+                                 self.custom_feed_cat = cat;
+-                                if let Err(e) = self.db.insert_custom_source(&self.custom_feed_url, &self.custom_feed_cat, &self.custom_feed_name) {
+-                                    self.settings_error_msg = Some(format!("Error: Failed to save to DB: {}", e));
++                                if let Err(e) = self.db.insert_custom_source(
++                                    &self.custom_feed_url,
++                                    &self.custom_feed_cat,
++                                    &self.custom_feed_name,
++                                ) {
++                                    self.settings_error_msg =
++                                        Some(format!("Error: Failed to save to DB: {}", e));
+                                     self.settings_edit_mode = true;
+                                 } else {
+                                     self.custom_feed_url.clear();
+                                     self.custom_feed_name.clear();
+                                     self.custom_feed_cat.clear();
+-                                    self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
++                                    self.custom_sources_list =
++                                        self.db.get_custom_sources().unwrap_or_default();
+                                     self.selected_custom_source_idx = 0;
+                                 }
+                             }
+@@ -468,7 +526,9 @@ impl App {
+                         self.settings_selected_keyword_idx += 1;
+                     }
+                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
+-                    if !self.custom_sources_list.is_empty() && self.selected_custom_source_idx + 1 < self.custom_sources_list.len() {
++                    if !self.custom_sources_list.is_empty()
++                        && self.selected_custom_source_idx + 1 < self.custom_sources_list.len()
++                    {
+                         self.selected_custom_source_idx += 1;
+                     }
+                 }
+@@ -488,7 +548,9 @@ impl App {
+                 SettingsField::Keywords => {
+                     self.settings_edit_mode = true;
+                     if self.settings_selected_keyword_idx < self.config.highlight_keywords.len() {
+-                        self.settings_edit_buffer = self.config.highlight_keywords[self.settings_selected_keyword_idx].clone();
++                        self.settings_edit_buffer = self.config.highlight_keywords
++                            [self.settings_selected_keyword_idx]
++                            .clone();
+                     } else {
+                         self.settings_edit_buffer.clear();
+                     }
+@@ -499,7 +561,8 @@ impl App {
+                 }
+                 SettingsField::FetchIntervalActive => {
+                     self.settings_edit_mode = true;
+-                    self.settings_edit_buffer = self.config.fetch_interval_active_seconds.to_string();
++                    self.settings_edit_buffer =
++                        self.config.fetch_interval_active_seconds.to_string();
+                 }
+                 SettingsField::FetchIntervalIdle => {
+                     self.settings_edit_mode = true;
+@@ -553,11 +616,16 @@ impl App {
+                     self.settings_error_msg = None;
+                 }
+                 SettingsField::DeleteCustomSource => {
+-                    if !self.custom_sources_list.is_empty() && self.selected_custom_source_idx < self.custom_sources_list.len() {
+-                        let (url, _, _) = &self.custom_sources_list[self.selected_custom_source_idx];
++                    if !self.custom_sources_list.is_empty()
++                        && self.selected_custom_source_idx < self.custom_sources_list.len()
++                    {
++                        let (url, _, _) =
++                            &self.custom_sources_list[self.selected_custom_source_idx];
+                         let _ = self.db.delete_custom_source(url);
+                         self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
+-                        if self.selected_custom_source_idx >= self.custom_sources_list.len() && !self.custom_sources_list.is_empty() {
++                        if self.selected_custom_source_idx >= self.custom_sources_list.len()
++                            && !self.custom_sources_list.is_empty()
++                        {
+                             self.selected_custom_source_idx = self.custom_sources_list.len() - 1;
+                         }
+                     }
+@@ -581,11 +649,16 @@ impl App {
+                         self.update_highlight_counts();
+                     }
+                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
+-                    if !self.custom_sources_list.is_empty() && self.selected_custom_source_idx < self.custom_sources_list.len() {
+-                        let (url, _, _) = &self.custom_sources_list[self.selected_custom_source_idx];
++                    if !self.custom_sources_list.is_empty()
++                        && self.selected_custom_source_idx < self.custom_sources_list.len()
++                    {
++                        let (url, _, _) =
++                            &self.custom_sources_list[self.selected_custom_source_idx];
+                         let _ = self.db.delete_custom_source(url);
+                         self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
+-                        if self.selected_custom_source_idx >= self.custom_sources_list.len() && !self.custom_sources_list.is_empty() {
++                        if self.selected_custom_source_idx >= self.custom_sources_list.len()
++                            && !self.custom_sources_list.is_empty()
++                        {
+                             self.selected_custom_source_idx = self.custom_sources_list.len() - 1;
+                         }
+                     }
+@@ -780,7 +853,7 @@ impl App {
+                     use futures::stream::{self, StreamExt};
+                     let db_ref = &db_clone;
+                     let skip_remaining = Arc::new(std::sync::atomic::AtomicBool::new(false));
+-                    
++
+                     stream::iter(sources)
+                         .map(|source| {
+                             let db = Arc::clone(db_ref);
+@@ -790,36 +863,66 @@ impl App {
+                             let skip = Arc::clone(&skip_remaining);
+                             let config = config_clone.clone();
+                             async move {
+-                                if skip.load(Ordering::Relaxed) { return; }
++                                if skip.load(Ordering::Relaxed) {
++                                    return;
++                                }
+                                 let mut final_url = url.clone();
+-                                 if !config.ai_search_prefix.is_empty() {
+-                                     if let Some(pos) = final_url.find("?q=") {
+-                                         let (base, query_part) = final_url.split_at(pos + 3);
+-                                         let encoded_prefix = url_encode(&config.ai_search_prefix);
+-                                         final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
+-                                     }
+-                                 }
+-                                 let fetch_result = crate::scraper::Scraper::fetch_raw(&final_url).await;
+-                                 let mut fetch_success = false;
+-                                 match fetch_result {
+-                                     Ok(bytes) => {
+-                                         let cursor = std::io::Cursor::new(bytes);
+-                                         if let Ok(feed) = feed_rs::parser::parse(cursor) {
++                                if !config.ai_search_prefix.is_empty() {
++                                    if let Some(pos) = final_url.find("?q=") {
++                                        let (base, query_part) = final_url.split_at(pos + 3);
++                                        let encoded_prefix = url_encode(&config.ai_search_prefix);
++                                        final_url =
++                                            format!("{}{}%20{}", base, encoded_prefix, query_part);
++                                    }
++                                }
++                                let fetch_result =
++                                    crate::scraper::Scraper::fetch_raw(&final_url).await;
++                                let mut fetch_success = false;
++                                match fetch_result {
++                                    Ok(bytes) => {
++                                        let cursor = std::io::Cursor::new(bytes);
++                                        if let Ok(feed) = feed_rs::parser::parse(cursor) {
+                                             fetch_success = true;
+                                             let mut items = Vec::new();
+                                             for entry in feed.entries {
+-                                                let title = entry.title.map(|t| t.content).unwrap_or_else(|| "No Title".to_string());
+-                                                let item_url = entry.links.first().map(|l| l.href.clone()).unwrap_or_default();
+-                                                let description = entry.summary.map(|s| html2md::parse_html(&s.content));
+-                                                let mut timestamp = entry.published.map(|d| d.timestamp()).unwrap_or_else(|| chrono::Utc::now().timestamp());
++                                                let title = entry
++                                                    .title
++                                                    .map(|t| t.content)
++                                                    .unwrap_or_else(|| "No Title".to_string());
++                                                let item_url = entry
++                                                    .links
++                                                    .first()
++                                                    .map(|l| l.href.clone())
++                                                    .unwrap_or_default();
++                                                let description = entry
++                                                    .summary
++                                                    .map(|s| html2md::parse_html(&s.content));
++                                                let mut timestamp = entry
++                                                    .published
++                                                    .map(|d| d.timestamp())
++                                                    .unwrap_or_else(|| {
++                                                        chrono::Utc::now().timestamp()
++                                                    });
+                                                 let now_ts = chrono::Utc::now().timestamp();
+-                                                if timestamp > now_ts + 600 { timestamp = now_ts; }
++                                                if timestamp > now_ts + 600 {
++                                                    timestamp = now_ts;
++                                                }
+                                                 if !item_url.is_empty() {
+-                                                    let datetime = chrono::Utc.timestamp_opt(timestamp, 0).latest().unwrap_or_else(|| chrono::Utc.timestamp_opt(0, 0).unwrap());
+-                                                    let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
+-                                                    let local_datetime = datetime.with_timezone(&offset);
+-                                                    let formatted_time = local_datetime.format("%H:%M").to_string();
+-                                                    let formatted_source = format!("[{}]", source_name);
++                                                    let datetime = chrono::Utc
++                                                        .timestamp_opt(timestamp, 0)
++                                                        .latest()
++                                                        .unwrap_or_else(|| {
++                                                            chrono::Utc.timestamp_opt(0, 0).unwrap()
++                                                        });
++                                                    let offset =
++                                                        chrono::FixedOffset::east_opt(7 * 3600)
++                                                            .unwrap();
++                                                    let local_datetime =
++                                                        datetime.with_timezone(&offset);
++                                                    let formatted_time =
++                                                        local_datetime.format("%H:%M").to_string();
++                                                    let formatted_source =
++                                                        format!("[{}]", source_name);
+                                                     items.push(NewsItem {
+                                                         title,
+                                                         source: source_name.clone(),
+@@ -849,7 +952,10 @@ impl App {
+ 
+                     db_clone.is_syncing.store(false, Ordering::Relaxed);
+                     let now_ts = chrono::Utc::now().timestamp();
+-                    db_clone.next_fetch_timestamp.store(now_ts + config_clone.fetch_interval_active_seconds as i64, Ordering::Relaxed);
++                    db_clone.next_fetch_timestamp.store(
++                        now_ts + config_clone.fetch_interval_active_seconds as i64,
++                        Ordering::Relaxed,
++                    );
+                 });
+             }
+             KeyCode::Char('o') => {
+@@ -933,6 +1039,3 @@ fn url_encode(s: &str) -> String {
+     }
+     encoded
+ }
+-
+-
+-
+diff --git a/src/config.rs b/src/config.rs
+index e51dfac..da40277 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -76,7 +76,10 @@ impl Config {
+                     match toml::from_str(&content) {
+                         Ok(config) => return config,
+                         Err(e) => {
+-                            log::error!("Failed to parse config TOML: {}. Backing up and resetting.", e);
++                            log::error!(
++                                "Failed to parse config TOML: {}. Backing up and resetting.",
++                                e
++                            );
+                             let corrupt_path = config_dir.join("config.toml.corrupt");
+                             let _ = fs::rename(&config_path, &corrupt_path);
+                             let config = Config::default();
+diff --git a/src/db.rs b/src/db.rs
+index 878d6d9..29bbce5 100644
+--- a/src/db.rs
++++ b/src/db.rs
+@@ -1,14 +1,14 @@
+ use crate::config::RetentionPolicy;
++use anyhow::Result;
+ use chrono::{TimeZone, Utc};
+ use log::info;
+-use rusqlite::{Connection, params};
+ use r2d2::Pool;
+ use r2d2_sqlite::SqliteConnectionManager;
++use rusqlite::{Connection, params};
+ use std::path::Path;
+-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+ use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+ use std::time::Duration;
+-use anyhow::Result;
+ 
+ #[derive(Debug)]
+ pub struct SqliteCustomizer {
+@@ -157,7 +157,8 @@ impl Db {
+ 
+         // Rebuild FTS5 table index if empty but main table has items
+         let count: i64 = write_conn.query_row("SELECT count(*) FROM news", [], |r| r.get(0))?;
+-        let fts_count: i64 = write_conn.query_row("SELECT count(*) FROM news_fts", [], |r| r.get(0))?;
++        let fts_count: i64 =
++            write_conn.query_row("SELECT count(*) FROM news_fts", [], |r| r.get(0))?;
+         if count > 0 && fts_count == 0 {
+             info!("FTS5 index empty. Rebuilding index from existing data...");
+             write_conn.execute("INSERT INTO news_fts(news_fts) VALUES('rebuild')", [])?;
+@@ -224,7 +225,9 @@ impl Db {
+     ) -> Result<Vec<NewsItem>> {
+         let conn = self.read_pool.get()?;
+ 
+-        let mut query = String::from("SELECT title, source, category, url, description, timestamp, read FROM news WHERE 1=1");
++        let mut query = String::from(
++            "SELECT title, source, category, url, description, timestamp, read FROM news WHERE 1=1",
++        );
+         let mut params_vec: Vec<rusqlite::types::Value> = Vec::new();
+ 
+         if let Some(cat) = category {
+@@ -237,7 +240,8 @@ impl Db {
+                 // SQLite FTS5 Match Query for ultra fast word search
+                 query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
+                 // Format query to match keywords, support trailing prefix matches optionally
+-                let formatted_query = q.split_whitespace()
++                let formatted_query = q
++                    .split_whitespace()
+                     .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+                     .collect::<Vec<_>>()
+                     .join(" AND ");
+@@ -352,7 +356,8 @@ impl Db {
+ 
+     pub fn get_feed_health_stats(&self) -> Result<(usize, usize)> {
+         let conn = self.read_pool.get()?;
+-        let mut stmt = conn.prepare_cached("SELECT COALESCE(SUM(last_success), 0), COUNT(*) FROM feed_status")?;
++        let mut stmt = conn
++            .prepare_cached("SELECT COALESCE(SUM(last_success), 0), COUNT(*) FROM feed_status")?;
+         let mut rows = stmt.query([])?;
+         if let Some(row) = rows.next()? {
+             let healthy: i64 = row.get(0)?;
+@@ -369,7 +374,7 @@ impl Db {
+         let count: i64 = conn.query_row(
+             "SELECT COUNT(*) FROM news WHERE timestamp >= ?",
+             params![cutoff],
+-            |r| r.get(0)
++            |r| r.get(0),
+         )?;
+         let rate = count as f64 / 24.0;
+         Ok((rate, count as usize))
+@@ -377,7 +382,8 @@ impl Db {
+ 
+     pub fn get_recent_titles(&self, limit: usize) -> Result<Vec<String>> {
+         let conn = self.read_pool.get()?;
+-        let mut stmt = conn.prepare_cached("SELECT title FROM news ORDER BY timestamp DESC LIMIT ?")?;
++        let mut stmt =
++            conn.prepare_cached("SELECT title FROM news ORDER BY timestamp DESC LIMIT ?")?;
+         let mut rows = stmt.query(params![limit as i64])?;
+         let mut titles = Vec::new();
+         while let Some(row) = rows.next()? {
+@@ -388,7 +394,9 @@ impl Db {
+ 
+     pub fn get_category_counts(&self) -> Result<Vec<(String, usize)>> {
+         let conn = self.read_pool.get()?;
+-        let mut stmt = conn.prepare_cached("SELECT category, COUNT(*) as c FROM news GROUP BY category ORDER BY c DESC")?;
++        let mut stmt = conn.prepare_cached(
++            "SELECT category, COUNT(*) as c FROM news GROUP BY category ORDER BY c DESC",
++        )?;
+         let mut rows = stmt.query([])?;
+         let mut counts = Vec::new();
+         while let Some(row) = rows.next()? {
+@@ -399,7 +407,9 @@ impl Db {
+ 
+     pub fn get_top_sources(&self, limit: usize) -> Result<Vec<(String, usize)>> {
+         let conn = self.read_pool.get()?;
+-        let mut stmt = conn.prepare_cached("SELECT source, COUNT(*) as c FROM news GROUP BY source ORDER BY c DESC LIMIT ?")?;
++        let mut stmt = conn.prepare_cached(
++            "SELECT source, COUNT(*) as c FROM news GROUP BY source ORDER BY c DESC LIMIT ?",
++        )?;
+         let mut rows = stmt.query(params![limit as i64])?;
+         let mut sources = Vec::new();
+         while let Some(row) = rows.next()? {
+@@ -408,8 +418,6 @@ impl Db {
+         Ok(sources)
+     }
+ 
+-
+-
+     pub fn get_db_size(&self) -> std::io::Result<u64> {
+         let metadata = std::fs::metadata(&self.db_path)?;
+         Ok(metadata.len())
+@@ -431,7 +439,12 @@ impl Db {
+             let h6_11: i64 = row.get(1).unwrap_or(0);
+             let h12_17: i64 = row.get(2).unwrap_or(0);
+             let h18_23: i64 = row.get(3).unwrap_or(0);
+-            Ok([h0_5 as usize, h6_11 as usize, h12_17 as usize, h18_23 as usize])
++            Ok([
++                h0_5 as usize,
++                h6_11 as usize,
++                h12_17 as usize,
++                h18_23 as usize,
++            ])
+         } else {
+             Ok([0, 0, 0, 0])
+         }
+@@ -454,7 +467,8 @@ impl Db {
+         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
+         {
+             if let Some(cat) = category {
+-                let mut stmt = conn.prepare_cached("UPDATE news SET read = 1 WHERE category = ?")?;
++                let mut stmt =
++                    conn.prepare_cached("UPDATE news SET read = 1 WHERE category = ?")?;
+                 stmt.execute(params![cat])?;
+             } else {
+                 let mut stmt = conn.prepare_cached("UPDATE news SET read = 1")?;
+@@ -466,14 +480,18 @@ impl Db {
+         Ok(())
+     }
+ 
+-    pub fn get_highlight_unread_counts(&self, keywords: &[String]) -> Result<std::collections::HashMap<String, usize>> {
++    pub fn get_highlight_unread_counts(
++        &self,
++        keywords: &[String],
++    ) -> Result<std::collections::HashMap<String, usize>> {
+         let conn = self.read_pool.get()?;
+         let mut counts = std::collections::HashMap::new();
+         if keywords.is_empty() {
+             return Ok(counts);
+         }
+ 
+-        let mut stmt = conn.prepare_cached("SELECT category, title, description FROM news WHERE read = 0")?;
++        let mut stmt =
++            conn.prepare_cached("SELECT category, title, description FROM news WHERE read = 0")?;
+         let mut rows = stmt.query([])?;
+ 
+         while let Some(row) = rows.next()? {
+@@ -526,7 +544,8 @@ impl Db {
+ 
+     pub fn get_custom_sources(&self) -> Result<Vec<(String, String, String)>> {
+         let conn = self.read_pool.get()?;
+-        let mut stmt = conn.prepare_cached("SELECT url, category, source_name FROM custom_sources")?;
++        let mut stmt =
++            conn.prepare_cached("SELECT url, category, source_name FROM custom_sources")?;
+         let mut rows = stmt.query([])?;
+         let mut list = Vec::new();
+         while let Some(row) = rows.next()? {
+diff --git a/src/fetcher.rs b/src/fetcher.rs
+index da58c8d..f30433c 100644
+--- a/src/fetcher.rs
++++ b/src/fetcher.rs
+@@ -4,20 +4,22 @@ use crate::scraper::Scraper;
+ use crate::sources::get_sources;
+ use chrono::{Datelike, TimeZone, Timelike, Utc};
+ use log::{error, info};
++use std::collections::HashMap;
+ use std::io::Cursor;
+ use std::sync::Arc;
+-use std::sync::atomic::Ordering;
+-use tokio::time::{Duration, sleep};
+-use std::collections::HashMap;
+ use std::sync::Mutex;
++use std::sync::atomic::Ordering;
+ use tokio::time::Instant;
++use tokio::time::{Duration, sleep};
+ 
+ lazy_static::lazy_static! {
+     static ref DOMAIN_LIMITS: Mutex<HashMap<String, Instant>> = Mutex::new(HashMap::new());
+ }
+ 
+ fn get_domain(url: &str) -> Option<&str> {
+-    let without_protocol = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
++    let without_protocol = url
++        .strip_prefix("https://")
++        .or_else(|| url.strip_prefix("http://"))?;
+     let domain = without_protocol.split('/').next()?;
+     Some(domain)
+ }
+@@ -98,7 +100,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
+         use futures::stream::{self, StreamExt};
+         let db_ref = &db;
+         let config_ref = &config;
+-        
++
+         // Track domain failures per-cycle for circuit breaking
+         let domain_failures = Arc::new(Mutex::new(HashMap::<String, usize>::new()));
+ 
+diff --git a/src/main.rs b/src/main.rs
+index 49f1e23..39410b6 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -10,9 +10,9 @@ use app::{App, AppEvent};
+ use config::Config;
+ use db::Db;
+ use directories::ProjectDirs;
+-use std::{error::Error, io, sync::Arc};
+-use simplelog::{WriteLogger, LevelFilter, Config as LogConfig};
++use simplelog::{Config as LogConfig, LevelFilter, WriteLogger};
+ use std::fs::File;
++use std::{error::Error, io, sync::Arc};
+ 
+ use crossterm::{
+     event::{self, Event as CEvent},
+@@ -32,11 +32,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
+         std::path::PathBuf::from("live_news_tui.log")
+     };
+     if let Ok(file) = File::create(log_path) {
+-        let _ = WriteLogger::init(
+-            LevelFilter::Info,
+-            LogConfig::default(),
+-            file,
+-        );
++        let _ = WriteLogger::init(LevelFilter::Info, LogConfig::default(), file);
+     }
+ 
+     let original_hook = std::panic::take_hook();
+@@ -65,7 +61,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
+         // Run auto-cleanup check on startup
+         if let Ok(size_bytes) = db_cleanup.get_db_size() {
+             if size_bytes > 500 * 1024 * 1024 {
+-                log::info!("Database size exceeds 500 MB ({:.2} MB). Running startup cleanup and vacuum...", size_bytes as f64 / 1024.0 / 1024.0);
++                log::info!(
++                    "Database size exceeds 500 MB ({:.2} MB). Running startup cleanup and vacuum...",
++                    size_bytes as f64 / 1024.0 / 1024.0
++                );
+                 let _ = db_cleanup.cleanup_old_data(&policy);
+                 let _ = db_cleanup.vacuum();
+             } else {
 diff --git a/src/sources.rs b/src/sources.rs
-index a77ead2..5db9bf2 100644
+index a77ead2..1f3849a 100644
 --- a/src/sources.rs
 +++ b/src/sources.rs
 @@ -5,7 +5,6 @@ pub struct FeedSource {
@@ -10,7 +731,1084 @@ index a77ead2..5db9bf2 100644
  pub fn get_sources() -> Vec<FeedSource> {
      let mut sources = vec![
          // ==========================================
-@@ -5117,106 +5116,872 @@ pub fn get_sources() -> Vec<FeedSource> {
+@@ -54,6 +53,1076 @@ pub fn get_sources() -> Vec<FeedSource> {
+             category: "Geopolitics",
+             source_name: "Geopolitik Indonesia",
+         },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitik+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - geopolitik indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=politik+luar+negeri+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - politik luar negeri indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hubungan+internasional+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - hubungan internasional indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=konflik+laut+china+selatan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - konflik laut china selatan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=krisis+timur+tengah&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - krisis timur tengah",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perang+ukraina+rusia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perang ukraina rusia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ktt+asean&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ktt asean",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ktt+g20&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ktt g20",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kerjasama+bilateral+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kerjasama bilateral indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+nasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - keamanan nasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pertahanan+negara&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pertahanan negara",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=tni+perbatasan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - tni perbatasan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kedaulatan+maritim&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kedaulatan maritim",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=konflik+papua&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - konflik papua",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+siber+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - keamanan siber indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+ekonomi&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi ekonomi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=investasi+asing+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - investasi asing indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perang+dagang&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perang dagang",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ketegangan+as+china&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ketegangan as china",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=brics+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - brics indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pakta+pertahanan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pakta pertahanan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=krisis+kemanusiaan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - krisis kemanusiaan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengungsi+rohingya&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pengungsi rohingya",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+pertahanan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi pertahanan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kebijakan+luar+negeri&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kebijakan luar negeri",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=konflik+israel+palestina&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - konflik israel palestina",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hubungan+indonesia+australia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - hubungan indonesia australia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hubungan+indonesia+malaysia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - hubungan indonesia malaysia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sengketa+perbatasan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - sengketa perbatasan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=zona+ekonomi+eksklusif+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - zona ekonomi eksklusif indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+iklim&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi iklim",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kemandirian+energi+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kemandirian energi indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ketahanan+pangan+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ketahanan pangan indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perdagangan+internasional+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perdagangan internasional indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pbb+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pbb indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=dewan+keamanan+pbb&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - dewan keamanan pbb",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=krisis+myanmar&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - krisis myanmar",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+vaksin&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi vaksin",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hegemoni+global&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - hegemoni global",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=konstelasi+politik+global&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - konstelasi politik global",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=dinamika+geopolitik&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - dinamika geopolitik",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=strategi+geopolitik&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - strategi geopolitik",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=aliansi+militer&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - aliansi militer",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perlombaan+senjata&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perlombaan senjata",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=modernisasi+alutsista&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - modernisasi alutsista",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+regional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - keamanan regional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=stabilitas+asean&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - stabilitas asean",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengaruh+tiongkok+di+asia+tenggara&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pengaruh tiongkok di asia tenggara",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengaruh+amerika+di+asia+pasifik&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pengaruh amerika di asia pasifik",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=indo+pasifik&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - indo pasifik",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=jalur+sutra+baru&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - jalur sutra baru",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=belt+and+road+initiative+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - belt and road initiative indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=investasi+china+di+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - investasi china di indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=penguasaan+nikel+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - penguasaan nikel indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hilirisasi+industri+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - hilirisasi industri indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perang+semikonduktor&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perang semikonduktor",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+maritim&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi maritim",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=poros+maritim+dunia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - poros maritim dunia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ancaman+terorisme&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ancaman terorisme",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=radikalisme&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - radikalisme",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=separatisme&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - separatisme",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=konflik+bersenjata&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - konflik bersenjata",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=operasi+militer&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - operasi militer",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=latihan+militer+gabungan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - latihan militer gabungan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=garuda+shield&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - garuda shield",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+budaya&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi budaya",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=soft+power+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - soft power indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ancaman+asimetris&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ancaman asimetris",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perang+proksi&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perang proksi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=international+relations&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - international relations",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=foreign+policy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - foreign policy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=military+conflict&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - military conflict",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=international+trade+war&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - international trade war",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomatic+crisis&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - diplomatic crisis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitical+strategy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitical strategy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=world+order&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - world order",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=superpower+rivalry&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - superpower rivalry",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cold+war+2.0&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - cold war 2.0",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=nuclear+proliferation&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - nuclear proliferation",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+arms+race&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global arms race",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cyber+warfare&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - cyber warfare",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=international+intelligence&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - international intelligence",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+energy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of energy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=climate+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - climate geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+supply+chain+disruption&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global supply chain disruption",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=brics+nations&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - brics nations",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=nato+expansion&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - nato expansion",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=un+security+council+resolutions&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - un security council resolutions",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=international+sanctions&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - international sanctions",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitical+risk&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitical risk",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=cross+border+conflict&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - cross border conflict",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=maritime+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - maritime security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=space+militarization&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - space militarization",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=artificial+intelligence+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - artificial intelligence geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sovereignty+issues&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - sovereignty issues",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=territorial+disputes&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - territorial disputes",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=proxy+wars&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - proxy wars",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=humanitarian+intervention&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - humanitarian intervention",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+refugee+crisis&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global refugee crisis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=economic+statecraft&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - economic statecraft",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitical+tensions&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitical tensions",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomatic+relations&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - diplomatic relations",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=foreign+intervention&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - foreign intervention",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=national+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - national security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=defense+policy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - defense policy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=military+strategy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - military strategy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+technology&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of technology",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=semiconductor+supply+chain&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - semiconductor supply chain",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=rare+earth+minerals+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - rare earth minerals geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=indo+pacific+strategy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - indo pacific strategy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=european+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - european security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=middle+east+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - middle east geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=asian+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - asian geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=african+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - african geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=latin+american+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - latin american geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=arctic+geopolitics&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - arctic geopolitics",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+hegemony&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global hegemony",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=multipolar+world&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - multipolar world",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=bilateral+agreements&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - bilateral agreements",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=multilateral+treaties&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - multilateral treaties",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=international+law+enforcement&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - international law enforcement",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+counter+terrorism&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global counter terrorism",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=counter+insurgency&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - counter insurgency",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=peacekeeping+operations&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - peacekeeping operations",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+defense+industry&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global defense industry",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=military+alliances&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - military alliances",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=strategic+deterrence&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - strategic deterrence",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+food+security&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of food security",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=water+wars&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - water wars",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=transnational+crime&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - transnational crime",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+surveillance&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global surveillance",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=information+warfare&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - information warfare",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=political+warfare&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - political warfare",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=regime+survival&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - regime survival",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=democratic+backsliding&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - democratic backsliding",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=authoritarian+resurgence&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - authoritarian resurgence",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=global+economic+inequality&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - global economic inequality",
++        },
++        FeedSource {
++            url: "https://www.foreignaffairs.com/rss.xml",
++            category: "Geopolitics",
++            source_name: "Foreign Affairs",
++        },
++        FeedSource {
++            url: "https://www.thecipherbrief.com/feed",
++            category: "Geopolitics",
++            source_name: "The Cipher Brief",
++        },
++        FeedSource {
++            url: "https://warontherocks.com/feed/",
++            category: "Geopolitics",
++            source_name: "War on the Rocks",
++        },
++        FeedSource {
++            url: "https://www.brookings.edu/feed/",
++            category: "Geopolitics",
++            source_name: "Brookings Institution",
++        },
++        FeedSource {
++            url: "https://www.defenseone.com/rss/all/",
++            category: "Geopolitics",
++            source_name: "Defense One",
++        },
++        FeedSource {
++            url: "https://theowp.org/feed/",
++            category: "Geopolitics",
++            source_name: "The Organization for World Peace",
++        },
++        FeedSource {
++            url: "https://www.antaranews.com/rss/politik.xml",
++            category: "Geopolitics",
++            source_name: "Antara News Politik",
++        },
++        FeedSource {
++            url: "https://www.antaranews.com/rss/dunia.xml",
++            category: "Geopolitics",
++            source_name: "Antara News Internasional",
++        },
++        FeedSource {
++            url: "https://www.cnbcindonesia.com/news/rss",
++            category: "Geopolitics",
++            source_name: "CNBC Indonesia News",
++        },
++        FeedSource {
++            url: "https://nasional.sindonews.com/rss",
++            category: "Geopolitics",
++            source_name: "Sindonews Nasional",
++        },
++        FeedSource {
++            url: "https://international.sindonews.com/rss",
++            category: "Geopolitics",
++            source_name: "Sindonews Internasional",
++        },
++        FeedSource {
++            url: "https://www.republika.co.id/rss/internasional",
++            category: "Geopolitics",
++            source_name: "Republika Internasional",
++        },
++        FeedSource {
++            url: "https://www.republika.co.id/rss/politik",
++            category: "Geopolitics",
++            source_name: "Republika Politik",
++        },
++        FeedSource {
++            url: "https://lapi.kumparan.com/v2.0/rss/",
++            category: "Geopolitics",
++            source_name: "Kumparan News",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=politik+keamanan+internasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - politik keamanan internasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=dinamika+kawasan+asia+tenggara&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - dinamika kawasan asia tenggara",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=keamanan+maritim+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - keamanan maritim indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+maritim+asean&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi maritim asean",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=zona+perdamaian+bebas+netral+zopfan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - zona perdamaian bebas netral zopfan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=traktat+persahabatan+dan+kerjasama+amity&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - traktat persahabatan dan kerjasama amity",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=pengaruh+hegemoni+amerika+serikat&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - pengaruh hegemoni amerika serikat",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kebangkitan+china+di+asia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kebangkitan china di asia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=inisiatif+sabuk+dan+jalan+bri+china&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - inisiatif sabuk dan jalan bri china",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kerja+sama+selatan+selatan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kerja sama selatan selatan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+pertahanan+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi pertahanan indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=industri+pertahanan+nasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - industri pertahanan nasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kemandirian+alutsista+tni&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kemandirian alutsista tni",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ancaman+nirmiliter+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ancaman nirmiliter indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perang+asimetris&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perang asimetris",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=intelijen+strategis+nasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - intelijen strategis nasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=badan+keamanan+laut+bakamla&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - badan keamanan laut bakamla",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kedaulatan+ruang+udara+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - kedaulatan ruang udara indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=flight+information+region+fir&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - flight information region fir",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ketahanan+siber+nasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ketahanan siber nasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=infrastruktur+kritis+nasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - infrastruktur kritis nasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=satelit+palapa&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - satelit palapa",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=sumber+daya+energi+nasional&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - sumber daya energi nasional",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ketahanan+energi+indonesia&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - ketahanan energi indonesia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=transisi+energi+berkeadilan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - transisi energi berkeadilan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=hilirisasi+mineral+kritis&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - hilirisasi mineral kritis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=nikel+nikel+nikel&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - nikel nikel nikel",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=diplomasi+lingkungan&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - diplomasi lingkungan",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=perjanjian+paris+perubahan+iklim&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - perjanjian paris perubahan iklim",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=deforestasi&hl=id&gl=ID&ceid=ID:id",
++            category: "Geopolitics",
++            source_name: "Google News ID - deforestasi",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=international+relations+theory&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - international relations theory",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=realism&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - realism",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=liberalism&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - liberalism",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=constructivism&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - constructivism",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+the+middle+east&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of the middle east",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=israeli+palestinian+conflict&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - israeli palestinian conflict",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=iranian+nuclear+program&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - iranian nuclear program",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=saudi+iranian+rivalry&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - saudi iranian rivalry",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=yemen+civil+war&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - yemen civil war",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=syrian+civil+war&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - syrian civil war",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=kurdish+conflict&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - kurdish conflict",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=arab+spring&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - arab spring",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+europe&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of europe",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=european+union+integration&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - european union integration",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=brexit&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - brexit",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=russian+foreign+policy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - russian foreign policy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=ukraine+crisis&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - ukraine crisis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=nato+russia+relations&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - nato russia relations",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=balkan+conflicts&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - balkan conflicts",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+asia&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of asia",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=rise+of+china&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - rise of china",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=us+china+strategic+competition&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - us china strategic competition",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=taiwan+straits+crisis&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - taiwan straits crisis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=south+china+sea+disputes&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - south china sea disputes",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=north+korean+nuclear+crisis&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - north korean nuclear crisis",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=japan+remilitarization&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - japan remilitarization",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=indian+foreign+policy&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - indian foreign policy",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=india+pakistan+conflict&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - india pakistan conflict",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=geopolitics+of+africa&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - geopolitics of africa",
++        },
++        FeedSource {
++            url: "https://news.google.com/rss/search?q=african+union&hl=en-US&gl=US&ceid=US:en",
++            category: "Geopolitics",
++            source_name: "Google News - african union",
++        },
+         // ==========================================
+         // FINANCE ADDITIONAL STOCK FEEDS
+         // ==========================================
+@@ -5117,88 +6186,561 @@ pub fn get_sources() -> Vec<FeedSource> {
  
      let extra_feeds = vec![
          // World
@@ -101,85 +1899,6 @@ index a77ead2..5db9bf2 100644
          sources.push(feed);
      }
  
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://www.caranddriver.com/rss/all.xml"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "Car and Driver",
-+    });
-+    sources.push(FeedSource {
-+        url: "https://jalopnik.com/rss",
-+        category: "Auto",
-+        source_name: "Jalopnik",
-+    });
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://insideevs.com/rss/news/all/"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "InsideEVs",
-+    });
-+    sources.push(FeedSource {
-+        url: "https://electrek.co/feed/",
-+        category: "Auto",
-+        source_name: "Electrek",
-+    });
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://www.teslarati.com/feed/"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "Teslarati",
-+    });
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://www.autosport.com/rss/feed/all/"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "Autosport",
-+    });
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://www.motorsport.com/rss/all/news/"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "Motorsport.com",
-+    });
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://www.antaranews.com/rss/otomotif.xml"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "Antara News Otomotif",
-+    });
-+    sources.push(FeedSource {
-+        url: Box::leak(
-+            "https://autotekno.sindonews.com/rss"
-+                .to_string()
-+                .into_boxed_str(),
-+        ),
-+        category: "Auto",
-+        source_name: "Sindonews Autotekno",
-+    });
-+    sources.push(FeedSource {
-+        url: "https://otomotif.tempo.co/rss",
-+        category: "Auto",
-+        source_name: "Tempo Otomotif",
-+    });
-+
      let indonesia_kws = vec![
 -        "jakarta", "surabaya", "bandung", "medan", "semarang", "makassar", "palembang", "tangerang", "bekasi", "depok",
 -        "cilegon", "serang", "denpasar", "yogyakarta", "solo", "malang", "balikpapan", "samarinda", "banjarmasin", "pontianak",
@@ -710,247 +2429,709 @@ index a77ead2..5db9bf2 100644
 +        "adversarial attacks ai",
 +        "deepfake detection",
 +        "synthetic data",
-+    ];
-+
-+    let auto_indo_kws = vec![
-+        "mobil listrik",
-+        "motor listrik",
-+        "otomotif indonesia",
-+        "harga mobil baru",
-+        "pameran otomotif",
-+        "GIIAS",
-+        "IIMS",
-+        "mobil hyundai indonesia",
-+        "wuling motors",
-+        "toyota astra motor",
-+        "honda prospect motor",
-+        "mitsubishi motors indonesia",
-+        "suzuki indomobil",
-+        "daihatsu indonesia",
-+        "pajak kendaraan",
-+        "stnk mati",
-+        "tilang elektronik",
-+        "aturan ganjil genap",
-+        "jalur mudik",
-+        "tol trans jawa",
-+        "kredit mobil",
-+        "leasing motor",
-+        "mobil bekas",
-+        "motor bekas",
-+        "modifikasi mobil",
-+        "modifikasi motor",
-+        "bengkel resmi",
-+        "suku cadang mobil",
-+        "ban mobil",
-+        "oli mesin",
-+        "motogp mandalika",
-+        "sirkuit mandalika",
-+        "balap liar",
-+        "touring motor",
-+        "komunitas mobil",
-+        "mobil keluarga",
-+        "suv terbaik",
-+        "mpv murah",
-+        "lcgc indonesia",
-+        "mobil hybrid indonesia",
-+        "baterai ev indonesia",
-+        "nikel indonesia",
-+        "pabrik baterai",
-+        "stasiun pengisian kendaraan listrik",
-+        "spklu",
-+        "kendaraan otonom",
-+        "mobil self driving",
-+        "aturan emisi",
-+        "uji emisi",
-+        "recall mobil",
-+        "kecelakaan lalu lintas",
-+        "keselamatan berkendara",
-+        "asuransi mobil",
-+        "perawatan mobil",
-+        "cuci mobil",
-+        "tips otomotif",
-+        "review mobil baru",
-+        "test drive mobil",
-+        "konsumsi bbm",
-+        "pertamax green",
-+        "subsidi motor listrik",
-+        "insentif mobil listrik",
-+        "pajak barang mewah",
-+        "ppnbm mobil",
-+        "bea cukai mobil",
-+        "ekspor mobil",
-+        "impor mobil",
-+        "industri otomotif",
-+        "penjualan mobil",
-+        "target gaikindo",
-+        "gaikindo",
-+        "aisi motor",
-+        "pameran iims",
-+        "pevs",
-+        "mobil konsep",
-+        "desain mobil",
-+        "aerodinamika mobil",
-+        "mesin diesel",
-+        "mesin bensin",
-+        "transmisi otomatis",
-+        "cvt mobil",
-+        "dual clutch",
-+        "sistem pengereman",
-+        "abs mobil",
-+        "airbag mobil",
-+        "head unit mobil",
-+        "audio mobil",
-+        "kaca film mobil",
-+        "velg racing",
-+        "knalpot racing",
      ];
  
--    let categories_kws = vec![
--        ("Indonesia", indonesia_kws),
-+    let auto_global_kws = vec![
-+        "electric vehicles",
-+        "ev battery tech",
-+        "solid state battery",
-+        "tesla news",
-+        "elon musk tesla",
-+        "rivian automotive",
-+        "lucid motors",
-+        "polestar",
-+        "byd auto",
-+        "nio electric",
-+        "xpeng motors",
-+        "ford motor company",
-+        "general motors",
-+        "volkswagen group",
-+        "toyota hybrid",
-+        "bmw electric",
-+        "mercedes benz eq",
-+        "audi e-tron",
-+        "porsche taycan",
-+        "hyundai ioniq",
-+        "kia ev",
-+        "nissan ariya",
-+        "honda ev",
-+        "autonomous driving",
-+        "waymo",
-+        "cruise automation",
-+        "tesla fsd",
-+        "lidar technology",
-+        "robotaxi",
-+        "connected cars",
-+        "v2x communication",
-+        "software defined vehicle",
-+        "over the air updates",
-+        "car infotainment",
-+        "apple carplay",
-+        "android auto",
-+        "formula 1",
-+        "f1 racing",
-+        "max verstappen",
-+        "lewis hamilton",
-+        "ferrari f1",
-+        "mercedes f1",
-+        "red bull racing",
-+        "mclaren f1",
-+        "formula e",
-+        "wec racing",
-+        "le mans 24",
-+        "wrc rally",
-+        "nascar",
-+        "indycar",
-+        "dakar rally",
-+        "motogp",
-+        "superbike wsbk",
-+        "automotive industry",
-+        "car sales global",
-+        "chip shortage",
-+        "supply chain auto",
-+        "auto tariffs",
-+        "european emissions",
-+        "euro 7 standards",
-+        "epa emissions",
-+        "carbon neutral auto",
-+        "hydrogen fuel cell",
-+        "toyota mirai",
-+        "synthetic fuels",
-+        "e-fuels",
-+        "hypercars",
-+        "supercars",
-+        "bugatti",
-+        "koenigsegg",
-+        "pagani",
-+        "mclaren automotive",
-+        "ferrari news",
-+        "lamborghini",
-+        "aston martin",
-+        "classic cars",
-+        "car auctions",
-+        "restomod",
-+        "car tuning",
-+        "sema show",
-+        "geneva motor show",
-+        "tokyo mobility show",
-+        "munich auto show",
-+        "detroit auto show",
-+        "la auto show",
-+        "ncap crash test",
-+        "iihs safety",
-+        "car recalls",
-+        "nhtsa",
-+        "automotive design",
-+        "hypercar news",
-+        "racing games",
-+        "sim racing",
-+        "fanatec",
-+        "moza racing",
-+        "thrustmaster",
-+        "logitech g",
-+        "grand theft auto",
-+        "forza horizon",
-+        "gran turismo",
-+    ];
-+
-+    let categories_kws_id = vec![("Indonesia", indonesia_kws), ("Auto", auto_indo_kws)];
-+
-+    let categories_kws_en = vec![
-         ("Finance", saham_kws),
-         ("Geopolitics", geopolitics_kws),
-         ("Tech", tech_kws),
-         ("AI", ai_kws),
-+        ("Auto", auto_global_kws),
-     ];
- 
--    for (cat, kws) in categories_kws {
-+    for (cat, kws) in categories_kws_id {
+     let categories_kws = vec![
+@@ -5213,9 +6755,15 @@ pub fn get_sources() -> Vec<FeedSource> {
          for kw in kws {
              let encoded = url_encode(kw);
--            let url_str = if cat == "Indonesia" {
+             let url_str = if cat == "Indonesia" {
 -                format!("https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id", encoded)
--            } else {
++                format!(
++                    "https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id",
++                    encoded
++                )
+             } else {
 -                format!("https://news.google.com/rss/search?q={}&hl=en-US&gl=US&ceid=US:en", encoded)
--            };
-+            let url_str = format!(
-+                "https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id",
-+                encoded
-+            );
-+            let source_name_str = format!("Google News - {}", kw);
-+
-+            sources.push(FeedSource {
-+                url: Box::leak(url_str.into_boxed_str()),
-+                category: cat,
-+                source_name: Box::leak(source_name_str.into_boxed_str()),
-+            });
-+        }
-+    }
-+
-+    for (cat, kws) in categories_kws_en {
-+        for kw in kws {
-+            let encoded = url_encode(kw);
-+            let url_str = format!(
-+                "https://news.google.com/rss/search?q={}&hl=en-US&gl=US&ceid=US:en",
-+                encoded
-+            );
++                format!(
++                    "https://news.google.com/rss/search?q={}&hl=en-US&gl=US&ceid=US:en",
++                    encoded
++                )
+             };
              let source_name_str = format!("Google News - {}", kw);
  
-             sources.push(FeedSource {
+diff --git a/src/ui.rs b/src/ui.rs
+index 9f0b25e..9365f2d 100644
+--- a/src/ui.rs
++++ b/src/ui.rs
+@@ -1,7 +1,6 @@
+ use crate::app::{App, SettingsField, ViewMode};
+ use crate::config::Theme;
+ use chrono::{TimeZone, Timelike, Utc};
+-use std::sync::atomic::Ordering;
+ use ratatui::{
+     Frame,
+     layout::{Constraint, Direction, Layout, Rect},
+@@ -9,6 +8,7 @@ use ratatui::{
+     text::{Line, Span},
+     widgets::{Block, BorderType, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap},
+ };
++use std::sync::atomic::Ordering;
+ 
+ struct ThemeColors {
+     cyan: Color,
+@@ -59,33 +59,65 @@ impl ThemeColors {
+ }
+ 
+ fn draw_boss_screen(f: &mut Frame, area: Rect) {
+-    let block = Block::default()
+-        .style(Style::default().bg(Color::Black).fg(Color::Gray));
++    let block = Block::default().style(Style::default().bg(Color::Black).fg(Color::Gray));
+     f.render_widget(block, area);
+ 
+     let lines = vec![
+-        Line::from(Span::styled("toor@linux-desktop:~/workspace/ultra-fast-news$ cargo build --release", Style::default().fg(Color::Green))),
+-        Line::from(Span::raw("   Compiling news-tui-app v0.1.0 (/workspace/ultra-fast-news)")),
+-        Line::from(Span::raw("    Building [=========================================>] 145/145: app.rs, ui.rs")),
++        Line::from(Span::styled(
++            "toor@linux-desktop:~/workspace/ultra-fast-news$ cargo build --release",
++            Style::default().fg(Color::Green),
++        )),
++        Line::from(Span::raw(
++            "   Compiling news-tui-app v0.1.0 (/workspace/ultra-fast-news)",
++        )),
++        Line::from(Span::raw(
++            "    Building [=========================================>] 145/145: app.rs, ui.rs",
++        )),
+         Line::from(Span::raw("   Compiling ratatui v0.26.1")),
+         Line::from(Span::raw("   Compiling tokio v1.37.0")),
+         Line::from(Span::raw("   Compiling crossterm v0.27.0")),
+-        Line::from(Span::styled("    Finished release [optimized] target(s) in 1m 12s", Style::default().fg(Color::Green))),
+-        Line::from(Span::raw("toor@linux-desktop:~/workspace/ultra-fast-news$ ./target/release/news-tui-app")),
++        Line::from(Span::styled(
++            "    Finished release [optimized] target(s) in 1m 12s",
++            Style::default().fg(Color::Green),
++        )),
++        Line::from(Span::raw(
++            "toor@linux-desktop:~/workspace/ultra-fast-news$ ./target/release/news-tui-app",
++        )),
+         Line::from(Span::raw("[INFO] Starting background engine task...")),
+-        Line::from(Span::raw("[INFO] Database pool initialized with 8 connections.")),
+-        Line::from(Span::raw("[DEBUG] Initializing TLS socket client for fetchers...")),
++        Line::from(Span::raw(
++            "[INFO] Database pool initialized with 8 connections.",
++        )),
++        Line::from(Span::raw(
++            "[DEBUG] Initializing TLS socket client for fetchers...",
++        )),
+         Line::from(Span::raw("[DEBUG] Connected to Google Alert feed broker.")),
+-        Line::from(Span::raw("[DEBUG] Loading category metadata mapping... Done.")),
+-        Line::from(Span::raw("[INFO] Engine fully operational. Waiting for tasks...")),
++        Line::from(Span::raw(
++            "[DEBUG] Loading category metadata mapping... Done.",
++        )),
++        Line::from(Span::raw(
++            "[INFO] Engine fully operational. Waiting for tasks...",
++        )),
+         Line::from(""),
+-        Line::from(Span::styled("Executing cargo check...", Style::default().fg(Color::Yellow))),
+-        Line::from(Span::raw("    Checking news-tui-app v0.1.0 (/workspace/ultra-fast-news)")),
+-        Line::from(Span::styled("    Finished dev [unoptimized + debuginfo] target(s) in 0.84s", Style::default().fg(Color::Green))),
++        Line::from(Span::styled(
++            "Executing cargo check...",
++            Style::default().fg(Color::Yellow),
++        )),
++        Line::from(Span::raw(
++            "    Checking news-tui-app v0.1.0 (/workspace/ultra-fast-news)",
++        )),
++        Line::from(Span::styled(
++            "    Finished dev [unoptimized + debuginfo] target(s) in 0.84s",
++            Style::default().fg(Color::Green),
++        )),
+         Line::from(""),
+-        Line::from(Span::styled("systemd[1]: Started Ultra-Fast-Millisecond-News TUI daemon.", Style::default().fg(Color::Green))),
++        Line::from(Span::styled(
++            "systemd[1]: Started Ultra-Fast-Millisecond-News TUI daemon.",
++            Style::default().fg(Color::Green),
++        )),
+         Line::from(Span::raw("systemd[1]: news-tui.service: Succeeded.")),
+-        Line::from(Span::raw("systemd[1]: news-tui.service: Consumed 2.145s CPU time.")),
++        Line::from(Span::raw(
++            "systemd[1]: news-tui.service: Consumed 2.145s CPU time.",
++        )),
+     ];
+     let p = Paragraph::new(lines);
+     f.render_widget(p, area);
+@@ -186,7 +218,9 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
+     }
+ 
+     // Pre-calculate lowercased keywords outside the loop to avoid allocations per item
+-    let highlight_keywords_lower: Vec<String> = app.config.highlight_keywords
++    let highlight_keywords_lower: Vec<String> = app
++        .config
++        .highlight_keywords
+         .iter()
+         .filter(|k| !k.is_empty())
+         .map(|k| k.to_lowercase())
+@@ -238,14 +272,19 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
+ 
+             let content = Line::from(vec![
+                 if item.read {
+-                    Span::styled(format!("    {} ", item.formatted_time), Style::default().fg(colors.gray).add_modifier(Modifier::DIM))
++                    Span::styled(
++                        format!("    {} ", item.formatted_time),
++                        Style::default().fg(colors.gray).add_modifier(Modifier::DIM),
++                    )
+                 } else {
+-                    Span::styled(format!("  • {} ", item.formatted_time), Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))
++                    Span::styled(
++                        format!("  • {} ", item.formatted_time),
++                        Style::default()
++                            .fg(colors.cyan)
++                            .add_modifier(Modifier::BOLD),
++                    )
+                 },
+-                Span::styled(
+-                    format!(" {} ", item.formatted_source),
+-                    source_style,
+-                ),
++                Span::styled(format!(" {} ", item.formatted_source), source_style),
+                 Span::styled(&item.title, title_style),
+             ]);
+ 
+@@ -278,11 +317,7 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
+     let now = Utc::now();
+     let hour = now.hour();
+     let is_active = (app.config.active_hours_start..app.config.active_hours_end).contains(&hour);
+-    let mode_str = if is_active {
+-        "ACTIVE"
+-    } else {
+-        "IDLE"
+-    };
++    let mode_str = if is_active { "ACTIVE" } else { "IDLE" };
+     let mode_color = if is_active {
+         colors.green
+     } else {
+@@ -325,9 +360,7 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
+         Span::raw(" | "),
+         Span::styled(
+             sync_text,
+-            Style::default()
+-                .fg(sync_color)
+-                .add_modifier(Modifier::BOLD),
++            Style::default().fg(sync_color).add_modifier(Modifier::BOLD),
+         ),
+         Span::raw(" | "),
+         Span::styled(
+@@ -359,7 +392,10 @@ fn draw_help_bar(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
+ 
+     let help_content = Line::from(vec![Span::styled(
+         help_text,
+-        Style::default().fg(colors.bg).bg(colors.cyan).add_modifier(Modifier::BOLD),
++        Style::default()
++            .fg(colors.bg)
++            .bg(colors.cyan)
++            .add_modifier(Modifier::BOLD),
+     )]);
+ 
+     f.render_widget(Paragraph::new(help_content), area);
+@@ -407,14 +443,21 @@ fn extract_summary(desc: &str) -> Vec<String> {
+     scored.into_iter().map(|a| a.1).collect()
+ }
+ 
+-fn highlight_line<'a>(text: &'a str, keywords: &[String], normal_style: Style, highlight_style: Style) -> Vec<Span<'a>> {
++fn highlight_line<'a>(
++    text: &'a str,
++    keywords: &[String],
++    normal_style: Style,
++    highlight_style: Style,
++) -> Vec<Span<'a>> {
+     if keywords.is_empty() || text.is_empty() {
+         return vec![Span::styled(text, normal_style)];
+     }
+     let mut matches = Vec::new();
+     let text_lower = text.to_lowercase();
+     for keyword in keywords {
+-        if keyword.is_empty() { continue; }
++        if keyword.is_empty() {
++            continue;
++        }
+         let kw_lower = keyword.to_lowercase();
+         let mut start = 0;
+         while let Some(idx) = text_lower[start..].find(&kw_lower) {
+@@ -458,14 +501,18 @@ fn highlight_line<'a>(text: &'a str, keywords: &[String], normal_style: Style, h
+ 
+ fn draw_reading_view(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
+     if app.items.is_empty() || app.selected_item >= app.items.len() {
+-        let empty_msg = Paragraph::new("No items selected or feed is empty.")
+-            .block(Block::default().borders(Borders::ALL).border_style(Style::default().fg(colors.gray)));
++        let empty_msg = Paragraph::new("No items selected or feed is empty.").block(
++            Block::default()
++                .borders(Borders::ALL)
++                .border_style(Style::default().fg(colors.gray)),
++        );
+         f.render_widget(empty_msg, area);
+         return;
+     }
+     let item = &app.items[app.selected_item];
+ 
+-    let datetime = Utc.timestamp_opt(item.timestamp, 0)
++    let datetime = Utc
++        .timestamp_opt(item.timestamp, 0)
+         .latest()
+         .unwrap_or_else(|| Utc.timestamp_opt(0, 0).unwrap());
+     let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
+@@ -473,16 +520,25 @@ fn draw_reading_view(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors)
+     let time_str = local_datetime.format("%Y-%m-%d %H:%M:%S WIB").to_string();
+ 
+     let normal_style = Style::default().fg(colors.text);
+-    let highlight_style = Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD).add_modifier(Modifier::ITALIC);
++    let highlight_style = Style::default()
++        .fg(Color::Yellow)
++        .add_modifier(Modifier::BOLD)
++        .add_modifier(Modifier::ITALIC);
+ 
+     // Keep summary sentences alive in the scope of draw_reading_view
+-    let summary_sentences = item.description.as_ref().map(|desc| extract_summary(desc)).unwrap_or_default();
++    let summary_sentences = item
++        .description
++        .as_ref()
++        .map(|desc| extract_summary(desc))
++        .unwrap_or_default();
+ 
+     let mut text = vec![
+         Line::from(highlight_line(
+             &item.title,
+             &app.config.highlight_keywords,
+-            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
++            Style::default()
++                .fg(colors.cyan)
++                .add_modifier(Modifier::BOLD),
+             highlight_style,
+         )),
+         Line::from(""),
+@@ -506,19 +562,37 @@ fn draw_reading_view(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors)
+     ];
+ 
+     if !summary_sentences.is_empty() {
+-        text.push(Line::from(Span::styled("--- Quick Summary (Top 3 Key Sentences) ---", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))));
++        text.push(Line::from(Span::styled(
++            "--- Quick Summary (Top 3 Key Sentences) ---",
++            Style::default()
++                .fg(colors.cyan)
++                .add_modifier(Modifier::BOLD),
++        )));
+         for sentence in &summary_sentences {
+             let mut spans = vec![Span::styled("• ", Style::default().fg(colors.cyan))];
+-            spans.extend(highlight_line(sentence, &app.config.highlight_keywords, normal_style, highlight_style));
++            spans.extend(highlight_line(
++                sentence,
++                &app.config.highlight_keywords,
++                normal_style,
++                highlight_style,
++            ));
+             text.push(Line::from(spans));
+         }
+         text.push(Line::from(""));
+     }
+ 
+     if let Some(desc) = &item.description {
+-        text.push(Line::from(Span::styled("--- Full Content ---", Style::default().fg(colors.gray).add_modifier(Modifier::DIM))));
++        text.push(Line::from(Span::styled(
++            "--- Full Content ---",
++            Style::default().fg(colors.gray).add_modifier(Modifier::DIM),
++        )));
+         for line in desc.lines() {
+-            text.push(Line::from(highlight_line(line, &app.config.highlight_keywords, normal_style, highlight_style)));
++            text.push(Line::from(highlight_line(
++                line,
++                &app.config.highlight_keywords,
++                normal_style,
++                highlight_style,
++            )));
+         }
+     }
+ 
+@@ -625,7 +699,6 @@ fn draw_help_popup(f: &mut Frame, _app: &App, colors: &ThemeColors) {
+             Span::raw(" Show Help"),
+         ]),
+         Line::from(""),
+-
+         Line::from(Span::styled(
+             "Powered by Rust, SQLite & Reqwest",
+             Style::default().fg(colors.gray),
+@@ -695,25 +768,38 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+     let mut kw_lines = vec![Span::styled("Highlight Keywords: ", kw_style)];
+     if app.settings_selected_field == SettingsField::Keywords && app.settings_edit_mode {
+         if app.settings_selected_keyword_idx < app.config.highlight_keywords.len() {
+-            kw_lines.push(Span::styled(format!("(Edit): {}_", app.settings_edit_buffer), kw_style));
++            kw_lines.push(Span::styled(
++                format!("(Edit): {}_", app.settings_edit_buffer),
++                kw_style,
++            ));
+         } else {
+-            kw_lines.push(Span::styled(format!("(Add): {}_", app.settings_edit_buffer), kw_style));
++            kw_lines.push(Span::styled(
++                format!("(Add): {}_", app.settings_edit_buffer),
++                kw_style,
++            ));
+         }
+     } else {
+         for (i, kw) in app.config.highlight_keywords.iter().enumerate() {
+-            if i == app.settings_selected_keyword_idx && app.settings_selected_field == SettingsField::Keywords {
++            if i == app.settings_selected_keyword_idx
++                && app.settings_selected_field == SettingsField::Keywords
++            {
+                 kw_lines.push(Span::styled(format!("[*{}*] ", kw), active_style));
+             } else {
+                 kw_lines.push(Span::styled(format!("[{}] ", kw), normal_style));
+             }
+         }
+-        if app.settings_selected_keyword_idx == app.config.highlight_keywords.len() && app.settings_selected_field == SettingsField::Keywords {
++        if app.settings_selected_keyword_idx == app.config.highlight_keywords.len()
++            && app.settings_selected_field == SettingsField::Keywords
++        {
+             kw_lines.push(Span::styled("[*Add New*] ", active_style));
+         } else {
+             kw_lines.push(Span::styled("[Add New] ", normal_style));
+         }
+         if app.settings_selected_field == SettingsField::Keywords {
+-            kw_lines.push(Span::styled(" (Left/Right to Select, Enter to Edit, Del to Delete)", Style::default().fg(colors.gray)));
++            kw_lines.push(Span::styled(
++                " (Left/Right to Select, Enter to Edit, Del to Delete)",
++                Style::default().fg(colors.gray),
++            ));
+         }
+     }
+     list_items.push(ListItem::new(Line::from(kw_lines)));
+@@ -781,10 +867,7 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+     } else {
+         normal_style
+     };
+-    let mut he_text = format!(
+-        "Active Hours End (0-23): {}",
+-        app.config.active_hours_end
+-    );
++    let mut he_text = format!("Active Hours End (0-23): {}", app.config.active_hours_end);
+     if app.settings_selected_field == SettingsField::ActiveHoursEnd && app.settings_edit_mode {
+         he_text = format!("Active Hours End (0-23): {}_", app.settings_edit_buffer);
+     }
+@@ -861,9 +944,15 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+     } else {
+         normal_style
+     };
+-    let mut cat_text = format!("Add Custom RSS - Category (Press Enter to Save): {}", app.custom_feed_cat);
++    let mut cat_text = format!(
++        "Add Custom RSS - Category (Press Enter to Save): {}",
++        app.custom_feed_cat
++    );
+     if app.settings_selected_field == SettingsField::AddCustomFeedCat && app.settings_edit_mode {
+-        cat_text = format!("Add Custom RSS - Category (Press Enter to Save): {}_", app.settings_edit_buffer);
++        cat_text = format!(
++            "Add Custom RSS - Category (Press Enter to Save): {}_",
++            app.settings_edit_buffer
++        );
+     }
+     list_items.push(ListItem::new(Span::styled(cat_text, cat_style)));
+ 
+@@ -875,17 +964,28 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+     };
+     let mut del_lines = vec![Span::styled("Remove Custom Feed: ", del_style)];
+     if app.custom_sources_list.is_empty() {
+-        del_lines.push(Span::styled("(No custom feeds added yet)", Style::default().fg(colors.gray)));
++        del_lines.push(Span::styled(
++            "(No custom feeds added yet)",
++            Style::default().fg(colors.gray),
++        ));
+     } else {
+         for (i, (_, cat, name)) in app.custom_sources_list.iter().enumerate() {
+-            if i == app.selected_custom_source_idx && app.settings_selected_field == SettingsField::DeleteCustomSource {
+-                del_lines.push(Span::styled(format!("[*{} ({})*] ", name, cat), active_style));
++            if i == app.selected_custom_source_idx
++                && app.settings_selected_field == SettingsField::DeleteCustomSource
++            {
++                del_lines.push(Span::styled(
++                    format!("[*{} ({})*] ", name, cat),
++                    active_style,
++                ));
+             } else {
+                 del_lines.push(Span::styled(format!("[{} ({})] ", name, cat), normal_style));
+             }
+         }
+         if app.settings_selected_field == SettingsField::DeleteCustomSource {
+-            del_lines.push(Span::styled(" (Left/Right to Select, Enter/Del to Remove)", Style::default().fg(colors.gray)));
++            del_lines.push(Span::styled(
++                " (Left/Right to Select, Enter/Del to Remove)",
++                Style::default().fg(colors.gray),
++            ));
+         }
+     }
+     list_items.push(ListItem::new(Line::from(del_lines)));
+@@ -915,7 +1015,11 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+             .border_style(Style::default().fg(Color::Red))
+             .border_type(BorderType::Double);
+         let err_p = Paragraph::new(err_msg.as_str())
+-            .style(Style::default().fg(Color::LightRed).add_modifier(Modifier::BOLD))
++            .style(
++                Style::default()
++                    .fg(Color::LightRed)
++                    .add_modifier(Modifier::BOLD),
++            )
+             .block(err_block)
+             .wrap(Wrap { trim: true });
+         f.render_widget(err_p, settings_chunks[1]);
+@@ -935,7 +1039,7 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+     draw_header(f, app, chunks[0], colors);
+ 
+     let data_area = chunks[1];
+-    
++
+     let block = Block::default()
+         .title(" INSIGHTS & METRICS (Press Esc/q/i to Go Back) ")
+         .borders(Borders::ALL)
+@@ -971,26 +1075,49 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+         .split(cols[1]);
+ 
+     // 1. Trending Keywords
+-    let mut kw_lines = vec![Line::from(Span::styled("Top 10 Trending Keywords in Titles:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)))];
++    let mut kw_lines = vec![Line::from(Span::styled(
++        "Top 10 Trending Keywords in Titles:",
++        Style::default()
++            .fg(colors.cyan)
++            .add_modifier(Modifier::BOLD),
++    ))];
+     if data.top_keywords.is_empty() {
+         kw_lines.push(Line::from("No data."));
+     } else {
+         for (idx, (word, count)) in data.top_keywords.iter().enumerate() {
+             kw_lines.push(Line::from(vec![
+-                Span::styled(format!("  {:2}. ", idx + 1), Style::default().fg(colors.gray)),
+-                Span::styled(word, Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
++                Span::styled(
++                    format!("  {:2}. ", idx + 1),
++                    Style::default().fg(colors.gray),
++                ),
++                Span::styled(
++                    word,
++                    Style::default()
++                        .fg(colors.text)
++                        .add_modifier(Modifier::BOLD),
++                ),
+                 Span::styled(format!(" ({}x)", count), Style::default().fg(colors.green)),
+             ]));
+         }
+     }
+     f.render_widget(
+-        Paragraph::new(kw_lines)
+-            .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Trending Keywords ").border_style(Style::default().fg(colors.gray))),
++        Paragraph::new(kw_lines).block(
++            Block::default()
++                .borders(Borders::ALL)
++                .border_type(BorderType::Rounded)
++                .title(" Trending Keywords ")
++                .border_style(Style::default().fg(colors.gray)),
++        ),
+         left_chunks[0],
+     );
+ 
+     // 2. Active Sources
+-    let mut src_lines = vec![Line::from(Span::styled("Top 5 Most Active Publishers:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)))];
++    let mut src_lines = vec![Line::from(Span::styled(
++        "Top 5 Most Active Publishers:",
++        Style::default()
++            .fg(colors.cyan)
++            .add_modifier(Modifier::BOLD),
++    ))];
+     if data.top_sources.is_empty() {
+         src_lines.push(Line::from("No data."));
+     } else {
+@@ -998,13 +1125,21 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+             src_lines.push(Line::from(vec![
+                 Span::styled(format!("  {}. ", idx + 1), Style::default().fg(colors.gray)),
+                 Span::styled(source, Style::default().fg(colors.text)),
+-                Span::styled(format!(" ({} articles)", count), Style::default().fg(colors.green)),
++                Span::styled(
++                    format!(" ({} articles)", count),
++                    Style::default().fg(colors.green),
++                ),
+             ]));
+         }
+     }
+     f.render_widget(
+-        Paragraph::new(src_lines)
+-            .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Active Sources ").border_style(Style::default().fg(colors.gray))),
++        Paragraph::new(src_lines).block(
++            Block::default()
++                .borders(Borders::ALL)
++                .border_type(BorderType::Rounded)
++                .title(" Active Sources ")
++                .border_style(Style::default().fg(colors.gray)),
++        ),
+         left_chunks[1],
+     );
+ 
+@@ -1026,29 +1161,46 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+             Span::styled("Feed Health: ", Style::default().fg(colors.text)),
+             Span::styled(
+                 format!("{} / {} sources", data.feed_health.0, data.feed_health.1),
+-                Style::default().fg(health_color).add_modifier(Modifier::BOLD),
++                Style::default()
++                    .fg(health_color)
++                    .add_modifier(Modifier::BOLD),
++            ),
++            Span::styled(
++                format!(" ({:.1}%)", health_percentage),
++                Style::default().fg(colors.gray),
+             ),
+-            Span::styled(format!(" ({:.1}%)", health_percentage), Style::default().fg(colors.gray)),
+         ]),
+         Line::from(""),
+         Line::from(vec![
+             Span::styled("Ingestion Rate: ", Style::default().fg(colors.text)),
+             Span::styled(
+                 format!("~{:.1} articles/hour", data.ingestion_rate.0),
+-                Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
++                Style::default()
++                    .fg(colors.cyan)
++                    .add_modifier(Modifier::BOLD),
++            ),
++            Span::styled(
++                format!(" ({} in 24h)", data.ingestion_rate.1),
++                Style::default().fg(colors.gray),
+             ),
+-            Span::styled(format!(" ({} in 24h)", data.ingestion_rate.1), Style::default().fg(colors.gray)),
+         ]),
+         Line::from(""),
+         Line::from(vec![
+             Span::styled("Database Size: ", Style::default().fg(colors.text)),
+             Span::styled(
+                 format!("{:.2} MB", data.db_size_bytes as f64 / 1024.0 / 1024.0),
+-                Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
++                Style::default()
++                    .fg(colors.cyan)
++                    .add_modifier(Modifier::BOLD),
+             ),
+         ]),
+         Line::from(""),
+-        Line::from(Span::styled("Category Share:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
++        Line::from(Span::styled(
++            "Category Share:",
++            Style::default()
++                .fg(colors.cyan)
++                .add_modifier(Modifier::BOLD),
++        )),
+     ];
+ 
+     if data.category_counts.is_empty() {
+@@ -1063,20 +1215,37 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+             };
+             status_lines.push(Line::from(vec![
+                 Span::styled(format!("  - {}: ", cat), Style::default().fg(colors.text)),
+-                Span::styled(format!("{} articles", count), Style::default().fg(colors.green)),
+-                Span::styled(format!(" ({:.1}%)", percentage), Style::default().fg(colors.gray)),
++                Span::styled(
++                    format!("{} articles", count),
++                    Style::default().fg(colors.green),
++                ),
++                Span::styled(
++                    format!(" ({:.1}%)", percentage),
++                    Style::default().fg(colors.gray),
++                ),
+             ]));
+         }
+     }
+ 
+     f.render_widget(
+-        Paragraph::new(status_lines)
+-            .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" System Status & Ingestion ").border_style(Style::default().fg(colors.gray))),
++        Paragraph::new(status_lines).block(
++            Block::default()
++                .borders(Borders::ALL)
++                .border_type(BorderType::Rounded)
++                .title(" System Status & Ingestion ")
++                .border_style(Style::default().fg(colors.gray)),
++        ),
+         right_chunks[0],
+     );
+ 
+     // 4. Hourly Distribution
+-    let max_val = data.time_distribution.iter().max().cloned().unwrap_or(0).max(1);
++    let max_val = data
++        .time_distribution
++        .iter()
++        .max()
++        .cloned()
++        .unwrap_or(0)
++        .max(1);
+     let get_bar = |val: usize| -> String {
+         let width = 20;
+         let fill_w = (val * width / max_val).min(width);
+@@ -1088,32 +1257,66 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
+     };
+ 
+     let dist_lines = vec![
+-        Line::from(Span::styled("Publication Time Share (WIB / UTC+7):", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
++        Line::from(Span::styled(
++            "Publication Time Share (WIB / UTC+7):",
++            Style::default()
++                .fg(colors.cyan)
++                .add_modifier(Modifier::BOLD),
++        )),
+         Line::from(""),
+         Line::from(vec![
+             Span::styled("  00:00 - 06:00 | ", Style::default().fg(colors.text)),
+-            Span::styled(get_bar(data.time_distribution[0]), Style::default().fg(colors.green)),
+-            Span::styled(format!(" ({})", data.time_distribution[0]), Style::default().fg(colors.gray)),
++            Span::styled(
++                get_bar(data.time_distribution[0]),
++                Style::default().fg(colors.green),
++            ),
++            Span::styled(
++                format!(" ({})", data.time_distribution[0]),
++                Style::default().fg(colors.gray),
++            ),
+         ]),
+         Line::from(vec![
+             Span::styled("  06:00 - 12:00 | ", Style::default().fg(colors.text)),
+-            Span::styled(get_bar(data.time_distribution[1]), Style::default().fg(colors.green)),
+-            Span::styled(format!(" ({})", data.time_distribution[1]), Style::default().fg(colors.gray)),
++            Span::styled(
++                get_bar(data.time_distribution[1]),
++                Style::default().fg(colors.green),
++            ),
++            Span::styled(
++                format!(" ({})", data.time_distribution[1]),
++                Style::default().fg(colors.gray),
++            ),
+         ]),
+         Line::from(vec![
+             Span::styled("  12:00 - 18:00 | ", Style::default().fg(colors.text)),
+-            Span::styled(get_bar(data.time_distribution[2]), Style::default().fg(colors.green)),
+-            Span::styled(format!(" ({})", data.time_distribution[2]), Style::default().fg(colors.gray)),
++            Span::styled(
++                get_bar(data.time_distribution[2]),
++                Style::default().fg(colors.green),
++            ),
++            Span::styled(
++                format!(" ({})", data.time_distribution[2]),
++                Style::default().fg(colors.gray),
++            ),
+         ]),
+         Line::from(vec![
+             Span::styled("  18:00 - 24:00 | ", Style::default().fg(colors.text)),
+-            Span::styled(get_bar(data.time_distribution[3]), Style::default().fg(colors.green)),
+-            Span::styled(format!(" ({})", data.time_distribution[3]), Style::default().fg(colors.gray)),
++            Span::styled(
++                get_bar(data.time_distribution[3]),
++                Style::default().fg(colors.green),
++            ),
++            Span::styled(
++                format!(" ({})", data.time_distribution[3]),
++                Style::default().fg(colors.gray),
++            ),
+         ]),
+     ];
+     f.render_widget(
+-        Paragraph::new(dist_lines)
+-            .block(Block::default().borders(Borders::ALL).border_type(BorderType::Rounded).title(" Publication Activity (24h) ").border_style(Style::default().fg(colors.gray))),
++        Paragraph::new(dist_lines).block(
++            Block::default()
++                .borders(Borders::ALL)
++                .border_type(BorderType::Rounded)
++                .title(" Publication Activity (24h) ")
++                .border_style(Style::default().fg(colors.gray)),
++        ),
+         right_chunks[1],
+     );
+ }
 

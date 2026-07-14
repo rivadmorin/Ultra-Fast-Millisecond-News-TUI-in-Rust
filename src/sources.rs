@@ -6967,6 +6967,1057 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Auto",
             source_name: "Tempo Otomotif",
         },
+
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitik+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - geopolitik indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=politik+luar+negeri+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - politik luar negeri indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hubungan+internasional+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - hubungan internasional indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=konflik+laut+china+selatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - konflik laut china selatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=krisis+timur+tengah&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - krisis timur tengah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perang+ukraina+rusia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perang ukraina rusia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ktt+asean&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ktt asean",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ktt+g20&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ktt g20",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kerjasama+bilateral+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kerjasama bilateral indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - keamanan nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pertahanan+negara&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pertahanan negara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tni+perbatasan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - tni perbatasan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kedaulatan+maritim&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kedaulatan maritim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=konflik+papua&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - konflik papua",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+siber+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - keamanan siber indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+ekonomi&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi ekonomi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=investasi+asing+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - investasi asing indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perang+dagang&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perang dagang",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ketegangan+as+china&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ketegangan as china",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=brics+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - brics indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pakta+pertahanan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pakta pertahanan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=krisis+kemanusiaan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - krisis kemanusiaan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengungsi+rohingya&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pengungsi rohingya",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+pertahanan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi pertahanan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kebijakan+luar+negeri&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kebijakan luar negeri",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=konflik+israel+palestina&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - konflik israel palestina",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hubungan+indonesia+australia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - hubungan indonesia australia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hubungan+indonesia+malaysia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - hubungan indonesia malaysia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sengketa+perbatasan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - sengketa perbatasan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=zona+ekonomi+eksklusif+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - zona ekonomi eksklusif indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+iklim&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi iklim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kemandirian+energi+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kemandirian energi indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ketahanan+pangan+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ketahanan pangan indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perdagangan+internasional+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perdagangan internasional indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pbb+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pbb indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dewan+keamanan+pbb&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - dewan keamanan pbb",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=krisis+myanmar&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - krisis myanmar",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+vaksin&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi vaksin",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hegemoni+global&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - hegemoni global",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=konstelasi+politik+global&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - konstelasi politik global",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dinamika+geopolitik&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - dinamika geopolitik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=strategi+geopolitik&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - strategi geopolitik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=aliansi+militer&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - aliansi militer",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perlombaan+senjata&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perlombaan senjata",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=modernisasi+alutsista&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - modernisasi alutsista",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+regional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - keamanan regional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=stabilitas+asean&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - stabilitas asean",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengaruh+tiongkok+di+asia+tenggara&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pengaruh tiongkok di asia tenggara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengaruh+amerika+di+asia+pasifik&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pengaruh amerika di asia pasifik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=indo+pasifik&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - indo pasifik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jalur+sutra+baru&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - jalur sutra baru",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=belt+and+road+initiative+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - belt and road initiative indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=investasi+china+di+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - investasi china di indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penguasaan+nikel+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - penguasaan nikel indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hilirisasi+industri+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - hilirisasi industri indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perang+semikonduktor&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perang semikonduktor",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+maritim&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi maritim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=poros+maritim+dunia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - poros maritim dunia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ancaman+terorisme&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ancaman terorisme",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=separatisme&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - separatisme",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=konflik+bersenjata&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - konflik bersenjata",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=operasi+militer&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - operasi militer",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=latihan+militer+gabungan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - latihan militer gabungan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=garuda+shield&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - garuda shield",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+budaya&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi budaya",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=soft+power+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - soft power indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ancaman+asimetris&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ancaman asimetris",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perang+proksi&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perang proksi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international+relations&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - international relations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=foreign+policy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - foreign policy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=military+conflict&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - military conflict",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international+trade+war&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - international trade war",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomatic+crisis&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - diplomatic crisis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitical+strategy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitical strategy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=world+order&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - world order",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=superpower+rivalry&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - superpower rivalry",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cold+war+2.0&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - cold war 2.0",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nuclear+proliferation&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - nuclear proliferation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+arms+race&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global arms race",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber+warfare&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - cyber warfare",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international+intelligence&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - international intelligence",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+energy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of energy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=climate+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - climate geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+supply+chain+disruption&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global supply chain disruption",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=brics+nations&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - brics nations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nato+expansion&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - nato expansion",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=un+security+council+resolutions&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - un security council resolutions",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international+sanctions&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - international sanctions",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitical+risk&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitical risk",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cross+border+conflict&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - cross border conflict",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=maritime+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - maritime security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=space+militarization&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - space militarization",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=artificial+intelligence+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - artificial intelligence geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sovereignty+issues&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - sovereignty issues",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=territorial+disputes&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - territorial disputes",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=proxy+wars&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - proxy wars",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=humanitarian+intervention&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - humanitarian intervention",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+refugee+crisis&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global refugee crisis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=economic+statecraft&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - economic statecraft",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitical+tensions&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitical tensions",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomatic+relations&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - diplomatic relations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=foreign+intervention&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - foreign intervention",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=national+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - national security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=defense+policy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - defense policy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=military+strategy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - military strategy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+technology&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of technology",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=semiconductor+supply+chain&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - semiconductor supply chain",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rare+earth+minerals+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - rare earth minerals geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=indo+pacific+strategy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - indo pacific strategy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=european+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - european security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=middle+east+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - middle east geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=asian+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - asian geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=african+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - african geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=latin+american+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - latin american geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=arctic+geopolitics&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - arctic geopolitics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+hegemony&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global hegemony",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=multipolar+world&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - multipolar world",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bilateral+agreements&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - bilateral agreements",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=multilateral+treaties&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - multilateral treaties",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international+law+enforcement&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - international law enforcement",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+counter+terrorism&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global counter terrorism",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=counter+insurgency&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - counter insurgency",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peacekeeping+operations&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - peacekeeping operations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+defense+industry&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global defense industry",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=military+alliances&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - military alliances",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=strategic+deterrence&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - strategic deterrence",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+food+security&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of food security",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=water+wars&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - water wars",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=transnational+crime&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - transnational crime",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+surveillance&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global surveillance",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=information+warfare&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - information warfare",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=political+warfare&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - political warfare",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=regime+survival&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - regime survival",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=democratic+backsliding&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - democratic backsliding",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=authoritarian+resurgence&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - authoritarian resurgence",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+economic+inequality&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - global economic inequality",
+        },
+        FeedSource {
+            url: "https://www.foreignaffairs.com/rss.xml",
+            category: "Geopolitics",
+            source_name: "Foreign Affairs",
+        },
+        FeedSource {
+            url: "https://www.thecipherbrief.com/feed",
+            category: "Geopolitics",
+            source_name: "The Cipher Brief",
+        },
+        FeedSource {
+            url: "https://warontherocks.com/feed/",
+            category: "Geopolitics",
+            source_name: "War on the Rocks",
+        },
+        FeedSource {
+            url: "https://www.brookings.edu/feed/",
+            category: "Geopolitics",
+            source_name: "Brookings Institution",
+        },
+        FeedSource {
+            url: "https://www.defenseone.com/rss/all/",
+            category: "Geopolitics",
+            source_name: "Defense One",
+        },
+        FeedSource {
+            url: "https://theowp.org/feed/",
+            category: "Geopolitics",
+            source_name: "The Organization for World Peace",
+        },
+        FeedSource {
+            url: "https://www.antaranews.com/rss/politik.xml",
+            category: "Geopolitics",
+            source_name: "Antara News Politik",
+        },
+        FeedSource {
+            url: "https://www.antaranews.com/rss/dunia.xml",
+            category: "Geopolitics",
+            source_name: "Antara News Internasional",
+        },
+        FeedSource {
+            url: "https://international.sindonews.com/rss",
+            category: "Geopolitics",
+            source_name: "Sindonews Internasional",
+        },
+        FeedSource {
+            url: "https://www.republika.co.id/rss/internasional",
+            category: "Geopolitics",
+            source_name: "Republika Internasional",
+        },
+        FeedSource {
+            url: "https://www.republika.co.id/rss/politik",
+            category: "Geopolitics",
+            source_name: "Republika Politik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=politik+keamanan+internasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - politik keamanan internasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dinamika+kawasan+asia+tenggara&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - dinamika kawasan asia tenggara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan+maritim+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - keamanan maritim indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+maritim+asean&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi maritim asean",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=zona+perdamaian+bebas+netral+zopfan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - zona perdamaian bebas netral zopfan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=traktat+persahabatan+dan+kerjasama+amity&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - traktat persahabatan dan kerjasama amity",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengaruh+hegemoni+amerika+serikat&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - pengaruh hegemoni amerika serikat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kebangkitan+china+di+asia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kebangkitan china di asia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=inisiatif+sabuk+dan+jalan+bri+china&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - inisiatif sabuk dan jalan bri china",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kerja+sama+selatan+selatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kerja sama selatan selatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+pertahanan+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi pertahanan indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=industri+pertahanan+nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - industri pertahanan nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kemandirian+alutsista+tni&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kemandirian alutsista tni",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ancaman+nirmiliter+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ancaman nirmiliter indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perang+asimetris&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perang asimetris",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=intelijen+strategis+nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - intelijen strategis nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=badan+keamanan+laut+bakamla&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - badan keamanan laut bakamla",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kedaulatan+ruang+udara+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - kedaulatan ruang udara indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=flight+information+region+fir&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - flight information region fir",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ketahanan+siber+nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ketahanan siber nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=infrastruktur+kritis+nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - infrastruktur kritis nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=satelit+palapa&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - satelit palapa",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sumber+daya+energi+nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - sumber daya energi nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ketahanan+energi+indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - ketahanan energi indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=transisi+energi+berkeadilan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - transisi energi berkeadilan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hilirisasi+mineral+kritis&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - hilirisasi mineral kritis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nikel+nikel+nikel&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - nikel nikel nikel",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=diplomasi+lingkungan&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - diplomasi lingkungan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perjanjian+paris+perubahan+iklim&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - perjanjian paris perubahan iklim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=deforestasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Geopolitics",
+            source_name: "Google News ID - deforestasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international+relations+theory&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - international relations theory",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=realism&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - realism",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=liberalism&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - liberalism",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=constructivism&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - constructivism",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+the+middle+east&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of the middle east",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=israeli+palestinian+conflict&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - israeli palestinian conflict",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=iranian+nuclear+program&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - iranian nuclear program",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=saudi+iranian+rivalry&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - saudi iranian rivalry",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=yemen+civil+war&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - yemen civil war",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=syrian+civil+war&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - syrian civil war",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kurdish+conflict&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - kurdish conflict",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=arab+spring&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - arab spring",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+europe&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of europe",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=european+union+integration&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - european union integration",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=brexit&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - brexit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=russian+foreign+policy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - russian foreign policy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ukraine+crisis&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - ukraine crisis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nato+russia+relations&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - nato russia relations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=balkan+conflicts&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - balkan conflicts",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+asia&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of asia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rise+of+china&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - rise of china",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=us+china+strategic+competition&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - us china strategic competition",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=taiwan+straits+crisis&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - taiwan straits crisis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=south+china+sea+disputes&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - south china sea disputes",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=north+korean+nuclear+crisis&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - north korean nuclear crisis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=japan+remilitarization&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - japan remilitarization",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=indian+foreign+policy&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - indian foreign policy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=india+pakistan+conflict&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - india pakistan conflict",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=geopolitics+of+africa&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - geopolitics of africa",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=african+union&hl=en-US&gl=US&ceid=US:en",
+            category: "Geopolitics",
+            source_name: "Google News - african union",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
