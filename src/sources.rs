@@ -6956,6 +6956,17 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Legal",
             source_name: "Google News - plea bargain",
         },
+
+        FeedSource {
+            url: "https://electrek.co/feed/",
+            category: "Auto",
+            source_name: "Electrek",
+        },
+        FeedSource {
+            url: "https://otomotif.tempo.co/rss",
+            category: "Auto",
+            source_name: "Tempo Otomotif",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
@@ -8261,7 +8272,11 @@ let categories_kws = vec![
         ("Environment", "en", environment_kws_en),
         ("Gaming", "id", gaming_indonesia_kws),
         ("Gaming", "en", gaming_global_kws),
-    ];
+    
+        ("Auto", "id", auto_indo_kws),
+
+        ("Auto", "en", auto_global_kws),
+];
 
     for (cat, lang, kws) in categories_kws {
         for kw in kws {
