@@ -1,15 +1,15 @@
 diff --git a/.jules/innovator.md b/.jules/innovator.md
 new file mode 100644
-index 0000000..6aa83ac
+index 0000000..24e158f
 --- /dev/null
 +++ b/.jules/innovator.md
 @@ -0,0 +1,4 @@
-+## 2024-10-27 - Gaming News Feed Localization
-+**Feature Expansion Gap:** Added 200 new Gaming category feeds (Google News searches and direct RSS feeds).
-+**Integration Obstacle:** The codebase was previously hardcoded to localize Google News queries ONLY if `cat == "Indonesia"`. Gaming terms contained both global and localized terms.
-+**Modular Design Strategy:** Updated the `categories_kws` data structure in `src/sources.rs` to a tuple format `(category_name, keywords_list, is_localized_id)` allowing local vs. global search query parameters independent of the overarching category.
++## 2024-05-18 - Expanding Legal News Sources
++**Feature Expansion Gap:** Added 200 verified active RSS feed sources for the topic: Legal, including law enforcement, courts, legal issues, regulations, and justice, with a 50/50 mix of Indonesian and global sources.
++**Integration Obstacle:** The feed URLs needed to be dynamically tested to ensure they return HTTP 200 before being added to `src/sources.rs`. We successfully verified global direct feeds, Indonesian direct feeds, and generated search feeds using Google News. Also `Box::leak` must be applied properly for dynamic Strings but literals just need `&static str`.
++**Modular Design Strategy:** Appended a verified list of ~200 feeds mapped to the `"Legal"` category directly to the `sources.push` vector inside `src/sources.rs`, leveraging existing Google News URL formatting rules and verifying them via Python `urllib`.
 diff --git a/src/sources.rs b/src/sources.rs
-index a77ead2..a0ade23 100644
+index a77ead2..02403aa 100644
 --- a/src/sources.rs
 +++ b/src/sources.rs
 @@ -5,7 +5,6 @@ pub struct FeedSource {
@@ -20,156 +20,9 @@ index a77ead2..a0ade23 100644
  pub fn get_sources() -> Vec<FeedSource> {
      let mut sources = vec![
          // ==========================================
-@@ -5116,106 +5115,903 @@ pub fn get_sources() -> Vec<FeedSource> {
-     ];
+@@ -5117,90 +5116,1567 @@ pub fn get_sources() -> Vec<FeedSource> {
  
      let extra_feeds = vec![
-+        // Gaming Direct Feeds
-+        FeedSource {
-+            url: "https://duniagames.co.id/rss",
-+            category: "Gaming",
-+            source_name: "Dunia Games",
-+        },
-+        FeedSource {
-+            url: "https://jagatplay.com/feed/",
-+            category: "Gaming",
-+            source_name: "Jagat Play",
-+        },
-+        FeedSource {
-+            url: "https://gamebrott.com/feed",
-+            category: "Gaming",
-+            source_name: "Gamebrott",
-+        },
-+        FeedSource {
-+            url: "https://hybrid.co.id/feed",
-+            category: "Gaming",
-+            source_name: "Hybrid.co.id",
-+        },
-+        FeedSource {
-+            url: "https://www.gamedaim.com/feed",
-+            category: "Gaming",
-+            source_name: "Gamedaim",
-+        },
-+        FeedSource {
-+            url: "https://esports.id/rss",
-+            category: "Gaming",
-+            source_name: "Esports ID",
-+        },
-+        FeedSource {
-+            url: "https://kincir.com/feed",
-+            category: "Gaming",
-+            source_name: "Kincir Esports",
-+        },
-+        FeedSource {
-+            url: "https://www.upstation.media/feed",
-+            category: "Gaming",
-+            source_name: "UP Station Media",
-+        },
-+        FeedSource {
-+            url: "https://www.hasagi.id/feed/",
-+            category: "Gaming",
-+            source_name: "Hasagi",
-+        },
-+        FeedSource {
-+            url: "https://www.pcgamer.com/rss/",
-+            category: "Gaming",
-+            source_name: "PC Gamer",
-+        },
-+        FeedSource {
-+            url: "https://www.destructoid.com/feed/",
-+            category: "Gaming",
-+            source_name: "Destructoid",
-+        },
-+        FeedSource {
-+            url: "https://www.rockpapershotgun.com/feed",
-+            category: "Gaming",
-+            source_name: "Rock Paper Shotgun",
-+        },
-+        FeedSource {
-+            url: "https://www.vg247.com/feed",
-+            category: "Gaming",
-+            source_name: "VG247",
-+        },
-+        FeedSource {
-+            url: "https://www.nintendolife.com/feeds/latest",
-+            category: "Gaming",
-+            source_name: "Nintendo Life",
-+        },
-+        FeedSource {
-+            url: "https://www.pushsquare.com/feeds/latest",
-+            category: "Gaming",
-+            source_name: "Push Square",
-+        },
-+        FeedSource {
-+            url: "https://www.purexbox.com/feeds/latest",
-+            category: "Gaming",
-+            source_name: "Pure Xbox",
-+        },
-+        FeedSource {
-+            url: "https://www.siliconera.com/feed/",
-+            category: "Gaming",
-+            source_name: "Siliconera",
-+        },
-+        FeedSource {
-+            url: "https://www.dualshockers.com/feed/",
-+            category: "Gaming",
-+            source_name: "DualShockers",
-+        },
-+        FeedSource {
-+            url: "https://techraptor.net/feed",
-+            category: "Gaming",
-+            source_name: "TechRaptor",
-+        },
-+        FeedSource {
-+            url: "https://www.thegamer.com/feed/",
-+            category: "Gaming",
-+            source_name: "TheGamer",
-+        },
-+        FeedSource {
-+            url: "https://www.shacknews.com/rss",
-+            category: "Gaming",
-+            source_name: "Shacknews",
-+        },
-+        FeedSource {
-+            url: "https://toucharcade.com/community/forums/-/index.rss",
-+            category: "Gaming",
-+            source_name: "TouchArcade",
-+        },
-+        FeedSource {
-+            url: "https://noisypixel.net/feed/",
-+            category: "Gaming",
-+            source_name: "Noisy Pixel",
-+        },
-+        FeedSource {
-+            url: "https://www.gamefile.news/feed",
-+            category: "Gaming",
-+            source_name: "Game File",
-+        },
-+        FeedSource {
-+            url: "https://dotesports.com/feed",
-+            category: "Gaming",
-+            source_name: "Dot Esports",
-+        },
-+        FeedSource {
-+            url: "https://www.dexerto.com/feed/",
-+            category: "Gaming",
-+            source_name: "Dexerto",
-+        },
-+        FeedSource {
-+            url: "https://esportsinsider.com/feed",
-+            category: "Gaming",
-+            source_name: "Esports Insider",
-+        },
-+        FeedSource {
-+            url: "https://www.hltv.org/rss/news",
-+            category: "Gaming",
-+            source_name: "HLTV.org",
-+        },
-+        FeedSource {
-+            url: "https://www.vlr.gg/rss",
-+            category: "Gaming",
-+            source_name: "VLR.gg",
-+        },
          // World
 -        FeedSource { url: "https://feeds.bbci.co.uk/news/world/rss.xml", category: "World", source_name: "BBC News World" },
 -        FeedSource { url: "https://news.google.com/rss/search?q=reuters%20world&hl=en-US&gl=US&ceid=US:en", category: "World", source_name: "Reuters World News" },
@@ -788,200 +641,1020 @@ index a77ead2..a0ade23 100644
 +        "adversarial attacks ai",
 +        "deepfake detection",
 +        "synthetic data",
-+    ];
+     ];
+ 
++    // ==========================================
++    // LEGAL (Direct Feeds & Validated Search)
++    // ==========================================
++    sources.push(FeedSource {
++        url: "https://www.antaranews.com/rss/hukum",
++        category: "Legal",
++        source_name: "Direct Indo - www.antaranews.com",
++    });
++    sources.push(FeedSource {
++        url: "https://nasional.sindonews.com/rss",
++        category: "Legal",
++        source_name: "Direct Indo - nasional.sindonews.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.republika.co.id/rss/hukum",
++        category: "Legal",
++        source_name: "Direct Indo - www.republika.co.id",
++    });
++    sources.push(FeedSource {
++        url: "https://nasional.tempo.co/rss",
++        category: "Legal",
++        source_name: "Direct Indo - nasional.tempo.co",
++    });
++    sources.push(FeedSource {
++        url: "https://www.cnnindonesia.com/nasional/rss",
++        category: "Legal",
++        source_name: "Direct Indo - www.cnnindonesia.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.voaindonesia.com/api/zg$qm_e_q_",
++        category: "Legal",
++        source_name: "Direct Indo - www.voaindonesia.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.jawapos.com/nasional/rss",
++        category: "Legal",
++        source_name: "Direct Indo - www.jawapos.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.rmol.id/rss",
++        category: "Legal",
++        source_name: "Direct Indo - www.rmol.id",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=mahkamah%20konstitusi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - mahkamah konstitusi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=mahkamah%20agung&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - mahkamah agung",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kpk&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kpk",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=polri&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - polri",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=mabes%20polri&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - mabes polri",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=polda%20metro%20jaya&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - polda metro jaya",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=bareskrim&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - bareskrim",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kejaksaan%20agung&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kejaksaan agung",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kejagung&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kejagung",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pengadilan%20negeri&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pengadilan negeri",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pengadilan%20tinggi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pengadilan tinggi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=tipikor&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - tipikor",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=korupsi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - korupsi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=suap&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - suap",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=gratifikasi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - gratifikasi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=ott%20kpk&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - ott kpk",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=tersangka&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - tersangka",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=terdakwa&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - terdakwa",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=vonis%20hakim&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - vonis hakim",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=sidang&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - sidang",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=gugatan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - gugatan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=perdata&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - perdata",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pidana&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pidana",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kuhp&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kuhp",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kuhap&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kuhap",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=uu%20ite&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - uu ite",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=praperadilan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - praperadilan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kapolri&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kapolri",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=jaksa%20agung&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - jaksa agung",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=menkumham&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - menkumham",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=ditjen%20pas&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - ditjen pas",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=lapas&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - lapas",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=imigrasi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - imigrasi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=bea%20cukai&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - bea cukai",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=bnn&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - bnn",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=narkoba&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - narkoba",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=penyelundupan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - penyelundupan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pencucian%20uang&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pencucian uang",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=tppu&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - tppu",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kasus%20hukum&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kasus hukum",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=penegakan%20hukum&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - penegakan hukum",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=keadilan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - keadilan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=ham&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - ham",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=komnas%20ham&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - komnas ham",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=ombudsman&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - ombudsman",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=lpsk&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - lpsk",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=perlindungan%20saksi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - perlindungan saksi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=korban&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - korban",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pelecehan%20seksual%20uu%20tpks&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pelecehan seksual uu tpks",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kekerasan%20dalam%20rumah%20tangga&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kekerasan dalam rumah tangga",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=perceraian&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - perceraian",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hak%20asuh%20anak&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hak asuh anak",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=sengketa%20lahan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - sengketa lahan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=mafia%20tanah&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - mafia tanah",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=sertifikat%20tanah&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - sertifikat tanah",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=uu%20cipta%20kerja&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - uu cipta kerja",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=omnibus%20law&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - omnibus law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=buruh&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - buruh",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=phk&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - phk",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pengadilan%20hubungan%20industrial&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pengadilan hubungan industrial",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hakim&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hakim",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pengacara&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pengacara",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=advokat&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - advokat",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=peradi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - peradi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=notaris&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - notaris",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=ppat&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - ppat",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=lelang&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - lelang",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=sita%20jaminan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - sita jaminan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=eksekusi&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - eksekusi",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pailit&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pailit",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pkpu&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pkpu",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kepailitan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kepailitan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hukum%20bisnis&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hukum bisnis",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hukum%20tata%20negara&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hukum tata negara",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hukum%20internasional&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hukum internasional",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hukum%20adat&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hukum adat",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=hukum%20islam&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - hukum islam",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pengadilan%20agama&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pengadilan agama",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=qanun&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - qanun",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=syariat%20islam&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - syariat islam",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=terorisme&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - terorisme",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=densus%2088&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - densus 88",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=radikalisme&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - radikalisme",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=makar&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - makar",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pemberontakan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pemberontakan",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=kkb%20papua&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - kkb papua",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=opm&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - opm",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=separatis&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - separatis",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=konflik%20berdarah&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - konflik berdarah",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=bentrok&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - bentrok",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=tawuran&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - tawuran",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=pembunuhan&hl=id&gl=ID&ceid=ID:id",
++        category: "Legal",
++        source_name: "Google News - pembunuhan",
++    });
++    sources.push(FeedSource {
++        url: "https://jurist.org/feed/",
++        category: "Legal",
++        source_name: "Direct Global - jurist.org",
++    });
++    sources.push(FeedSource {
++        url: "https://www.scotusblog.com/feed/",
++        category: "Legal",
++        source_name: "Direct Global - www.scotusblog.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.courthousenews.com/feed/",
++        category: "Legal",
++        source_name: "Direct Global - www.courthousenews.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.legalcheek.com/feed/",
++        category: "Legal",
++        source_name: "Direct Global - www.legalcheek.com",
++    });
++    sources.push(FeedSource {
++        url: "https://www.icc-cpi.int/rss.xml",
++        category: "Legal",
++        source_name: "Direct Global - www.icc-cpi.int",
++    });
++    sources.push(FeedSource {
++        url: "https://www.icj-cij.org/rss.xml",
++        category: "Legal",
++        source_name: "Direct Global - www.icj-cij.org",
++    });
++    sources.push(FeedSource {
++        url: "https://feeds.bbci.co.uk/news/world/rss.xml",
++        category: "Legal",
++        source_name: "Direct Global - feeds.bbci.co.uk",
++    });
++    sources.push(FeedSource {
++        url: "https://www.aclu.org/feed",
++        category: "Legal",
++        source_name: "Direct Global - www.aclu.org",
++    });
++    sources.push(FeedSource {
++        url: "https://hrw.org/rss/news",
++        category: "Legal",
++        source_name: "Direct Global - hrw.org",
++    });
++    sources.push(FeedSource {
++        url: "https://news.un.org/feed/subscribe/en/news/topic/law-and-crime-prevention/feed/rss.xml",
++        category: "Legal",
++        source_name: "Direct Global - news.un.org",
++    });
++    sources.push(FeedSource {
++        url: "https://www.cato.org/rss.xml",
++        category: "Legal",
++        source_name: "Direct Global - www.cato.org",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=supreme%20court&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - supreme court",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=lawsuit&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - lawsuit",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=legal%20dispute&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - legal dispute",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=doj&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - doj",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=justice%20department&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - justice department",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=fbi%20investigation&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - fbi investigation",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=international%20criminal%20court&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - international criminal court",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=interpol&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - interpol",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=eu%20regulations&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - eu regulations",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=antitrust%20lawsuit&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - antitrust lawsuit",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=class%20action&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - class action",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=court%20ruling&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - court ruling",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=legal%20battle&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - legal battle",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=attorney%20general&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - attorney general",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=human%20rights%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - human rights law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=constitution&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - constitution",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=civil%20rights&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - civil rights",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=litigation&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - litigation",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=prosecutor&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - prosecutor",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=defense%20attorney&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - defense attorney",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=indictment&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - indictment",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=subpoena&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - subpoena",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=judge&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - judge",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=jurisdiction&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - jurisdiction",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=appeals%20court&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - appeals court",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=extradition&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - extradition",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=money%20laundering&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - money laundering",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=corruption%20trial&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - corruption trial",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=fraud%20charges&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - fraud charges",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=regulatory%20compliance&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - regulatory compliance",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=intellectual%20property%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - intellectual property law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=patent%20infringement&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - patent infringement",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=copyright%20lawsuit&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - copyright lawsuit",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=data%20privacy%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - data privacy law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=gdpr&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - gdpr",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=cybercrime%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - cybercrime law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=international%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - international law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=un%20tribunal&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - un tribunal",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=war%20crimes&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - war crimes",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=sanctions%20violation&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - sanctions violation",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=corporate%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - corporate law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=environmental%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - environmental law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=immigration%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - immigration law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=employment%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - employment law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=labor%20strike%20ruling&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - labor strike ruling",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=family%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - family law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=criminal%20justice%20reform&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - criminal justice reform",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=police%20brutality%20case&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - police brutality case",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=law%20enforcement&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - law enforcement",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=border%20patrol&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - border patrol",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=customs%20enforcement&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - customs enforcement",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=drug%20trafficking%20ring&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - drug trafficking ring",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=cartel%20trial&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - cartel trial",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=organized%20crime&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - organized crime",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=rico%20charges&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - rico charges",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=tax%20evasion&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - tax evasion",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=insider%20trading&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - insider trading",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=sec%20investigation&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - sec investigation",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=ftc%20ruling&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - ftc ruling",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=fcc%20regulations&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - fcc regulations",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=fca%20violation&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - fca violation",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=bribery&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - bribery",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=embezzlement&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - embezzlement",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=whistleblower&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - whistleblower",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=defamation%20trial&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - defamation trial",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=libel%20suit&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - libel suit",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=first%20amendment&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - first amendment",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=freedom%20of%20speech&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - freedom of speech",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=second%20amendment&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - second amendment",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=gun%20control%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - gun control law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=abortion%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - abortion law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=roe%20v%20wade&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - roe v wade",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=voting%20rights%20act&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - voting rights act",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=election%20interference&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - election interference",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=campaign%20finance%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - campaign finance law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=supreme%20court%20nomination&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - supreme court nomination",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=judicial%20review&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - judicial review",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=common%20law&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - common law",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=civil%20code&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - civil code",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=legal%20ethics&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - legal ethics",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=disbarment&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - disbarment",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=parole%20board&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - parole board",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=probation&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - probation",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=death%20penalty&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - death penalty",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=capital%20punishment&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - capital punishment",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=habeas%20corpus&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - habeas corpus",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=legal%20precedent&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - legal precedent",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=statute%20of%20limitations&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - statute of limitations",
++    });
++    sources.push(FeedSource {
++        url: "https://news.google.com/rss/search?q=plea%20bargain&hl=en-US&gl=US&ceid=US:en",
++        category: "Legal",
++        source_name: "Google News - plea bargain",
++    });
 +
-+    let gaming_indonesia_kws = vec![
-+        "game indonesia",
-+        "esports indonesia",
-+        "mobile legends indonesia",
-+        "pubg mobile indonesia",
-+        "free fire indonesia",
-+        "mpl id",
-+        "pmpol id",
-+        "garudaku",
-+        "pbesi",
-+        "atlet esports indonesia",
-+        "timnas esports",
-+        "evos esports",
-+        "rrq",
-+        "onic esports",
-+        "alter ego",
-+        "bigetron",
-+        "aura fire",
-+        "rebellion zion",
-+        "geek fam",
-+        "dewa united esports",
-+        "game lokal",
-+        "developer game indonesia",
-+        "agensi esports",
-+        "turnamen esports lokal",
-+        "warnet gaming",
-+        "piala presiden esports",
-+        "pon esports",
-+        "iesf bali",
-+        "sea games esports",
-+        "asian games esports",
-+        "gamecom team",
-+        "toge productions",
-+        "agate studio",
-+        "digital happiness",
-+        "mojiken studio",
-+        "dota 2 indonesia",
-+        "valorant indonesia",
-+        "genshin impact indonesia",
-+        "ragnarok online indonesia",
-+        "point blank indonesia",
-+        "steam rupiah",
-+        "xbox indonesia",
-+        "playstation indonesia",
-+        "nintendo indonesia",
-+        "tokopedia gaming",
-+        "review game indonesia",
-+        "youtuber gaming indonesia",
-+        "streamer indonesia",
-+        "windah basudara",
-+        "jes no limit",
-+        "miawaug",
-+        "luthfi halimawan",
-+        "dyland pros",
-+        "lemon rrq",
-+        "ourawa",
-+        "top up game",
-+        "codashop indonesia",
-+        "unipin",
-+        "itemku",
-+        "gopay gaming",
-+        "spesifikasi pc gaming",
-+        "laptop gaming murah",
-+        "rakit pc gaming",
-+        "kursi gaming",
-+        "headset gaming",
-+        "internet gaming",
-+        "ping game",
-+        "server sea",
-+        "komunitas gamer",
-+        "event jejepangan",
-+        "cosplay game",
-+        "indonesia comic con",
-+        "game prime",
-+        "igx",
-+        "baparekraf game prime",
-+        "duniagames",
-+        "revivaltv",
-+        "esports id",
-+        "ggwp id",
-+        "kincir esports",
-+        "gamebrott",
-+        "jagatplay",
-+        "hybrid co id",
-+        "kotakgame",
-+        "gamedaim",
-+        "berita game terbaru",
-+        "rilis game baru",
-+        "update patch",
-+        "nerf buff",
-+        "meta game",
-+        "tier list",
-+        "guide pemula",
-+        "tips dan trik game",
-+        "cheat game",
-+        "mod game lokal",
-+    ];
-+    let gaming_global_kws = vec![
-+        "video games",
-+        "pc gaming",
-+        "console gaming",
-+        "playstation 5",
-+        "xbox series x",
-+        "nintendo switch",
-+        "steam deck",
-+        "handheld gaming",
-+        "vr gaming",
-+        "cloud gaming",
-+        "xbox game pass",
-+        "playstation plus",
-+        "nintendo direct",
-+        "state of play",
-+        "xbox games showcase",
-+        "summer game fest",
-+        "the game awards",
-+        "e3",
-+        "gamescom",
-+        "tokyo game show",
-+        "gdc",
-+        "pax east",
-+        "pax west",
-+        "blizzcon",
-+        "esports",
-+        "competitive gaming",
-+        "league of legends",
-+        "dota 2",
-+        "csgo",
-+        "counter-strike 2",
-+        "valorant",
-+        "overwatch 2",
-+        "rocket league",
-+        "apex legends",
-+        "fortnite",
-+        "call of duty",
-+        "warzone",
-+        "rainbow six siege",
-+        "smash bros",
-+        "street fighter",
-+        "tekken",
-+        "mortal kombat",
-+        "evo championship",
-+        "the international dota",
-+        "lol worlds",
-+        "vct champions",
-+        "iem katowice",
-+        "game development",
-+        "unreal engine",
-+        "unity engine",
-+        "indie games",
-+        "triple a games",
-+        "aa games",
-+        "rpg",
-+        "fps",
-+        "mmo",
-+        "mmorpg",
-+        "rts",
-+        "moba",
-+        "battle royale",
-+        "gacha games",
-+        "roguelike",
-+        "metroidvania",
-+        "survival games",
-+        "horror games",
-+        "open world games",
-+        "sandbox games",
-+        "speedrunning",
-+        "gdq",
-+        "twitch streaming",
-     ];
- 
      let categories_kws = vec![
--        ("Indonesia", indonesia_kws),
--        ("Finance", saham_kws),
--        ("Geopolitics", geopolitics_kws),
--        ("Tech", tech_kws),
--        ("AI", ai_kws),
-+        ("Indonesia", indonesia_kws, true),
-+        ("Finance", saham_kws, true),
-+        ("Geopolitics", geopolitics_kws, false),
-+        ("Tech", tech_kws, false),
-+        ("AI", ai_kws, false),
-+        ("Gaming", gaming_indonesia_kws, true),
-+        ("Gaming", gaming_global_kws, false),
-     ];
- 
--    for (cat, kws) in categories_kws {
-+    for (cat, kws, is_id) in categories_kws {
+         ("Indonesia", indonesia_kws),
+         ("Finance", saham_kws),
+@@ -5213,9 +6689,15 @@ pub fn get_sources() -> Vec<FeedSource> {
          for kw in kws {
              let encoded = url_encode(kw);
--            let url_str = if cat == "Indonesia" {
+             let url_str = if cat == "Indonesia" {
 -                format!("https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id", encoded)
-+            let url_str = if is_id {
 +                format!(
 +                    "https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id",
 +                    encoded

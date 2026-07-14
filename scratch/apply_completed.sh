@@ -1,6 +1,6 @@
 #!/bin/bash
 # apply_completed.sh
-# Check for completed Jules sessions and apply their patches using git merge, verifying and committing each.
+# Check for completed Jules sessions and apply their patches semantically, verifying and committing each.
 
 source .jules-companion/.env
 
@@ -39,7 +39,7 @@ echo "$SESSIONS_LIST" | while read -r line; do
     echo "------------------------------------------------"
     echo "Found completed session: $SESS_ID"
     
-    # Download patch to scratch directory (so it doesn't block checkout)
+    # Download patch
     jules remote pull --session "$SESS_ID" > scratch/patch.diff
     
     if [ ! -s scratch/patch.diff ]; then
@@ -48,53 +48,42 @@ echo "$SESSIONS_LIST" | while read -r line; do
       continue
     fi
     
-    echo "Creating temporary branch to apply patch..."
-    # Create temp branch based on base commit 384d5fa7ac33593212ee4ddd417b10956e0ed3a1
-    git checkout -b "temp-sess-$SESS_ID" 384d5fa7ac33593212ee4ddd417b10956e0ed3a1
-    
-    # Apply patch cleanly on base commit
-    git apply scratch/patch.diff
+    echo "Applying patch semantically using semantic_merge.py..."
+    python3 scratch/semantic_merge.py scratch/patch.diff
     
     if [ $? -eq 0 ]; then
-      echo "Staging only modified files (avoiding untracked scratch files)..."
-      git add src/sources.rs
-      if git status --porcelain | grep -q "innovator.md"; then
-        git add .jules/innovator.md
+      # Handle innovator.md additions
+      if grep -q "diff --git a/.jules/innovator.md" scratch/patch.diff; then
+        echo "Appending innovator.md journal entry..."
+        mkdir -p .jules
+        touch .jules/innovator.md
+        # Extract only lines starting with "+" under the innovator.md diff block
+        # (excluding +++ lines)
+        awk '/^\+\+\+ b\/\.jules\/innovator.md/{flag=1;next}/^diff --git/{flag=0}flag' scratch/patch.diff | grep "^+[^+]" | cut -c 2- >> .jules/innovator.md
       fi
       
-      git commit -m "temp commit for session $SESS_ID"
-      
-      # Switch back to main
-      git checkout main
-      
-      echo "Merging changes into main..."
-      # Merge using git's automatic engine.
-      # If conflicts occur, we abort and report so we can handle manually.
-      git merge "temp-sess-$SESS_ID" -m "feat: merge jules session $SESS_ID"
+      echo "Verifying compilation with cargo check..."
+      /home/toor/.local/bin/rtk cargo check
       
       if [ $? -eq 0 ]; then
-        echo "Merge succeeded! Verifying compilation..."
-        /home/toor/.local/bin/rtk cargo check
-        
-        if [ $? -eq 0 ]; then
-          echo "$SESS_ID" >> "$APPLIED_FILE"
-          echo "Successfully integrated session $SESS_ID."
-        else
-          echo "Verification FAILED. Reverting merge..."
-          git reset --hard HEAD~1
+        echo "Verification passed. Committing changes..."
+        git add src/sources.rs
+        if [ -f .jules/innovator.md ]; then
+          git add .jules/innovator.md
         fi
+        git commit -m "feat: apply jules session $SESS_ID"
+        
+        echo "$SESS_ID" >> "$APPLIED_FILE"
+        echo "Successfully integrated session $SESS_ID."
       else
-        echo "Merge CONFLICT detected. Aborting merge..."
-        git merge --abort
-        echo "Please resolve conflicts manually for session $SESS_ID."
+        echo "Verification FAILED. Reverting changes..."
+        git checkout src/sources.rs
+        echo "Reverted session $SESS_ID."
       fi
     else
-      echo "Failed to apply patch on base commit for session $SESS_ID."
-      git checkout main
+      echo "Semantic merge failed for session $SESS_ID."
     fi
     
-    # Clean up temp branch
-    git branch -D "temp-sess-$SESS_ID" 2>/dev/null
     rm -f scratch/patch.diff
   fi
 done

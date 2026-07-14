@@ -6005,6 +6005,957 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
+
+        FeedSource {
+            url: "https://www.antaranews.com/rss/hukum",
+            category: "Legal",
+            source_name: "Direct Indo - www.antaranews.com",
+        },
+        FeedSource {
+            url: "https://nasional.sindonews.com/rss",
+            category: "Legal",
+            source_name: "Direct Indo - nasional.sindonews.com",
+        },
+        FeedSource {
+            url: "https://www.republika.co.id/rss/hukum",
+            category: "Legal",
+            source_name: "Direct Indo - www.republika.co.id",
+        },
+        FeedSource {
+            url: "https://nasional.tempo.co/rss",
+            category: "Legal",
+            source_name: "Direct Indo - nasional.tempo.co",
+        },
+        FeedSource {
+            url: "https://www.voaindonesia.com/api/zg$qm_e_q_",
+            category: "Legal",
+            source_name: "Direct Indo - www.voaindonesia.com",
+        },
+        FeedSource {
+            url: "https://www.jawapos.com/nasional/rss",
+            category: "Legal",
+            source_name: "Direct Indo - www.jawapos.com",
+        },
+        FeedSource {
+            url: "https://www.rmol.id/rss",
+            category: "Legal",
+            source_name: "Direct Indo - www.rmol.id",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mahkamah%20konstitusi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - mahkamah konstitusi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mahkamah%20agung&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - mahkamah agung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kpk&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kpk",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mabes%20polri&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - mabes polri",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=polda%20metro%20jaya&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - polda metro jaya",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bareskrim&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - bareskrim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kejaksaan%20agung&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kejaksaan agung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kejagung&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kejagung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengadilan%20negeri&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pengadilan negeri",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengadilan%20tinggi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pengadilan tinggi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tipikor&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - tipikor",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=korupsi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - korupsi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=suap&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - suap",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gratifikasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - gratifikasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ott%20kpk&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - ott kpk",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tersangka&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - tersangka",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=terdakwa&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - terdakwa",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vonis%20hakim&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - vonis hakim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sidang&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - sidang",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gugatan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - gugatan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perdata&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - perdata",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pidana&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pidana",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kuhp&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kuhp",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kuhap&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kuhap",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=uu%20ite&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - uu ite",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=praperadilan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - praperadilan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kapolri&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kapolri",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jaksa%20agung&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - jaksa agung",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=menkumham&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - menkumham",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ditjen%20pas&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - ditjen pas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=lapas&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - lapas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=imigrasi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - imigrasi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bea%20cukai&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - bea cukai",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bnn&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - bnn",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=narkoba&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - narkoba",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penyelundupan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - penyelundupan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pencucian%20uang&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pencucian uang",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tppu&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - tppu",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kasus%20hukum&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kasus hukum",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=penegakan%20hukum&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - penegakan hukum",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keadilan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - keadilan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ham&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - ham",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=komnas%20ham&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - komnas ham",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ombudsman&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - ombudsman",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=lpsk&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - lpsk",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perlindungan%20saksi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - perlindungan saksi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=korban&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - korban",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pelecehan%20seksual%20uu%20tpks&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pelecehan seksual uu tpks",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kekerasan%20dalam%20rumah%20tangga&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kekerasan dalam rumah tangga",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=perceraian&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - perceraian",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hak%20asuh%20anak&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hak asuh anak",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sengketa%20lahan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - sengketa lahan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mafia%20tanah&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - mafia tanah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sertifikat%20tanah&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - sertifikat tanah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=uu%20cipta%20kerja&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - uu cipta kerja",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=omnibus%20law&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - omnibus law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=buruh&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - buruh",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=phk&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - phk",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengadilan%20hubungan%20industrial&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pengadilan hubungan industrial",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hakim&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hakim",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengacara&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pengacara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=advokat&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - advokat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=peradi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - peradi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=notaris&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - notaris",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ppat&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - ppat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=lelang&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - lelang",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sita%20jaminan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - sita jaminan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=eksekusi&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - eksekusi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pailit&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pailit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pkpu&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pkpu",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kepailitan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kepailitan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hukum%20bisnis&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hukum bisnis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hukum%20tata%20negara&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hukum tata negara",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hukum%20internasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hukum internasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hukum%20adat&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hukum adat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hukum%20islam&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - hukum islam",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengadilan%20agama&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pengadilan agama",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=qanun&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - qanun",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=syariat%20islam&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - syariat islam",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=terorisme&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - terorisme",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=densus%2088&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - densus 88",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=radikalisme&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - radikalisme",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=makar&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - makar",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pemberontakan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pemberontakan",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kkb%20papua&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - kkb papua",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=opm&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - opm",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=separatis&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - separatis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=konflik%20berdarah&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - konflik berdarah",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bentrok&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - bentrok",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tawuran&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - tawuran",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pembunuhan&hl=id&gl=ID&ceid=ID:id",
+            category: "Legal",
+            source_name: "Google News - pembunuhan",
+        },
+        FeedSource {
+            url: "https://jurist.org/feed/",
+            category: "Legal",
+            source_name: "Direct Global - jurist.org",
+        },
+        FeedSource {
+            url: "https://www.scotusblog.com/feed/",
+            category: "Legal",
+            source_name: "Direct Global - www.scotusblog.com",
+        },
+        FeedSource {
+            url: "https://www.courthousenews.com/feed/",
+            category: "Legal",
+            source_name: "Direct Global - www.courthousenews.com",
+        },
+        FeedSource {
+            url: "https://www.icc-cpi.int/rss.xml",
+            category: "Legal",
+            source_name: "Direct Global - www.icc-cpi.int",
+        },
+        FeedSource {
+            url: "https://www.icj-cij.org/rss.xml",
+            category: "Legal",
+            source_name: "Direct Global - www.icj-cij.org",
+        },
+        FeedSource {
+            url: "https://www.aclu.org/feed",
+            category: "Legal",
+            source_name: "Direct Global - www.aclu.org",
+        },
+        FeedSource {
+            url: "https://hrw.org/rss/news",
+            category: "Legal",
+            source_name: "Direct Global - hrw.org",
+        },
+        FeedSource {
+            url: "https://news.un.org/feed/subscribe/en/news/topic/law-and-crime-prevention/feed/rss.xml",
+            category: "Legal",
+            source_name: "Direct Global - news.un.org",
+        },
+        FeedSource {
+            url: "https://www.cato.org/rss.xml",
+            category: "Legal",
+            source_name: "Direct Global - www.cato.org",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=supreme%20court&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - supreme court",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=lawsuit&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - lawsuit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=legal%20dispute&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - legal dispute",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=doj&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - doj",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=justice%20department&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - justice department",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international%20criminal%20court&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - international criminal court",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=eu%20regulations&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - eu regulations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=antitrust%20lawsuit&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - antitrust lawsuit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=class%20action&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - class action",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=court%20ruling&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - court ruling",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=legal%20battle&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - legal battle",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=attorney%20general&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - attorney general",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=human%20rights%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - human rights law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=constitution&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - constitution",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=civil%20rights&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - civil rights",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=litigation&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - litigation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=prosecutor&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - prosecutor",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=defense%20attorney&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - defense attorney",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=indictment&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - indictment",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=subpoena&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - subpoena",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=judge&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - judge",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jurisdiction&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - jurisdiction",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=appeals%20court&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - appeals court",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=extradition&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - extradition",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=corruption%20trial&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - corruption trial",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fraud%20charges&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - fraud charges",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=regulatory%20compliance&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - regulatory compliance",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=intellectual%20property%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - intellectual property law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=patent%20infringement&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - patent infringement",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=copyright%20lawsuit&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - copyright lawsuit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=data%20privacy%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - data privacy law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gdpr&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - gdpr",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cybercrime%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - cybercrime law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=international%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - international law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=un%20tribunal&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - un tribunal",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=war%20crimes&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - war crimes",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sanctions%20violation&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - sanctions violation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=corporate%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - corporate law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=environmental%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - environmental law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=immigration%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - immigration law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=employment%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - employment law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=labor%20strike%20ruling&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - labor strike ruling",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=family%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - family law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=criminal%20justice%20reform&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - criminal justice reform",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=police%20brutality%20case&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - police brutality case",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=border%20patrol&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - border patrol",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=customs%20enforcement&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - customs enforcement",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=drug%20trafficking%20ring&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - drug trafficking ring",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cartel%20trial&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - cartel trial",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rico%20charges&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - rico charges",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tax%20evasion&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - tax evasion",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sec%20investigation&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - sec investigation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ftc%20ruling&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - ftc ruling",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fcc%20regulations&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - fcc regulations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fca%20violation&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - fca violation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bribery&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - bribery",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=embezzlement&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - embezzlement",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=whistleblower&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - whistleblower",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=defamation%20trial&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - defamation trial",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=libel%20suit&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - libel suit",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=first%20amendment&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - first amendment",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=freedom%20of%20speech&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - freedom of speech",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=second%20amendment&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - second amendment",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gun%20control%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - gun control law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=abortion%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - abortion law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=roe%20v%20wade&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - roe v wade",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=voting%20rights%20act&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - voting rights act",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=election%20interference&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - election interference",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=campaign%20finance%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - campaign finance law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=supreme%20court%20nomination&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - supreme court nomination",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=judicial%20review&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - judicial review",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=common%20law&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - common law",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=civil%20code&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - civil code",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=legal%20ethics&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - legal ethics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=disbarment&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - disbarment",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=parole%20board&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - parole board",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=probation&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - probation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=death%20penalty&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - death penalty",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=capital%20punishment&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - capital punishment",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=habeas%20corpus&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - habeas corpus",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=legal%20precedent&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - legal precedent",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=statute%20of%20limitations&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - statute of limitations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=plea%20bargain&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - plea bargain",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
