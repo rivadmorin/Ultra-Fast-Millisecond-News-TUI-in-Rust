@@ -4,20 +4,22 @@ use crate::scraper::Scraper;
 use crate::sources::get_sources;
 use chrono::{Datelike, TimeZone, Timelike, Utc};
 use log::{error, info};
+use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
-use tokio::time::{Duration, sleep};
-use std::collections::HashMap;
 use std::sync::Mutex;
+use std::sync::atomic::Ordering;
 use tokio::time::Instant;
+use tokio::time::{Duration, sleep};
 
 lazy_static::lazy_static! {
     static ref DOMAIN_LIMITS: Mutex<HashMap<String, Instant>> = Mutex::new(HashMap::new());
 }
 
 fn get_domain(url: &str) -> Option<&str> {
-    let without_protocol = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
+    let without_protocol = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
     let domain = without_protocol.split('/').next()?;
     Some(domain)
 }
@@ -98,7 +100,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
         use futures::stream::{self, StreamExt};
         let db_ref = &db;
         let config_ref = &config;
-        
+
         // Track domain failures per-cycle for circuit breaking
         let domain_failures = Arc::new(Mutex::new(HashMap::<String, usize>::new()));
 

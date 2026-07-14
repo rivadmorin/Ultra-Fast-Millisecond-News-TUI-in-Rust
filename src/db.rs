@@ -1,14 +1,14 @@
 use crate::config::RetentionPolicy;
+use anyhow::Result;
 use chrono::{TimeZone, Utc};
 use log::info;
-use rusqlite::{Connection, params};
 use r2d2::Pool;
 use r2d2_sqlite::SqliteConnectionManager;
+use rusqlite::{Connection, params};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::time::Duration;
-use anyhow::Result;
 
 #[derive(Debug)]
 pub struct SqliteCustomizer {
@@ -157,7 +157,8 @@ impl Db {
 
         // Rebuild FTS5 table index if empty but main table has items
         let count: i64 = write_conn.query_row("SELECT count(*) FROM news", [], |r| r.get(0))?;
-        let fts_count: i64 = write_conn.query_row("SELECT count(*) FROM news_fts", [], |r| r.get(0))?;
+        let fts_count: i64 =
+            write_conn.query_row("SELECT count(*) FROM news_fts", [], |r| r.get(0))?;
         if count > 0 && fts_count == 0 {
             info!("FTS5 index empty. Rebuilding index from existing data...");
             write_conn.execute("INSERT INTO news_fts(news_fts) VALUES('rebuild')", [])?;
@@ -224,7 +225,9 @@ impl Db {
     ) -> Result<Vec<NewsItem>> {
         let conn = self.read_pool.get()?;
 
-        let mut query = String::from("SELECT title, source, category, url, description, timestamp, read FROM news WHERE 1=1");
+        let mut query = String::from(
+            "SELECT title, source, category, url, description, timestamp, read FROM news WHERE 1=1",
+        );
         let mut params_vec: Vec<rusqlite::types::Value> = Vec::new();
 
         if let Some(cat) = category {
@@ -237,7 +240,8 @@ impl Db {
                 // SQLite FTS5 Match Query for ultra fast word search
                 query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
                 // Format query to match keywords, support trailing prefix matches optionally
-                let formatted_query = q.split_whitespace()
+                let formatted_query = q
+                    .split_whitespace()
                     .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
                     .collect::<Vec<_>>()
                     .join(" AND ");
@@ -352,7 +356,8 @@ impl Db {
 
     pub fn get_feed_health_stats(&self) -> Result<(usize, usize)> {
         let conn = self.read_pool.get()?;
-        let mut stmt = conn.prepare_cached("SELECT COALESCE(SUM(last_success), 0), COUNT(*) FROM feed_status")?;
+        let mut stmt = conn
+            .prepare_cached("SELECT COALESCE(SUM(last_success), 0), COUNT(*) FROM feed_status")?;
         let mut rows = stmt.query([])?;
         if let Some(row) = rows.next()? {
             let healthy: i64 = row.get(0)?;
@@ -369,7 +374,7 @@ impl Db {
         let count: i64 = conn.query_row(
             "SELECT COUNT(*) FROM news WHERE timestamp >= ?",
             params![cutoff],
-            |r| r.get(0)
+            |r| r.get(0),
         )?;
         let rate = count as f64 / 24.0;
         Ok((rate, count as usize))
@@ -377,7 +382,8 @@ impl Db {
 
     pub fn get_recent_titles(&self, limit: usize) -> Result<Vec<String>> {
         let conn = self.read_pool.get()?;
-        let mut stmt = conn.prepare_cached("SELECT title FROM news ORDER BY timestamp DESC LIMIT ?")?;
+        let mut stmt =
+            conn.prepare_cached("SELECT title FROM news ORDER BY timestamp DESC LIMIT ?")?;
         let mut rows = stmt.query(params![limit as i64])?;
         let mut titles = Vec::new();
         while let Some(row) = rows.next()? {
@@ -388,7 +394,9 @@ impl Db {
 
     pub fn get_category_counts(&self) -> Result<Vec<(String, usize)>> {
         let conn = self.read_pool.get()?;
-        let mut stmt = conn.prepare_cached("SELECT category, COUNT(*) as c FROM news GROUP BY category ORDER BY c DESC")?;
+        let mut stmt = conn.prepare_cached(
+            "SELECT category, COUNT(*) as c FROM news GROUP BY category ORDER BY c DESC",
+        )?;
         let mut rows = stmt.query([])?;
         let mut counts = Vec::new();
         while let Some(row) = rows.next()? {
@@ -399,7 +407,9 @@ impl Db {
 
     pub fn get_top_sources(&self, limit: usize) -> Result<Vec<(String, usize)>> {
         let conn = self.read_pool.get()?;
-        let mut stmt = conn.prepare_cached("SELECT source, COUNT(*) as c FROM news GROUP BY source ORDER BY c DESC LIMIT ?")?;
+        let mut stmt = conn.prepare_cached(
+            "SELECT source, COUNT(*) as c FROM news GROUP BY source ORDER BY c DESC LIMIT ?",
+        )?;
         let mut rows = stmt.query(params![limit as i64])?;
         let mut sources = Vec::new();
         while let Some(row) = rows.next()? {
@@ -407,8 +417,6 @@ impl Db {
         }
         Ok(sources)
     }
-
-
 
     pub fn get_db_size(&self) -> std::io::Result<u64> {
         let metadata = std::fs::metadata(&self.db_path)?;
@@ -431,7 +439,12 @@ impl Db {
             let h6_11: i64 = row.get(1).unwrap_or(0);
             let h12_17: i64 = row.get(2).unwrap_or(0);
             let h18_23: i64 = row.get(3).unwrap_or(0);
-            Ok([h0_5 as usize, h6_11 as usize, h12_17 as usize, h18_23 as usize])
+            Ok([
+                h0_5 as usize,
+                h6_11 as usize,
+                h12_17 as usize,
+                h18_23 as usize,
+            ])
         } else {
             Ok([0, 0, 0, 0])
         }
@@ -454,7 +467,8 @@ impl Db {
         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
             if let Some(cat) = category {
-                let mut stmt = conn.prepare_cached("UPDATE news SET read = 1 WHERE category = ?")?;
+                let mut stmt =
+                    conn.prepare_cached("UPDATE news SET read = 1 WHERE category = ?")?;
                 stmt.execute(params![cat])?;
             } else {
                 let mut stmt = conn.prepare_cached("UPDATE news SET read = 1")?;
@@ -466,14 +480,18 @@ impl Db {
         Ok(())
     }
 
-    pub fn get_highlight_unread_counts(&self, keywords: &[String]) -> Result<std::collections::HashMap<String, usize>> {
+    pub fn get_highlight_unread_counts(
+        &self,
+        keywords: &[String],
+    ) -> Result<std::collections::HashMap<String, usize>> {
         let conn = self.read_pool.get()?;
         let mut counts = std::collections::HashMap::new();
         if keywords.is_empty() {
             return Ok(counts);
         }
 
-        let mut stmt = conn.prepare_cached("SELECT category, title, description FROM news WHERE read = 0")?;
+        let mut stmt =
+            conn.prepare_cached("SELECT category, title, description FROM news WHERE read = 0")?;
         let mut rows = stmt.query([])?;
 
         while let Some(row) = rows.next()? {
@@ -526,7 +544,8 @@ impl Db {
 
     pub fn get_custom_sources(&self) -> Result<Vec<(String, String, String)>> {
         let conn = self.read_pool.get()?;
-        let mut stmt = conn.prepare_cached("SELECT url, category, source_name FROM custom_sources")?;
+        let mut stmt =
+            conn.prepare_cached("SELECT url, category, source_name FROM custom_sources")?;
         let mut rows = stmt.query([])?;
         let mut list = Vec::new();
         while let Some(row) = rows.next()? {

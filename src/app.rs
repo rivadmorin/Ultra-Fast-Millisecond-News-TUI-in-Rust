@@ -1,8 +1,8 @@
 use crate::config::{Config, Theme};
 use crate::db::{Db, NewsItem};
 use crate::sources::get_categories;
-use std::sync::Arc;
 use chrono::TimeZone;
+use std::sync::Arc;
 
 pub enum AppEvent {
     Tick,
@@ -95,7 +95,9 @@ impl App {
             *category_counts.entry(s.category).or_insert(0) += 1;
         }
 
-        let highlight_unread_counts = db.get_highlight_unread_counts(&config.highlight_keywords).unwrap_or_default();
+        let highlight_unread_counts = db
+            .get_highlight_unread_counts(&config.highlight_keywords)
+            .unwrap_or_default();
 
         App {
             db,
@@ -147,9 +149,18 @@ impl App {
             self.db.get_hourly_distribution(),
         ) {
             let stopwords: std::collections::HashSet<&str> = [
-                "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah", "itu", "ini", "sebagai", "bagi", "akan", "oleh", "atau", "juga", "dapat", "ia", "kami", "mereka", "kita", "kamu", "saya", "dia", "tentang", "serta", "tersebut", "telah", "bisa", "ada", "berita", "kota", "hari", "terkait", "banyak", "menurut",
-                "the", "to", "and", "a", "of", "in", "for", "on", "is", "at", "by", "an", "with", "from", "as", "about", "that", "this", "it", "are", "be", "was", "were", "or", "new", "us", "uk", "not", "but", "with", "after", "before", "news", "top", "latest", "how", "why", "who", "what", "where", "when", "which"
-            ].iter().cloned().collect();
+                "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah",
+                "itu", "ini", "sebagai", "bagi", "akan", "oleh", "atau", "juga", "dapat", "ia",
+                "kami", "mereka", "kita", "kamu", "saya", "dia", "tentang", "serta", "tersebut",
+                "telah", "bisa", "ada", "berita", "kota", "hari", "terkait", "banyak", "menurut",
+                "the", "to", "and", "a", "of", "in", "for", "on", "is", "at", "by", "an", "with",
+                "from", "as", "about", "that", "this", "it", "are", "be", "was", "were", "or",
+                "new", "us", "uk", "not", "but", "with", "after", "before", "news", "top",
+                "latest", "how", "why", "who", "what", "where", "when", "which",
+            ]
+            .iter()
+            .cloned()
+            .collect();
 
             let mut word_counts = std::collections::HashMap::new();
             for title in titles {
@@ -184,8 +195,6 @@ impl App {
         }
     }
 
-
-
     fn fetch_items_from_db(&mut self) {
         let cat = if self.categories[self.selected_category] == "All" {
             None
@@ -207,7 +216,10 @@ impl App {
 
         // Cache key for non-search views
         let cache_key = if search.is_none() {
-            Some(format!("{}:{}", self.categories[self.selected_category], self.show_highlights_only))
+            Some(format!(
+                "{}:{}",
+                self.categories[self.selected_category], self.show_highlights_only
+            ))
         } else {
             None
         };
@@ -228,7 +240,7 @@ impl App {
         if let Some(ref tx) = self.event_tx {
             let db = Arc::clone(&self.db);
             let tx_clone = tx.clone();
-            
+
             tokio::spawn(async move {
                 let res = tokio::task::spawn_blocking(move || {
                     db.get_latest_items(
@@ -237,7 +249,8 @@ impl App {
                         search.as_deref(),
                         highlight_kws.as_deref(),
                     )
-                }).await;
+                })
+                .await;
 
                 if let Ok(Ok(items)) = res {
                     let _ = tx_clone.send(AppEvent::DbResult(items));
@@ -245,7 +258,12 @@ impl App {
             });
         } else {
             // Fallback for startup when event_tx is not set yet
-            if let Ok(new_items) = self.db.get_latest_items(200, cat.as_deref(), search.as_deref(), highlight_kws.as_deref()) {
+            if let Ok(new_items) = self.db.get_latest_items(
+                200,
+                cat.as_deref(),
+                search.as_deref(),
+                highlight_kws.as_deref(),
+            ) {
                 self.items = new_items;
                 if self.items.is_empty() {
                     self.selected_item = 0;
@@ -259,7 +277,10 @@ impl App {
     pub fn on_db_result(&mut self, items: Vec<NewsItem>) {
         // Cache the items if we are not in search mode
         if self.search_query.is_empty() {
-            let key = format!("{}:{}", self.categories[self.selected_category], self.show_highlights_only);
+            let key = format!(
+                "{}:{}",
+                self.categories[self.selected_category], self.show_highlights_only
+            );
             self.category_cache.insert(key, items.clone());
         }
 
@@ -272,11 +293,13 @@ impl App {
     }
 
     pub fn update_highlight_counts(&mut self) {
-        if let Ok(counts) = self.db.get_highlight_unread_counts(&self.config.highlight_keywords) {
+        if let Ok(counts) = self
+            .db
+            .get_highlight_unread_counts(&self.config.highlight_keywords)
+        {
             self.highlight_unread_counts = counts;
         }
     }
-
 
     #[allow(clippy::collapsible_if)]
     pub fn handle_settings_input(&mut self, key: crossterm::event::KeyEvent) {
@@ -288,19 +311,31 @@ impl App {
                     self.settings_error_msg = None;
                     match self.settings_selected_field {
                         SettingsField::Keywords => {
-                            if self.settings_selected_keyword_idx < self.config.highlight_keywords.len() {
+                            if self.settings_selected_keyword_idx
+                                < self.config.highlight_keywords.len()
+                            {
                                 if self.settings_edit_buffer.is_empty() {
-                                    self.config.highlight_keywords.remove(self.settings_selected_keyword_idx);
-                                    if self.settings_selected_keyword_idx >= self.config.highlight_keywords.len() && self.settings_selected_keyword_idx > 0 {
+                                    self.config
+                                        .highlight_keywords
+                                        .remove(self.settings_selected_keyword_idx);
+                                    if self.settings_selected_keyword_idx
+                                        >= self.config.highlight_keywords.len()
+                                        && self.settings_selected_keyword_idx > 0
+                                    {
                                         self.settings_selected_keyword_idx -= 1;
                                     }
                                 } else {
-                                    self.config.highlight_keywords[self.settings_selected_keyword_idx] = self.settings_edit_buffer.clone();
+                                    self.config.highlight_keywords
+                                        [self.settings_selected_keyword_idx] =
+                                        self.settings_edit_buffer.clone();
                                 }
                             } else {
                                 if !self.settings_edit_buffer.is_empty() {
-                                    self.config.highlight_keywords.push(self.settings_edit_buffer.clone());
-                                    self.settings_selected_keyword_idx = self.config.highlight_keywords.len() - 1;
+                                    self.config
+                                        .highlight_keywords
+                                        .push(self.settings_edit_buffer.clone());
+                                    self.settings_selected_keyword_idx =
+                                        self.config.highlight_keywords.len() - 1;
                                 }
                             }
                             let _ = self.config.save();
@@ -340,22 +375,31 @@ impl App {
                         SettingsField::AddGoogleAlert => {
                             let keyword = self.settings_edit_buffer.trim().to_string();
                             if keyword.is_empty() {
-                                self.settings_error_msg = Some("Error: Keyword cannot be empty! Example: 'mutasi polri'".to_string());
+                                self.settings_error_msg = Some(
+                                    "Error: Keyword cannot be empty! Example: 'mutasi polri'"
+                                        .to_string(),
+                                );
                                 self.settings_edit_mode = true;
                             } else {
                                 let encoded = url_encode(&keyword);
-                                let url = format!("https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id", encoded);
+                                let url = format!(
+                                    "https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id",
+                                    encoded
+                                );
                                 let category = if self.categories[self.selected_category] == "All" {
                                     "Indonesia"
                                 } else {
                                     self.categories[self.selected_category]
                                 };
                                 let name = format!("Google Alert - {}", keyword);
-                                if let Err(e) = self.db.insert_custom_source(&url, category, &name) {
-                                    self.settings_error_msg = Some(format!("Error: Failed to save to DB: {}", e));
+                                if let Err(e) = self.db.insert_custom_source(&url, category, &name)
+                                {
+                                    self.settings_error_msg =
+                                        Some(format!("Error: Failed to save to DB: {}", e));
                                     self.settings_edit_mode = true;
                                 } else {
-                                    self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
+                                    self.custom_sources_list =
+                                        self.db.get_custom_sources().unwrap_or_default();
                                     self.selected_custom_source_idx = 0;
                                 }
                             }
@@ -377,7 +421,9 @@ impl App {
                         SettingsField::AddCustomFeedName => {
                             let name = self.settings_edit_buffer.trim().to_string();
                             if name.is_empty() {
-                                self.settings_error_msg = Some("Error: Name cannot be empty! Example: 'Rust Blog'".to_string());
+                                self.settings_error_msg = Some(
+                                    "Error: Name cannot be empty! Example: 'Rust Blog'".to_string(),
+                                );
                                 self.settings_edit_mode = true;
                             } else {
                                 self.custom_feed_name = name;
@@ -386,20 +432,32 @@ impl App {
                         SettingsField::AddCustomFeedCat => {
                             let cat = self.settings_edit_buffer.trim().to_string();
                             if cat.is_empty() {
-                                self.settings_error_msg = Some("Error: Category cannot be empty! Example: 'Tech'".to_string());
+                                self.settings_error_msg = Some(
+                                    "Error: Category cannot be empty! Example: 'Tech'".to_string(),
+                                );
                                 self.settings_edit_mode = true;
-                            } else if self.custom_feed_url.is_empty() || self.custom_feed_name.is_empty() {
-                                self.settings_error_msg = Some("Error: Please fill URL and Name fields first!".to_string());
+                            } else if self.custom_feed_url.is_empty()
+                                || self.custom_feed_name.is_empty()
+                            {
+                                self.settings_error_msg = Some(
+                                    "Error: Please fill URL and Name fields first!".to_string(),
+                                );
                             } else {
                                 self.custom_feed_cat = cat;
-                                if let Err(e) = self.db.insert_custom_source(&self.custom_feed_url, &self.custom_feed_cat, &self.custom_feed_name) {
-                                    self.settings_error_msg = Some(format!("Error: Failed to save to DB: {}", e));
+                                if let Err(e) = self.db.insert_custom_source(
+                                    &self.custom_feed_url,
+                                    &self.custom_feed_cat,
+                                    &self.custom_feed_name,
+                                ) {
+                                    self.settings_error_msg =
+                                        Some(format!("Error: Failed to save to DB: {}", e));
                                     self.settings_edit_mode = true;
                                 } else {
                                     self.custom_feed_url.clear();
                                     self.custom_feed_name.clear();
                                     self.custom_feed_cat.clear();
-                                    self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
+                                    self.custom_sources_list =
+                                        self.db.get_custom_sources().unwrap_or_default();
                                     self.selected_custom_source_idx = 0;
                                 }
                             }
@@ -468,7 +526,9 @@ impl App {
                         self.settings_selected_keyword_idx += 1;
                     }
                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
-                    if !self.custom_sources_list.is_empty() && self.selected_custom_source_idx + 1 < self.custom_sources_list.len() {
+                    if !self.custom_sources_list.is_empty()
+                        && self.selected_custom_source_idx + 1 < self.custom_sources_list.len()
+                    {
                         self.selected_custom_source_idx += 1;
                     }
                 }
@@ -488,7 +548,9 @@ impl App {
                 SettingsField::Keywords => {
                     self.settings_edit_mode = true;
                     if self.settings_selected_keyword_idx < self.config.highlight_keywords.len() {
-                        self.settings_edit_buffer = self.config.highlight_keywords[self.settings_selected_keyword_idx].clone();
+                        self.settings_edit_buffer = self.config.highlight_keywords
+                            [self.settings_selected_keyword_idx]
+                            .clone();
                     } else {
                         self.settings_edit_buffer.clear();
                     }
@@ -499,7 +561,8 @@ impl App {
                 }
                 SettingsField::FetchIntervalActive => {
                     self.settings_edit_mode = true;
-                    self.settings_edit_buffer = self.config.fetch_interval_active_seconds.to_string();
+                    self.settings_edit_buffer =
+                        self.config.fetch_interval_active_seconds.to_string();
                 }
                 SettingsField::FetchIntervalIdle => {
                     self.settings_edit_mode = true;
@@ -553,11 +616,16 @@ impl App {
                     self.settings_error_msg = None;
                 }
                 SettingsField::DeleteCustomSource => {
-                    if !self.custom_sources_list.is_empty() && self.selected_custom_source_idx < self.custom_sources_list.len() {
-                        let (url, _, _) = &self.custom_sources_list[self.selected_custom_source_idx];
+                    if !self.custom_sources_list.is_empty()
+                        && self.selected_custom_source_idx < self.custom_sources_list.len()
+                    {
+                        let (url, _, _) =
+                            &self.custom_sources_list[self.selected_custom_source_idx];
                         let _ = self.db.delete_custom_source(url);
                         self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
-                        if self.selected_custom_source_idx >= self.custom_sources_list.len() && !self.custom_sources_list.is_empty() {
+                        if self.selected_custom_source_idx >= self.custom_sources_list.len()
+                            && !self.custom_sources_list.is_empty()
+                        {
                             self.selected_custom_source_idx = self.custom_sources_list.len() - 1;
                         }
                     }
@@ -581,11 +649,16 @@ impl App {
                         self.update_highlight_counts();
                     }
                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
-                    if !self.custom_sources_list.is_empty() && self.selected_custom_source_idx < self.custom_sources_list.len() {
-                        let (url, _, _) = &self.custom_sources_list[self.selected_custom_source_idx];
+                    if !self.custom_sources_list.is_empty()
+                        && self.selected_custom_source_idx < self.custom_sources_list.len()
+                    {
+                        let (url, _, _) =
+                            &self.custom_sources_list[self.selected_custom_source_idx];
                         let _ = self.db.delete_custom_source(url);
                         self.custom_sources_list = self.db.get_custom_sources().unwrap_or_default();
-                        if self.selected_custom_source_idx >= self.custom_sources_list.len() && !self.custom_sources_list.is_empty() {
+                        if self.selected_custom_source_idx >= self.custom_sources_list.len()
+                            && !self.custom_sources_list.is_empty()
+                        {
                             self.selected_custom_source_idx = self.custom_sources_list.len() - 1;
                         }
                     }
@@ -780,7 +853,7 @@ impl App {
                     use futures::stream::{self, StreamExt};
                     let db_ref = &db_clone;
                     let skip_remaining = Arc::new(std::sync::atomic::AtomicBool::new(false));
-                    
+
                     stream::iter(sources)
                         .map(|source| {
                             let db = Arc::clone(db_ref);
@@ -790,36 +863,66 @@ impl App {
                             let skip = Arc::clone(&skip_remaining);
                             let config = config_clone.clone();
                             async move {
-                                if skip.load(Ordering::Relaxed) { return; }
+                                if skip.load(Ordering::Relaxed) {
+                                    return;
+                                }
                                 let mut final_url = url.clone();
-                                 if !config.ai_search_prefix.is_empty() {
-                                     if let Some(pos) = final_url.find("?q=") {
-                                         let (base, query_part) = final_url.split_at(pos + 3);
-                                         let encoded_prefix = url_encode(&config.ai_search_prefix);
-                                         final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
-                                     }
-                                 }
-                                 let fetch_result = crate::scraper::Scraper::fetch_raw(&final_url).await;
-                                 let mut fetch_success = false;
-                                 match fetch_result {
-                                     Ok(bytes) => {
-                                         let cursor = std::io::Cursor::new(bytes);
-                                         if let Ok(feed) = feed_rs::parser::parse(cursor) {
+                                if !config.ai_search_prefix.is_empty() {
+                                    if let Some(pos) = final_url.find("?q=") {
+                                        let (base, query_part) = final_url.split_at(pos + 3);
+                                        let encoded_prefix = url_encode(&config.ai_search_prefix);
+                                        final_url =
+                                            format!("{}{}%20{}", base, encoded_prefix, query_part);
+                                    }
+                                }
+                                let fetch_result =
+                                    crate::scraper::Scraper::fetch_raw(&final_url).await;
+                                let mut fetch_success = false;
+                                match fetch_result {
+                                    Ok(bytes) => {
+                                        let cursor = std::io::Cursor::new(bytes);
+                                        if let Ok(feed) = feed_rs::parser::parse(cursor) {
                                             fetch_success = true;
                                             let mut items = Vec::new();
                                             for entry in feed.entries {
-                                                let title = entry.title.map(|t| t.content).unwrap_or_else(|| "No Title".to_string());
-                                                let item_url = entry.links.first().map(|l| l.href.clone()).unwrap_or_default();
-                                                let description = entry.summary.map(|s| html2md::parse_html(&s.content));
-                                                let mut timestamp = entry.published.map(|d| d.timestamp()).unwrap_or_else(|| chrono::Utc::now().timestamp());
+                                                let title = entry
+                                                    .title
+                                                    .map(|t| t.content)
+                                                    .unwrap_or_else(|| "No Title".to_string());
+                                                let item_url = entry
+                                                    .links
+                                                    .first()
+                                                    .map(|l| l.href.clone())
+                                                    .unwrap_or_default();
+                                                let description = entry
+                                                    .summary
+                                                    .map(|s| html2md::parse_html(&s.content));
+                                                let mut timestamp = entry
+                                                    .published
+                                                    .map(|d| d.timestamp())
+                                                    .unwrap_or_else(|| {
+                                                        chrono::Utc::now().timestamp()
+                                                    });
                                                 let now_ts = chrono::Utc::now().timestamp();
-                                                if timestamp > now_ts + 600 { timestamp = now_ts; }
+                                                if timestamp > now_ts + 600 {
+                                                    timestamp = now_ts;
+                                                }
                                                 if !item_url.is_empty() {
-                                                    let datetime = chrono::Utc.timestamp_opt(timestamp, 0).latest().unwrap_or_else(|| chrono::Utc.timestamp_opt(0, 0).unwrap());
-                                                    let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
-                                                    let local_datetime = datetime.with_timezone(&offset);
-                                                    let formatted_time = local_datetime.format("%H:%M").to_string();
-                                                    let formatted_source = format!("[{}]", source_name);
+                                                    let datetime = chrono::Utc
+                                                        .timestamp_opt(timestamp, 0)
+                                                        .latest()
+                                                        .unwrap_or_else(|| {
+                                                            chrono::Utc.timestamp_opt(0, 0).unwrap()
+                                                        });
+                                                    let offset =
+                                                        chrono::FixedOffset::east_opt(7 * 3600)
+                                                            .unwrap();
+                                                    let local_datetime =
+                                                        datetime.with_timezone(&offset);
+                                                    let formatted_time =
+                                                        local_datetime.format("%H:%M").to_string();
+                                                    let formatted_source =
+                                                        format!("[{}]", source_name);
                                                     items.push(NewsItem {
                                                         title,
                                                         source: source_name.clone(),
@@ -849,7 +952,10 @@ impl App {
 
                     db_clone.is_syncing.store(false, Ordering::Relaxed);
                     let now_ts = chrono::Utc::now().timestamp();
-                    db_clone.next_fetch_timestamp.store(now_ts + config_clone.fetch_interval_active_seconds as i64, Ordering::Relaxed);
+                    db_clone.next_fetch_timestamp.store(
+                        now_ts + config_clone.fetch_interval_active_seconds as i64,
+                        Ordering::Relaxed,
+                    );
                 });
             }
             KeyCode::Char('o') => {
@@ -933,6 +1039,3 @@ fn url_encode(s: &str) -> String {
     }
     encoded
 }
-
-
-

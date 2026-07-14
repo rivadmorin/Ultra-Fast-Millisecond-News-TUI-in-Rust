@@ -76,7 +76,10 @@ impl Config {
                     match toml::from_str(&content) {
                         Ok(config) => return config,
                         Err(e) => {
-                            log::error!("Failed to parse config TOML: {}. Backing up and resetting.", e);
+                            log::error!(
+                                "Failed to parse config TOML: {}. Backing up and resetting.",
+                                e
+                            );
                             let corrupt_path = config_dir.join("config.toml.corrupt");
                             let _ = fs::rename(&config_path, &corrupt_path);
                             let config = Config::default();

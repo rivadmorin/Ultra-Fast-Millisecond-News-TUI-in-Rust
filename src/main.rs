@@ -10,9 +10,9 @@ use app::{App, AppEvent};
 use config::Config;
 use db::Db;
 use directories::ProjectDirs;
-use std::{error::Error, io, sync::Arc};
-use simplelog::{WriteLogger, LevelFilter, Config as LogConfig};
+use simplelog::{Config as LogConfig, LevelFilter, WriteLogger};
 use std::fs::File;
+use std::{error::Error, io, sync::Arc};
 
 use crossterm::{
     event::{self, Event as CEvent},
@@ -32,11 +32,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         std::path::PathBuf::from("live_news_tui.log")
     };
     if let Ok(file) = File::create(log_path) {
-        let _ = WriteLogger::init(
-            LevelFilter::Info,
-            LogConfig::default(),
-            file,
-        );
+        let _ = WriteLogger::init(LevelFilter::Info, LogConfig::default(), file);
     }
 
     let original_hook = std::panic::take_hook();
@@ -65,7 +61,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
         // Run auto-cleanup check on startup
         if let Ok(size_bytes) = db_cleanup.get_db_size() {
             if size_bytes > 500 * 1024 * 1024 {
-                log::info!("Database size exceeds 500 MB ({:.2} MB). Running startup cleanup and vacuum...", size_bytes as f64 / 1024.0 / 1024.0);
+                log::info!(
+                    "Database size exceeds 500 MB ({:.2} MB). Running startup cleanup and vacuum...",
+                    size_bytes as f64 / 1024.0 / 1024.0
+                );
                 let _ = db_cleanup.cleanup_old_data(&policy);
                 let _ = db_cleanup.vacuum();
             } else {
