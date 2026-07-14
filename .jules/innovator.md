@@ -18,3 +18,7 @@
 **Feature Expansion Gap:** Adding 200 active RSS feeds for Science category.
 **Integration Obstacle:** Ensuring feeds are verified and categorized appropriately without cluttering the main loop.
 **Modular Design Strategy:** Used dynamic generation for Google News RSS via keywords while statically appending verified direct URLs into the central `sources.rs` vector.
+## 2025-02-20 - Adding Feeds Dynamically
+**Feature Expansion Gap:** Add 200 Geopolitics feeds.
+**Integration Obstacle:** The feed URLs needed to be manually verified with HTTP requests to ensure they are active before they could be safely integrated into the in-memory array (`src/sources.rs`).
+**Modular Design Strategy:** Kept logic isolated by appending new definitions under the existing `"Geopolitics"` category in the `get_sources` method of `src/sources.rs` avoiding any schema or runtime architecture changes.

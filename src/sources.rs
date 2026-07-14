@@ -5939,6 +5939,72 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
+
+        FeedSource {
+            url: "https://feeds.bbci.co.uk/news/world/rss.xml",
+            category: "World",
+            source_name: "BBC News World",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=reuters%20world&hl=en-US&gl=US&ceid=US:en",
+            category: "World",
+            source_name: "Reuters World News",
+        },
+        FeedSource {
+            url: "https://www.aljazeera.com/xml/rss/all.xml",
+            category: "World",
+            source_name: "Al Jazeera English",
+        },
+        FeedSource {
+            url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+            category: "World",
+            source_name: "NYT World News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=global+headlines&hl=en-US&gl=US&ceid=US:en",
+            category: "World",
+            source_name: "Google News - Global Headlines",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=supreme+court&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Supreme Court News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=reuters+legal&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Reuters Legal",
+        },
+        FeedSource {
+            url: "https://www.legalcheek.com/feed/",
+            category: "Legal",
+            source_name: "Legal Cheek (UK)",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=legal+news+lawsuits&hl=en-US&gl=US&ceid=US:en",
+            category: "Legal",
+            source_name: "Google News - Legal & Lawsuits",
+        },
+        FeedSource {
+            url: "https://tools.cdc.gov/api/v2/resources/media/132668.rss",
+            category: "Health",
+            source_name: "CDC News",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=healthline&hl=en-US&gl=US&ceid=US:en",
+            category: "Health",
+            source_name: "Healthline",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=reuters+health&hl=en-US&gl=US&ceid=US:en",
+            category: "Health",
+            source_name: "Reuters Health",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=world+health+organization+who&hl=en-US&gl=US&ceid=US:en",
+            category: "Health",
+            source_name: "World Health Organization News",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
