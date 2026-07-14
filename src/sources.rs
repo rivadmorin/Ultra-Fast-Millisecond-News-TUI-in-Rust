@@ -5534,34 +5534,28 @@ pub fn get_sources() -> Vec<FeedSource> {
     ];
 
     let categories_kws = vec![
-        ("Indonesia", indonesia_kws),
-        ("Finance", saham_kws),
-        ("Geopolitics", geopolitics_kws),
-        ("Tech", tech_kws),
-        ("AI", ai_kws),
-        ("Sports_ID", sports_id_kws),
-        ("Sports_Global", sports_global_kws),
+        ("Indonesia", "id", indonesia_kws),
+        ("Finance", "en", saham_kws),
+        ("Geopolitics", "en", geopolitics_kws),
+        ("Tech", "en", tech_kws),
+        ("AI", "en", ai_kws),
+        ("Sports", "id", sports_id_kws),
+        ("Sports", "en", sports_global_kws),
     ];
 
-    for (cat, kws) in categories_kws {
+    for (cat, lang, kws) in categories_kws {
         for kw in kws {
             let encoded = url_encode(kw);
-            let url_str = if cat == "Indonesia" || cat == "Sports_ID" {
+            let url_str = if lang == "id" {
                 format!("https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id", encoded)
             } else {
                 format!("https://news.google.com/rss/search?q={}&hl=en-US&gl=US&ceid=US:en", encoded)
             };
             let source_name_str = format!("Google News - {}", kw);
             
-            let final_cat = if cat == "Sports_ID" || cat == "Sports_Global" {
-                "Sports"
-            } else {
-                cat
-            };
-
             sources.push(FeedSource {
                 url: Box::leak(url_str.into_boxed_str()),
-                category: final_cat,
+                category: cat,
                 source_name: Box::leak(source_name_str.into_boxed_str()),
             });
         }
