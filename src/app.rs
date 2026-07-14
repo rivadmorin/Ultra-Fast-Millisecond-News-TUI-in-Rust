@@ -8,6 +8,13 @@ pub enum AppEvent {
     Tick,
     Input(crossterm::event::KeyEvent),
     DbResult(Vec<NewsItem>),
+    MarketsResult {
+        cryptos: Vec<crate::markets::CryptoPrice>,
+        stocks: Vec<crate::markets::StockIndex>,
+        polymarkets: Vec<crate::markets::PredictionMarket>,
+    },
+    BriefResult(crate::intel::Brief),
+    WeatherResult(crate::weather::WeatherData),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -16,6 +23,8 @@ pub enum ViewMode {
     Reading,
     Settings,
     Insights,
+    Markets,
+    Brief,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -34,6 +43,12 @@ pub enum SettingsField {
     AddCustomFeedName,
     AddCustomFeedCat,
     DeleteCustomSource,
+    AiProvider,
+    AiApiKey,
+    AiModel,
+    AiBaseUrl,
+    WeatherLatitude,
+    WeatherLongitude,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -117,6 +132,11 @@ pub struct App {
     pub highlight_unread_counts: std::collections::HashMap<String, usize>,
     pub event_tx: Option<tokio::sync::mpsc::UnboundedSender<AppEvent>>,
     pub category_cache: std::collections::HashMap<String, Vec<NewsItem>>,
+    pub market_cryptos: Vec<crate::markets::CryptoPrice>,
+    pub market_stocks: Vec<crate::markets::StockIndex>,
+    pub market_polymarkets: Vec<crate::markets::PredictionMarket>,
+    pub ai_brief: Option<crate::intel::Brief>,
+    pub weather_data: Option<crate::weather::WeatherData>,
 }
 
 impl App {
@@ -170,6 +190,11 @@ impl App {
             highlight_unread_counts,
             event_tx: None,
             category_cache: std::collections::HashMap::new(),
+            market_cryptos: Vec::new(),
+            market_stocks: Vec::new(),
+            market_polymarkets: Vec::new(),
+            ai_brief: None,
+            weather_data: None,
         }
     }
 
@@ -233,6 +258,44 @@ impl App {
                 ingestion_rate: rate,
                 db_size_bytes,
                 threat_distribution,
+            });
+        }
+    }
+
+    pub fn fetch_markets_async(&mut self) {
+        if let Some(tx) = &self.event_tx {
+            let tx_clone = tx.clone();
+            tokio::spawn(async move {
+                let cryptos = crate::markets::fetch_cryptos().await.unwrap_or_default();
+                let stocks = crate::markets::fetch_stocks().await.unwrap_or_default();
+                let polymarkets = crate::markets::fetch_polymarkets().await.unwrap_or_default();
+                let _ = tx_clone.send(AppEvent::MarketsResult { cryptos, stocks, polymarkets });
+            });
+        }
+    }
+
+    pub fn fetch_weather_async(&mut self) {
+        if let Some(tx) = &self.event_tx {
+            let tx_clone = tx.clone();
+            let lat = self.config.weather_latitude;
+            let lon = self.config.weather_longitude;
+            tokio::spawn(async move {
+                if let Ok(w) = crate::weather::fetch_weather(lat, lon).await {
+                    let _ = tx_clone.send(AppEvent::WeatherResult(w));
+                }
+            });
+        }
+    }
+
+    pub fn fetch_brief_async(&mut self) {
+        if let Some(tx) = &self.event_tx {
+            let tx_clone = tx.clone();
+            let db = Arc::clone(&self.db);
+            let config = self.config.clone();
+            tokio::spawn(async move {
+                if let Ok(b) = crate::intel::generate_brief(db, &config).await {
+                    let _ = tx_clone.send(AppEvent::BriefResult(b));
+                }
             });
         }
     }
@@ -504,6 +567,46 @@ impl App {
                                 }
                             }
                         }
+                        SettingsField::AiApiKey => {
+                            self.config.ai_api_key = self.settings_edit_buffer.trim().to_string();
+                            let _ = self.config.save();
+                        }
+                        SettingsField::AiModel => {
+                            self.config.ai_model = self.settings_edit_buffer.trim().to_string();
+                            let _ = self.config.save();
+                        }
+                        SettingsField::AiBaseUrl => {
+                            self.config.ai_base_url = self.settings_edit_buffer.trim().to_string();
+                            let _ = self.config.save();
+                        }
+                        SettingsField::WeatherLatitude => {
+                            if let Ok(val) = self.settings_edit_buffer.parse::<f64>() {
+                                if (-90.0..=90.0).contains(&val) {
+                                    self.config.weather_latitude = val;
+                                    let _ = self.config.save();
+                                } else {
+                                    self.settings_error_msg = Some("Error: Latitude must be between -90 and 90!".to_string());
+                                    self.settings_edit_mode = true;
+                                }
+                            } else {
+                                self.settings_error_msg = Some("Error: Invalid float value!".to_string());
+                                self.settings_edit_mode = true;
+                            }
+                        }
+                        SettingsField::WeatherLongitude => {
+                            if let Ok(val) = self.settings_edit_buffer.parse::<f64>() {
+                                if (-180.0..=180.0).contains(&val) {
+                                    self.config.weather_longitude = val;
+                                    let _ = self.config.save();
+                                } else {
+                                    self.settings_error_msg = Some("Error: Longitude must be between -180 and 180!".to_string());
+                                    self.settings_edit_mode = true;
+                                }
+                            } else {
+                                self.settings_error_msg = Some("Error: Invalid float value!".to_string());
+                                self.settings_edit_mode = true;
+                            }
+                        }
                         _ => {}
                     }
                     self.update_highlight_counts();
@@ -541,11 +644,23 @@ impl App {
                     SettingsField::AddCustomFeedUrl => SettingsField::AddCustomFeedName,
                     SettingsField::AddCustomFeedName => SettingsField::AddCustomFeedCat,
                     SettingsField::AddCustomFeedCat => SettingsField::DeleteCustomSource,
-                    SettingsField::DeleteCustomSource => SettingsField::DeleteCustomSource,
+                    SettingsField::DeleteCustomSource => SettingsField::AiProvider,
+                    SettingsField::AiProvider => SettingsField::AiApiKey,
+                    SettingsField::AiApiKey => SettingsField::AiModel,
+                    SettingsField::AiModel => SettingsField::AiBaseUrl,
+                    SettingsField::AiBaseUrl => SettingsField::WeatherLatitude,
+                    SettingsField::WeatherLatitude => SettingsField::WeatherLongitude,
+                    SettingsField::WeatherLongitude => SettingsField::WeatherLongitude,
                 };
             }
             KeyCode::Up | KeyCode::Char('k') => {
                 self.settings_selected_field = match self.settings_selected_field {
+                    SettingsField::WeatherLongitude => SettingsField::WeatherLatitude,
+                    SettingsField::WeatherLatitude => SettingsField::AiBaseUrl,
+                    SettingsField::AiBaseUrl => SettingsField::AiModel,
+                    SettingsField::AiModel => SettingsField::AiApiKey,
+                    SettingsField::AiApiKey => SettingsField::AiProvider,
+                    SettingsField::AiProvider => SettingsField::DeleteCustomSource,
                     SettingsField::DeleteCustomSource => SettingsField::AddCustomFeedCat,
                     SettingsField::AddCustomFeedCat => SettingsField::AddCustomFeedName,
                     SettingsField::AddCustomFeedName => SettingsField::AddCustomFeedUrl,
@@ -672,6 +787,41 @@ impl App {
                         }
                     }
                 }
+                SettingsField::AiProvider => {
+                    self.config.ai_provider = match self.config.ai_provider {
+                        crate::config::AiProvider::Gemini => crate::config::AiProvider::OpenAi,
+                        crate::config::AiProvider::OpenAi => crate::config::AiProvider::DeepSeek,
+                        crate::config::AiProvider::DeepSeek => crate::config::AiProvider::Groq,
+                        crate::config::AiProvider::Groq => crate::config::AiProvider::Ollama,
+                        crate::config::AiProvider::Ollama => crate::config::AiProvider::Gemini,
+                    };
+                    let _ = self.config.save();
+                }
+                SettingsField::AiApiKey => {
+                    self.settings_edit_mode = true;
+                    self.settings_edit_buffer = self.config.ai_api_key.clone();
+                    self.settings_error_msg = None;
+                }
+                SettingsField::AiModel => {
+                    self.settings_edit_mode = true;
+                    self.settings_edit_buffer = self.config.ai_model.clone();
+                    self.settings_error_msg = None;
+                }
+                SettingsField::AiBaseUrl => {
+                    self.settings_edit_mode = true;
+                    self.settings_edit_buffer = self.config.ai_base_url.clone();
+                    self.settings_error_msg = None;
+                }
+                SettingsField::WeatherLatitude => {
+                    self.settings_edit_mode = true;
+                    self.settings_edit_buffer = self.config.weather_latitude.to_string();
+                    self.settings_error_msg = None;
+                }
+                SettingsField::WeatherLongitude => {
+                    self.settings_edit_mode = true;
+                    self.settings_edit_buffer = self.config.weather_longitude.to_string();
+                    self.settings_error_msg = None;
+                }
             },
             KeyCode::Char('d') | KeyCode::Delete => {
                 if self.settings_selected_field == SettingsField::Keywords
@@ -752,6 +902,27 @@ impl App {
             return;
         }
 
+        if !self.is_searching && !self.settings_edit_mode {
+            if key.code == KeyCode::Char('1') {
+                self.view_mode = ViewMode::Main;
+                return;
+            }
+            if key.code == KeyCode::Char('2') {
+                self.view_mode = ViewMode::Markets;
+                self.fetch_markets_async();
+                return;
+            }
+            if key.code == KeyCode::Char('3') {
+                self.view_mode = ViewMode::Brief;
+                if let Some(b) = crate::intel::load_cached_brief() {
+                    self.ai_brief = Some(b);
+                } else {
+                    self.fetch_brief_async();
+                }
+                return;
+            }
+        }
+
         if self.boss_mode {
             match key.code {
                 KeyCode::Char('b') | KeyCode::Esc => {
@@ -765,6 +936,16 @@ impl App {
         if self.view_mode == ViewMode::Insights {
             match key.code {
                 KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('i') => {
+                    self.view_mode = ViewMode::Main;
+                }
+                _ => {}
+            }
+            return;
+        }
+
+        if self.view_mode == ViewMode::Markets || self.view_mode == ViewMode::Brief {
+            match key.code {
+                KeyCode::Esc | KeyCode::Char('q') => {
                     self.view_mode = ViewMode::Main;
                 }
                 _ => {}

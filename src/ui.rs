@@ -6,7 +6,7 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, BorderType, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap},
+    widgets::{Block, BorderType, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap, Sparkline},
 };
 use std::sync::atomic::Ordering;
 
@@ -146,6 +146,8 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         ViewMode::Main => draw_main_view(f, app, chunks[0], &colors),
         ViewMode::Settings => draw_settings_view(f, app, chunks[0], &colors),
         ViewMode::Insights => draw_insights_view(f, app, chunks[0], &colors),
+        ViewMode::Markets => draw_markets_view(f, app, chunks[0], &colors),
+        ViewMode::Brief => draw_brief_view(f, app, chunks[0], &colors),
     }
 
     draw_help_bar(f, app, chunks[1], &colors);
@@ -349,7 +351,7 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
         Color::Yellow
     };
 
-    let header_content = Line::from(vec![
+    let mut spans = vec![
         Span::styled(
             " LIVE NEWS TUI ",
             Style::default()
@@ -380,7 +382,26 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
             format!("Theme: {:?}", app.config.theme),
             Style::default().fg(colors.cyan),
         ),
-    ]);
+    ];
+
+    if let Some(weather) = &app.weather_data {
+        spans.push(Span::raw(" | "));
+        spans.push(Span::styled(
+            format!(
+                "{} {:.1}°C (Feels like {:.1}°C) | {} | Wind: {} {} km/h | Hum: {}%",
+                weather.current.icon,
+                weather.current.temp_c,
+                weather.current.feels_like_c,
+                weather.current.description,
+                weather.current.wind_dir,
+                weather.current.wind_speed_kmh,
+                weather.current.humidity,
+            ),
+            Style::default().fg(colors.green),
+        ));
+    }
+
+    let header_content = Line::from(spans);
 
     let block = Block::default()
         .borders(Borders::ALL)
@@ -395,12 +416,14 @@ fn draw_help_bar(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
         " [j/k] scroll | [o] open in browser | [Esc/q] back "
     } else if app.view_mode == ViewMode::Insights {
         " [Esc/q/i] back "
+    } else if app.view_mode == ViewMode::Markets || app.view_mode == ViewMode::Brief {
+        " [1] Feed | [2] Markets | [3] AI Brief | [Esc/q] back "
     } else if app.view_mode == ViewMode::Settings {
         " [j/k] navigate | [Enter] edit/run | [Esc/q/c] back | [Del] remove "
     } else if app.is_searching {
         " [Enter] search | [Esc] cancel "
     } else {
-        " [/] search | [i] insights | [c] settings | [t] theme | [Enter] read | [r] refresh | [h] filter highlights | [m] mark all read | [b] boss | [q] quit | [?] help "
+        " [1] Feed | [2] Markets | [3] AI Brief | [/] search | [i] insights | [c] settings | [t] theme | [Enter] read | [r] refresh | [h] highlights | [m] mark all read | [b] boss | [q] quit | [?] help "
     };
 
     let help_content = Line::from(vec![Span::styled(
@@ -1003,6 +1026,75 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     }
     list_items.push(ListItem::new(Line::from(del_lines)));
 
+    // AI Provider
+    let prov_style = if app.settings_selected_field == SettingsField::AiProvider {
+        active_style
+    } else {
+        normal_style
+    };
+    let prov_text = format!("AI Provider (Press Enter to Cycle): {:?}", app.config.ai_provider);
+    list_items.push(ListItem::new(Span::styled(prov_text, prov_style)));
+
+    // AI API Key
+    let api_style = if app.settings_selected_field == SettingsField::AiApiKey {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut api_text = format!("AI API Key: {}", if app.config.ai_api_key.is_empty() { "Not Set".to_string() } else { "********".to_string() });
+    if app.settings_selected_field == SettingsField::AiApiKey && app.settings_edit_mode {
+        api_text = format!("AI API Key: {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(api_text, api_style)));
+
+    // AI Model
+    let mod_style = if app.settings_selected_field == SettingsField::AiModel {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut mod_text = format!("AI Model: {}", if app.config.ai_model.is_empty() { "Default".to_string() } else { app.config.ai_model.clone() });
+    if app.settings_selected_field == SettingsField::AiModel && app.settings_edit_mode {
+        mod_text = format!("AI Model: {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(mod_text, mod_style)));
+
+    // AI Base URL
+    let base_style = if app.settings_selected_field == SettingsField::AiBaseUrl {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut base_text = format!("AI Base URL: {}", if app.config.ai_base_url.is_empty() { "Default".to_string() } else { app.config.ai_base_url.clone() });
+    if app.settings_selected_field == SettingsField::AiBaseUrl && app.settings_edit_mode {
+        base_text = format!("AI Base URL: {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(base_text, base_style)));
+
+    // Weather Latitude
+    let lat_style = if app.settings_selected_field == SettingsField::WeatherLatitude {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut lat_text = format!("Weather Latitude: {}", app.config.weather_latitude);
+    if app.settings_selected_field == SettingsField::WeatherLatitude && app.settings_edit_mode {
+        lat_text = format!("Weather Latitude: {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(lat_text, lat_style)));
+
+    // Weather Longitude
+    let lon_style = if app.settings_selected_field == SettingsField::WeatherLongitude {
+        active_style
+    } else {
+        normal_style
+    };
+    let mut lon_text = format!("Weather Longitude: {}", app.config.weather_longitude);
+    if app.settings_selected_field == SettingsField::WeatherLongitude && app.settings_edit_mode {
+        lon_text = format!("Weather Longitude: {}_", app.settings_edit_buffer);
+    }
+    list_items.push(ListItem::new(Span::styled(lon_text, lon_style)));
+
     let settings_chunks = if app.settings_error_msg.is_some() {
         Layout::default()
             .direction(Direction::Vertical)
@@ -1084,7 +1176,11 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 
     let right_chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Percentage(35), Constraint::Percentage(65)])
+        .constraints([
+            Constraint::Percentage(35),
+            Constraint::Percentage(25),
+            Constraint::Percentage(40),
+        ])
         .split(cols[1]);
 
     // 1. Trending Keywords
@@ -1251,85 +1347,271 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         right_chunks[0],
     );
 
-    // 4. Hourly Distribution
-    let max_val = data
-        .time_distribution
-        .iter()
-        .max()
-        .cloned()
-        .unwrap_or(0)
-        .max(1);
-    let get_bar = |val: usize| -> String {
-        let width = 20;
-        let fill_w = (val * width / max_val).min(width);
-        let mut bar = "█".repeat(fill_w);
-        if fill_w < width {
-            bar.push_str(&"░".repeat(width - fill_w));
-        }
-        bar
-    };
+    // 4. Hourly Sparkline Graph
+    let sparkline_data: Vec<u64> = data.time_distribution.iter().map(|&x| x as u64).collect();
+    let max_spark_val = sparkline_data.iter().max().copied().unwrap_or(1).max(1);
+    let sparkline = Sparkline::default()
+        .block(
+            Block::default()
+                .title(" Publication Activity (24h) ")
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .border_style(Style::default().fg(colors.gray)),
+        )
+        .data(&sparkline_data)
+        .max(max_spark_val)
+        .style(Style::default().fg(colors.green));
 
-    let dist_lines = vec![
+    let spark_layout = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Min(0), Constraint::Length(1)])
+        .split(right_chunks[1]);
+
+    f.render_widget(sparkline, spark_layout[0]);
+    f.render_widget(
+        Paragraph::new("  00:00 WIB (left) --------------------------> 23:00 WIB (right)  ")
+            .style(Style::default().fg(colors.gray)),
+        spark_layout[1],
+    );
+
+    // 5. Threat Level Advisory Panel
+    let threat_lines = vec![
         Line::from(Span::styled(
-            "Publication Time Share (WIB / UTC+7):",
+            "Threat Level Advisory Panel:",
             Style::default()
                 .fg(colors.cyan)
                 .add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
         Line::from(vec![
-            Span::styled("  00:00 - 06:00 | ", Style::default().fg(colors.text)),
-            Span::styled(
-                get_bar(data.time_distribution[0]),
-                Style::default().fg(colors.green),
-            ),
-            Span::styled(
-                format!(" ({})", data.time_distribution[0]),
-                Style::default().fg(colors.gray),
-            ),
+            Span::styled("  [CRIT] Critical: ", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)),
+            Span::styled(format!("{} matched", data.threat_distribution[3]), Style::default().fg(colors.text)),
         ]),
         Line::from(vec![
-            Span::styled("  06:00 - 12:00 | ", Style::default().fg(colors.text)),
-            Span::styled(
-                get_bar(data.time_distribution[1]),
-                Style::default().fg(colors.green),
-            ),
-            Span::styled(
-                format!(" ({})", data.time_distribution[1]),
-                Style::default().fg(colors.gray),
-            ),
+            Span::styled("  [HIGH] High:     ", Style::default().fg(Color::LightRed).add_modifier(Modifier::BOLD)),
+            Span::styled(format!("{} matched", data.threat_distribution[2]), Style::default().fg(colors.text)),
         ]),
         Line::from(vec![
-            Span::styled("  12:00 - 18:00 | ", Style::default().fg(colors.text)),
-            Span::styled(
-                get_bar(data.time_distribution[2]),
-                Style::default().fg(colors.green),
-            ),
-            Span::styled(
-                format!(" ({})", data.time_distribution[2]),
-                Style::default().fg(colors.gray),
-            ),
+            Span::styled("  [MED]  Medium:   ", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
+            Span::styled(format!("{} matched", data.threat_distribution[1]), Style::default().fg(colors.text)),
         ]),
         Line::from(vec![
-            Span::styled("  18:00 - 24:00 | ", Style::default().fg(colors.text)),
-            Span::styled(
-                get_bar(data.time_distribution[3]),
-                Style::default().fg(colors.green),
-            ),
-            Span::styled(
-                format!(" ({})", data.time_distribution[3]),
-                Style::default().fg(colors.gray),
-            ),
+            Span::styled("  [INFO] Info:     ", Style::default().fg(colors.gray)),
+            Span::styled(format!("{} matched", data.threat_distribution[0]), Style::default().fg(colors.text)),
         ]),
     ];
+
     f.render_widget(
-        Paragraph::new(dist_lines).block(
+        Paragraph::new(threat_lines).block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" Publication Activity (24h) ")
+                .title(" Local Threat Advisory ")
                 .border_style(Style::default().fg(colors.gray)),
         ),
-        right_chunks[1],
+        right_chunks[2],
+    );
+}
+
+fn draw_markets_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(3), Constraint::Min(0)])
+        .split(area);
+
+    draw_header(f, app, chunks[0], colors);
+
+    let block = Block::default()
+        .title(" FINANCIAL MARKETS & PREDICTION ODDS (Press Esc/q to Go Back) ")
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(colors.cyan));
+
+    let inner = block.inner(chunks[1]);
+    f.render_widget(block, chunks[1]);
+
+    let sub_chunks = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([
+            Constraint::Percentage(33),
+            Constraint::Percentage(33),
+            Constraint::Percentage(34),
+        ])
+        .split(inner);
+
+    // Crypto prices
+    let mut crypto_lines = vec![
+        Line::from(Span::styled(
+            "Cryptocurrency Prices (CoinGecko):",
+            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(""),
+    ];
+    if app.market_cryptos.is_empty() {
+        crypto_lines.push(Line::from("Loading market prices..."));
+    } else {
+        for crypto in &app.market_cryptos {
+            let change_color = if crypto.change_24h >= 0.0 { colors.green } else { Color::Red };
+            crypto_lines.push(Line::from(vec![
+                Span::styled(format!("  • {:<10} ", crypto.name), Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
+                Span::styled(format!("${:<10.2} ", crypto.price_usd), Style::default().fg(colors.text)),
+                Span::styled(format!("{:+.2}%", crypto.change_24h), Style::default().fg(change_color)),
+            ]));
+        }
+    }
+    f.render_widget(
+        Paragraph::new(crypto_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" Crypto Markets ")
+                .border_style(Style::default().fg(colors.gray)),
+        ),
+        sub_chunks[0],
+    );
+
+    // Stocks/Indexes
+    let mut stock_lines = vec![
+        Line::from(Span::styled(
+            "Stock Indexes (Yahoo Finance):",
+            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(""),
+    ];
+    if app.market_stocks.is_empty() {
+        stock_lines.push(Line::from("Loading stock indexes..."));
+    } else {
+        for stock in &app.market_stocks {
+            let change_color = if stock.change_pct >= 0.0 { colors.green } else { Color::Red };
+            stock_lines.push(Line::from(vec![
+                Span::styled(format!("  • {:<10} ", stock.symbol), Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
+                Span::styled(format!("{:<10.2} ", stock.price), Style::default().fg(colors.text)),
+                Span::styled(format!("{:+.2}%", stock.change_pct), Style::default().fg(change_color)),
+            ]));
+        }
+    }
+    f.render_widget(
+        Paragraph::new(stock_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" Global Equity Indexes ")
+                .border_style(Style::default().fg(colors.gray)),
+        ),
+        sub_chunks[1],
+    );
+
+    // Polymarket Prediction odds
+    let mut poly_lines = vec![
+        Line::from(Span::styled(
+            "Prediction Markets (Polymarket):",
+            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(""),
+    ];
+    if app.market_polymarkets.is_empty() {
+        poly_lines.push(Line::from("Loading prediction markets..."));
+    } else {
+        for poly in &app.market_polymarkets {
+            poly_lines.push(Line::from(vec![
+                Span::styled(format!("  • {} ", poly.title), Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
+            ]));
+            poly_lines.push(Line::from(vec![
+                Span::styled(format!("    Odds: {:.1}% YES", poly.probability * 100.0), Style::default().fg(colors.green)),
+            ]));
+            poly_lines.push(Line::from(""));
+        }
+    }
+    f.render_widget(
+        Paragraph::new(poly_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" Forecasts & Sentiment ")
+                .border_style(Style::default().fg(colors.gray)),
+        ),
+        sub_chunks[2],
+    );
+}
+
+fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(3), Constraint::Min(0)])
+        .split(area);
+
+    draw_header(f, app, chunks[0], colors);
+
+    let block = Block::default()
+        .title(" INTELLIGENCE BRIEFING & RISK ASSESSMENT (Press Esc/q to Go Back) ")
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(colors.cyan));
+
+    let inner = block.inner(chunks[1]);
+    f.render_widget(block, chunks[1]);
+
+    if app.ai_brief.is_none() {
+        let p = Paragraph::new("\n  Generating AI Briefing summary and intelligence assessment...\n  This might take a few seconds if not cached.")
+            .style(Style::default().fg(colors.text))
+            .wrap(Wrap { trim: true });
+        f.render_widget(p, inner);
+        return;
+    }
+
+    let brief = app.ai_brief.as_ref().unwrap();
+
+    let brief_chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Percentage(60), Constraint::Percentage(40)])
+        .split(inner);
+
+    // AI Summary
+    let mut summary_lines = vec![
+        Line::from(Span::styled("AI Executive Summary:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
+        Line::from(""),
+    ];
+    for line in brief.summary.lines() {
+        summary_lines.push(Line::from(Span::styled(line, Style::default().fg(colors.text))));
+    }
+    f.render_widget(
+        Paragraph::new(summary_lines)
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_type(BorderType::Rounded)
+                    .title(" Executive Briefing ")
+                    .border_style(Style::default().fg(colors.gray)),
+            )
+            .wrap(Wrap { trim: true }),
+        brief_chunks[0],
+    );
+
+    // Key threats detected
+    let mut threat_lines = vec![
+        Line::from(Span::styled("Key Operational Threats Identified:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
+        Line::from(""),
+    ];
+    if brief.key_threats.is_empty() {
+        threat_lines.push(Line::from("  No major operational threats identified in current feed."));
+    } else {
+        for (idx, threat) in brief.key_threats.iter().enumerate() {
+            threat_lines.push(Line::from(vec![
+                Span::styled(format!("  {:2}. ", idx + 1), Style::default().fg(colors.gray)),
+                Span::styled(threat, Style::default().fg(colors.text)),
+            ]));
+        }
+    }
+    f.render_widget(
+        Paragraph::new(threat_lines)
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_type(BorderType::Rounded)
+                    .title(" Detected Threats ")
+                    .border_style(Style::default().fg(colors.gray)),
+            )
+            .wrap(Wrap { trim: true }),
+        brief_chunks[1],
     );
 }

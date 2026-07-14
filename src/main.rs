@@ -122,6 +122,55 @@ async fn main() -> Result<(), Box<dyn Error>> {
     app.event_tx = Some(tx.clone());
     app.on_tick();
 
+    // Trigger initial fetches immediately on startup
+    app.fetch_weather_async();
+    app.fetch_markets_async();
+    if let Some(brief) = intel::load_cached_brief() {
+        app.ai_brief = Some(brief);
+    } else {
+        app.fetch_brief_async();
+    }
+
+    // Periodic Background Fetch Loops
+    let weather_tx = tx.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        loop {
+            let current_config = Config::load();
+            let lat = current_config.weather_latitude;
+            let lon = current_config.weather_longitude;
+            if let Ok(w) = weather::fetch_weather(lat, lon).await {
+                let _ = weather_tx.send(AppEvent::WeatherResult(w));
+            }
+            tokio::time::sleep(Duration::from_secs(30 * 60)).await;
+        }
+    });
+
+    let markets_tx = tx.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(35)).await;
+        loop {
+            let cryptos = markets::fetch_cryptos().await.unwrap_or_default();
+            let stocks = markets::fetch_stocks().await.unwrap_or_default();
+            let polymarkets = markets::fetch_polymarkets().await.unwrap_or_default();
+            let _ = markets_tx.send(AppEvent::MarketsResult { cryptos, stocks, polymarkets });
+            tokio::time::sleep(Duration::from_secs(10 * 60)).await;
+        }
+    });
+
+    let brief_tx = tx.clone();
+    let brief_db = Arc::clone(&app.db);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(40)).await;
+        loop {
+            let current_config = Config::load();
+            if let Ok(b) = intel::generate_brief(Arc::clone(&brief_db), &current_config).await {
+                let _ = brief_tx.send(AppEvent::BriefResult(b));
+            }
+            tokio::time::sleep(Duration::from_secs(60 * 60)).await;
+        }
+    });
+
     loop {
         terminal.draw(|f| ui::draw(f, &mut app))?;
 
@@ -130,6 +179,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
                 AppEvent::Input(key) => app.on_key(key),
                 AppEvent::Tick => app.on_tick(),
                 AppEvent::DbResult(items) => app.on_db_result(items),
+                AppEvent::MarketsResult { cryptos, stocks, polymarkets } => {
+                    app.market_cryptos = cryptos;
+                    app.market_stocks = stocks;
+                    app.market_polymarkets = polymarkets;
+                }
+                AppEvent::BriefResult(brief) => {
+                    app.ai_brief = Some(brief);
+                }
+                AppEvent::WeatherResult(weather) => {
+                    app.weather_data = Some(weather);
+                }
             }
         }
 
