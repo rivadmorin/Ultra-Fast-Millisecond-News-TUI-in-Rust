@@ -19,6 +19,7 @@ pub struct WeatherResponseRaw {
 }
 
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub struct CurrentWeather {
     pub temp_c: f64,
     pub feels_like_c: f64,

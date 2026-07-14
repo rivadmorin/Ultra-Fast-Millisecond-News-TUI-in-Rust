@@ -52,6 +52,7 @@ pub enum SettingsField {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[allow(dead_code)]
 pub enum ThreatLevel {
     Info = 0,
     Low = 1,

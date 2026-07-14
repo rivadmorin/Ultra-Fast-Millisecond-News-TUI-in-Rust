@@ -3,6 +3,7 @@ use anyhow::Result;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)]
 pub struct CryptoPrice {
     pub symbol: String,
     pub name: String,
@@ -13,6 +14,7 @@ pub struct CryptoPrice {
 }
 
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub struct StockIndex {
     pub symbol: String,
     pub name: String,
