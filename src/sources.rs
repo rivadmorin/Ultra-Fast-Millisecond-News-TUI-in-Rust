@@ -11128,6 +11128,1022 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Security",
             source_name: "Google News - spionase siber",
         },
+
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=startup%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - startup indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kominfo&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - kominfo",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=keamanan%20siber%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - keamanan siber indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gojek%20tokopedia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - gojek tokopedia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bukalapak&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - bukalapak",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=traveloka&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - traveloka",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fintech%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - fintech indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ojk%20crypto&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - ojk crypto",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pinjol%20ilegal&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pinjol ilegal",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=internet%20positif&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - internet positif",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=infrastruktur%20digital%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - infrastruktur digital indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=palapa%20ring&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - palapa ring",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bppt&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - bppt",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=brin%20teknologi&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - brin teknologi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=industri%20game%20lokal&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - industri game lokal",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=esports%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - esports indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mobile%20legends%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - mobile legends indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pubg%20mobile%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pubg mobile indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=provider%20internet%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - provider internet indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=telkomsel&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - telkomsel",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=indosat%20ooredoo&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - indosat ooredoo",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=xl%20axiata&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - xl axiata",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=smartfren&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - smartfren",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jaringan%205g%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - jaringan 5g indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pajak%20digital%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pajak digital indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=e-commerce%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - e-commerce indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=shopee%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - shopee indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tiktok%20shop%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - tiktok shop indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=blibli&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - blibli",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=elektronik%20lokal&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - elektronik lokal",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=laptop%20asus%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - laptop asus indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=laptop%20lenovo%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - laptop lenovo indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=smartphone%20vivo%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - smartphone vivo indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=smartphone%20oppo%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - smartphone oppo indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=samsung%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - samsung indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=iphone%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - iphone indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bocoran%20gadget%20terbaru&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - bocoran gadget terbaru",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rekomendasi%20hp&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - rekomendasi hp",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=harga%20hp%20terbaru&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - harga hp terbaru",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=review%20gadget%20lokal&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - review gadget lokal",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vlogger%20tekno%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - vlogger tekno indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=david%20gadgetin&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - david gadgetin",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=jagatreview&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - jagatreview",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=teknologi%20pertanian%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - teknologi pertanian indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=agritech%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - agritech indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=edutech%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - edutech indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ruangguru&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - ruangguru",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=zenius&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - zenius",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=healthtech%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - healthtech indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=halodoc&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - halodoc",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=alodokter&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - alodokter",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=logistik%20tech%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - logistik tech indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=j%26t%20express%20tech&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - j&t express tech",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sicepat%20tech&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - sicepat tech",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kendaraan%20listrik%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - kendaraan listrik indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=motor%20listrik%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - motor listrik indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mobil%20listrik%20wuling&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - mobil listrik wuling",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hyundai%20ioniq%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - hyundai ioniq indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=subsidi%20motor%20listrik&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - subsidi motor listrik",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=baterai%20ev%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - baterai ev indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nikel%20indonesia%20teknologi&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - nikel indonesia teknologi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hilirisasi%20teknologi&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - hilirisasi teknologi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=smart%20city%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - smart city indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ikn%20nusantara%20smart%20city&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - ikn nusantara smart city",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pemerintahan%20digital&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pemerintahan digital",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sistem%20spbe&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - sistem spbe",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hacker%20bjorka&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - hacker bjorka",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=kebocoran%20data%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - kebocoran data indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=uu%20pdp&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - uu pdp",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pelindungan%20data%20pribadi&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pelindungan data pribadi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=startup%20phk%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - startup phk indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tech%20winter%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - tech winter indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=investor%20startup%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - investor startup indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=east%20ventures&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - east ventures",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=alpha%20jwc&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - alpha jwc",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pabrik%20chip%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pabrik chip indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=semikonduktor%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - semikonduktor indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - ai indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pengembang%20software%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pengembang software indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=komunitas%20programmer%20lokal&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - komunitas programmer lokal",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dicoding&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - dicoding",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hacktiv8&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - hacktiv8",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=loker%20it%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - loker it indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gaji%20it%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - gaji it indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=remote%20worker%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - remote worker indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=startup%20kesehatan%20mental&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - startup kesehatan mental",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=startup%20p2p%20lending&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - startup p2p lending",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=koinworks&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - koinworks",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=amartha&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - amartha",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=investree&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - investree",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=saham%20teknologi%20goto&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - saham teknologi goto",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=saham%20buka&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - saham buka",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=digitalisasi%20umkm&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - digitalisasi umkm",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=qris%20bank%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - qris bank indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=bi%20fast&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - bi fast",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pembayaran%20digital%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - pembayaran digital indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ovo&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - ovo",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=gopay&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - gopay",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=dana&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - dana",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=linkaja&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - linkaja",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=aplikasi%20pedulilindungi&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - aplikasi pedulilindungi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=satu%20sehat&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - satu sehat",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=inovasi%20mahasiswa%20indonesia&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - inovasi mahasiswa indonesia",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=lomba%20robotika%20nasional&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - lomba robotika nasional",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=satelit%20satria-1&hl=id&gl=ID&ceid=ID:id",
+            category: "Tech",
+            source_name: "Tech ID - satelit satria-1",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=apple%20wwdc&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - apple wwdc",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=google%20i/o&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - google i/o",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=microsoft%20build&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - microsoft build",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nvidia%20gtc&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - nvidia gtc",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=openai%20devday&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - openai devday",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ces%20las%20vegas&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ces las vegas",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mobile%20world%20congress&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - mobile world congress",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ifa%20berlin&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ifa berlin",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=computex%20taipei&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - computex taipei",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tech%20layoffs&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - tech layoffs",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=silicon%20valley%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - silicon valley news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=y%20combinator%20startups&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - y combinator startups",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=techcrunch%20disrupt&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - techcrunch disrupt",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=venture%20capital%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - venture capital news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tech%20ipo&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - tech ipo",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=spacex%20launch&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - spacex launch",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=blue%20origin&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - blue origin",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nasa%20artemis&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - nasa artemis",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=james%20webb%20space%20telescope&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - james webb space telescope",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=iss%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - iss news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mars%20rover&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - mars rover",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=asteroid%20mining&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - asteroid mining",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=quantum%20supremacy&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - quantum supremacy",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ibm%20quantum&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ibm quantum",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=google%20sycamore&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - google sycamore",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=intel%20fabs&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - intel fabs",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tsmc%20arizona&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - tsmc arizona",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=samsung%20foundry&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - samsung foundry",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=asml%20lithography&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - asml lithography",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=risc-v%20processors&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - risc-v processors",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=apple%20silicon%20m4&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - apple silicon m4",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=snapdragon%208%20gen&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - snapdragon 8 gen",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=mediatek%20dimensity&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - mediatek dimensity",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=pc%20market%20trends&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - pc market trends",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=smartphone%20shipments&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - smartphone shipments",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=wearable%20tech&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - wearable tech",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=apple%20vision%20pro&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - apple vision pro",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=meta%20quest%203&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - meta quest 3",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ar/vr%20industry&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ar/vr industry",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=spatial%20computing&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - spatial computing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=metaverse%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - metaverse news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=web3%20technologies&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - web3 technologies",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ethereum%20dencun&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ethereum dencun",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=crypto%20regulation&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - crypto regulation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=sec%20crypto%20ETF&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - sec crypto ETF",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=binance%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - binance news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=coinbase%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - coinbase news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=defi%20protocols&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - defi protocols",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=nft%20market&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - nft market",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cyber%20attack%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - cyber attack news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ransomware%20gang&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ransomware gang",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=zero%20day%20vulnerability&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - zero day vulnerability",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cisa%20advisory&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - cisa advisory",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hacker%20news&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - hacker news",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=open%20source%20software&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - open source software",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=linux%20foundation&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - linux foundation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cloud%20native%20computing%20foundation&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - cloud native computing foundation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=apache%20software%20foundation&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - apache software foundation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=rust%20foundation&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - rust foundation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=python%20software%20foundation&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - python software foundation",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=w3c%20standards&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - w3c standards",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ietf%20rfcs&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ietf rfcs",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=5g%20rollout&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - 5g rollout",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=6g%20research&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - 6g research",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fiber%20optic%20networks&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - fiber optic networks",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=submarine%20internet%20cables&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - submarine internet cables",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=starlink%20global&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - starlink global",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=project%20kuiper&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - project kuiper",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=oneweb%20satellites&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - oneweb satellites",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=ev%20market%20share&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - ev market share",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tesla%20self%20driving&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - tesla self driving",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=waymo%20robotaxi&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - waymo robotaxi",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=cruise%20autonomous&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - cruise autonomous",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=solid%20state%20batteries&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - solid state batteries",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=hydrogen%20fuel%20cells&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - hydrogen fuel cells",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=vtol%20aircraft&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - vtol aircraft",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=drone%20delivery&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - drone delivery",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=boston%20dynamics&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - boston dynamics",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=humanoid%20robots&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - humanoid robots",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tesla%20optimus&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - tesla optimus",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=figure%20ai&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - figure ai",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=agtech%20innovations&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - agtech innovations",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=crispr%20gene%20editing&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - crispr gene editing",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=biotech%20startups&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - biotech startups",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=synthetic%20biology&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - synthetic biology",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=neuralink%20trials&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - neuralink trials",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=brain%20computer%20interface&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - brain computer interface",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fusion%20power%20breakthrough&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - fusion power breakthrough",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=iter%20project&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - iter project",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=iter%20tokamak&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - iter tokamak",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=renewable%20tech&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - renewable tech",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=climate%20tech%20startups&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - climate tech startups",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=direct%20air%20capture&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - direct air capture",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=smart%20grid%20tech&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - smart grid tech",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=tech%20anti-trust&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - tech anti-trust",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=european%20union%20dma&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - european union dma",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=eu%20ai%20act&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - eu ai act",
+        },
+        FeedSource {
+            url: "https://news.google.com/rss/search?q=fcc%20net%20neutrality&hl=en-US&gl=US&ceid=US:en",
+            category: "Tech",
+            source_name: "Tech Global - fcc net neutrality",
+        },
 ];
     for feed in extra_feeds {
         sources.push(feed);
