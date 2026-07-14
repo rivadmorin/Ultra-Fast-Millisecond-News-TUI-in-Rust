@@ -270,7 +270,15 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
                 title_style = title_style.fg(colors.gray).add_modifier(Modifier::DIM);
             }
 
-            let content = Line::from(vec![
+            let threat_level = crate::app::classify_threat(&item.title);
+            let threat_span = match threat_level {
+                crate::app::ThreatLevel::Critical => Some(Span::styled(" [CRIT]", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD))),
+                crate::app::ThreatLevel::High => Some(Span::styled(" [HIGH]", Style::default().fg(Color::LightRed).add_modifier(Modifier::BOLD))),
+                crate::app::ThreatLevel::Medium => Some(Span::styled(" [MED]", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD))),
+                _ => None,
+            };
+
+            let mut line_spans = vec![
                 if item.read {
                     Span::styled(
                         format!("    {} ", item.formatted_time),
@@ -285,8 +293,13 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
                     )
                 },
                 Span::styled(format!(" {} ", item.formatted_source), source_style),
-                Span::styled(&item.title, title_style),
-            ]);
+            ];
+            if let Some(ts) = threat_span {
+                line_spans.push(ts);
+            }
+            line_spans.push(Span::styled(&item.title, title_style));
+
+            let content = Line::from(line_spans);
 
             ListItem::new(content).style(style)
         })

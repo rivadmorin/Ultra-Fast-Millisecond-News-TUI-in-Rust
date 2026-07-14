@@ -423,31 +423,25 @@ impl Db {
         Ok(metadata.len())
     }
 
-    pub fn get_hourly_distribution(&self) -> Result<[usize; 4]> {
+    pub fn get_hourly_distribution(&self) -> Result<[usize; 24]> {
         let conn = self.read_pool.get()?;
         let mut stmt = conn.prepare_cached(
             "SELECT 
-                SUM(CASE WHEN CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) BETWEEN 0 AND 5 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) BETWEEN 6 AND 11 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) BETWEEN 12 AND 17 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) BETWEEN 18 AND 23 THEN 1 ELSE 0 END)
-            FROM news"
+                CAST(strftime('%H', datetime(timestamp + 25200, 'unixepoch')) AS INTEGER) AS hr,
+                COUNT(*)
+             FROM news 
+             GROUP BY hr"
         )?;
         let mut rows = stmt.query([])?;
-        if let Some(row) = rows.next()? {
-            let h0_5: i64 = row.get(0).unwrap_or(0);
-            let h6_11: i64 = row.get(1).unwrap_or(0);
-            let h12_17: i64 = row.get(2).unwrap_or(0);
-            let h18_23: i64 = row.get(3).unwrap_or(0);
-            Ok([
-                h0_5 as usize,
-                h6_11 as usize,
-                h12_17 as usize,
-                h18_23 as usize,
-            ])
-        } else {
-            Ok([0, 0, 0, 0])
+        let mut dist = [0; 24];
+        while let Some(row) = rows.next()? {
+            let hr: usize = row.get(0).unwrap_or(0);
+            let count: i64 = row.get(1).unwrap_or(0);
+            if hr < 24 {
+                dist[hr] = count as usize;
+            }
         }
+        Ok(dist)
     }
 
     pub fn mark_as_read(&self, url: &str) -> Result<()> {

@@ -36,14 +36,48 @@ pub enum SettingsField {
     DeleteCustomSource,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ThreatLevel {
+    Info = 0,
+    Low = 1,
+    Medium = 2,
+    High = 3,
+    Critical = 4,
+}
+
+pub fn classify_threat(title: &str) -> ThreatLevel {
+    let title_lower = title.to_lowercase();
+    let critical_kws = ["nuclear", "missile strike", "war declared", "invasion", "airstrike kills", "coup", "assassination", "mass casualty", "chemical weapon", "dirty bomb", "martial law", "genocide"];
+    let high_kws = ["attack", "bombing", "explosion", "shooting", "killed", "hostage", "terrorist", "conflict", "offensive", "troops deployed", "sanctions", "ceasefire", "escalation", "warship", "military exercises", "earthquake", "tsunami", "hurricane", "typhoon", "flood kills", "wildfire", "eruption", "catastrophic"];
+    let medium_kws = ["election", "protest", "crisis", "emergency", "shutdown", "impeachment", "indicted", "arrested", "detained", "expelled"];
+
+    for kw in &critical_kws {
+        if title_lower.contains(kw) {
+            return ThreatLevel::Critical;
+        }
+    }
+    for kw in &high_kws {
+        if title_lower.contains(kw) {
+            return ThreatLevel::High;
+        }
+    }
+    for kw in &medium_kws {
+        if title_lower.contains(kw) {
+            return ThreatLevel::Medium;
+        }
+    }
+    ThreatLevel::Info
+}
+
 pub struct InsightsData {
     pub top_keywords: Vec<(String, usize)>,
     pub top_sources: Vec<(String, usize)>,
-    pub time_distribution: [usize; 4],
+    pub time_distribution: [usize; 24],
     pub category_counts: Vec<(String, usize)>,
     pub feed_health: (usize, usize),
     pub ingestion_rate: (f64, usize),
     pub db_size_bytes: u64,
+    pub threat_distribution: [usize; 4], // [Info, Medium, High, Critical]
 }
 
 pub struct App {
@@ -163,7 +197,14 @@ impl App {
             .collect();
 
             let mut word_counts = std::collections::HashMap::new();
-            for title in titles {
+            let mut threat_distribution = [0; 4];
+            for title in &titles {
+                match classify_threat(title) {
+                    ThreatLevel::Critical => threat_distribution[3] += 1,
+                    ThreatLevel::High => threat_distribution[2] += 1,
+                    ThreatLevel::Medium => threat_distribution[1] += 1,
+                    _ => threat_distribution[0] += 1,
+                }
                 for word in title.split_whitespace() {
                     let cleaned: String = word
                         .chars()
@@ -191,6 +232,7 @@ impl App {
                 feed_health: health,
                 ingestion_rate: rate,
                 db_size_bytes,
+                threat_distribution,
             });
         }
     }
