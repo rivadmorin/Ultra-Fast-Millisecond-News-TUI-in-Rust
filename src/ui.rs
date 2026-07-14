@@ -1177,9 +1177,9 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     let right_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Percentage(35),
-            Constraint::Percentage(25),
-            Constraint::Percentage(40),
+            Constraint::Percentage(28),
+            Constraint::Percentage(38),
+            Constraint::Percentage(34),
         ])
         .split(cols[1]);
 
@@ -1347,66 +1347,119 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         right_chunks[0],
     );
 
-    // 4. Hourly Sparkline Graph
-    let sparkline_data: Vec<u64> = data.time_distribution.iter().map(|&x| x as u64).collect();
-    let max_spark_val = sparkline_data.iter().max().copied().unwrap_or(1).max(1);
-    let sparkline = Sparkline::default()
-        .block(
-            Block::default()
-                .title(" Publication Activity (24h) ")
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .border_style(Style::default().fg(colors.gray)),
-        )
-        .data(&sparkline_data)
-        .max(max_spark_val)
-        .style(Style::default().fg(colors.green));
+    // 4. Threat Advisory & Distribution
+    let dist = data.threat_distribution;
+    let total: usize = dist.iter().sum();
+    let index = if total > 0 {
+        (dist[1] * 2 + dist[2] * 5 + dist[3] * 10) as f64 / total as f64
+    } else {
+        0.0
+    };
 
-    let spark_layout = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Min(0), Constraint::Length(1)])
-        .split(right_chunks[1]);
+    let (index_lbl, index_color) = if index < 1.0 {
+        ("PEACEFUL / LOW RISK", colors.green)
+    } else if index < 3.0 {
+        ("MODERATE ALERT", Color::Yellow)
+    } else if index < 6.0 {
+        ("HIGH RISK / ACTIVE SECTOR", Color::LightRed)
+    } else {
+        ("CRITICAL ACTION / RED ALERT", Color::Red)
+    };
 
-    f.render_widget(sparkline, spark_layout[0]);
-    f.render_widget(
-        Paragraph::new("  00:00 WIB (left) --------------------------> 23:00 WIB (right)  ")
-            .style(Style::default().fg(colors.gray)),
-        spark_layout[1],
-    );
-
-    // 5. Threat Level Advisory Panel
-    let threat_lines = vec![
-        Line::from(Span::styled(
-            "Threat Level Advisory Panel:",
-            Style::default()
-                .fg(colors.cyan)
-                .add_modifier(Modifier::BOLD),
-        )),
+    let mut threat_lines = vec![
+        Line::from(vec![
+            Span::styled("Threat Index: ", Style::default().fg(colors.text)),
+            Span::styled(format!("{:.2} ", index), Style::default().fg(index_color).add_modifier(Modifier::BOLD)),
+            Span::styled(format!("[ {} ]", index_lbl), Style::default().fg(index_color).add_modifier(Modifier::BOLD)),
+        ]),
         Line::from(""),
-        Line::from(vec![
-            Span::styled("  [CRIT] Critical: ", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)),
-            Span::styled(format!("{} matched", data.threat_distribution[3]), Style::default().fg(colors.text)),
-        ]),
-        Line::from(vec![
-            Span::styled("  [HIGH] High:     ", Style::default().fg(Color::LightRed).add_modifier(Modifier::BOLD)),
-            Span::styled(format!("{} matched", data.threat_distribution[2]), Style::default().fg(colors.text)),
-        ]),
-        Line::from(vec![
-            Span::styled("  [MED]  Medium:   ", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
-            Span::styled(format!("{} matched", data.threat_distribution[1]), Style::default().fg(colors.text)),
-        ]),
-        Line::from(vec![
-            Span::styled("  [INFO] Info:     ", Style::default().fg(colors.gray)),
-            Span::styled(format!("{} matched", data.threat_distribution[0]), Style::default().fg(colors.text)),
-        ]),
     ];
+
+    let get_threat_bar = |val: usize| -> String {
+        let max_threat_val = dist.iter().max().cloned().unwrap_or(0).max(1);
+        let fill_w = (val * 15 / max_threat_val).min(15);
+        let mut bar = "█".repeat(fill_w);
+        if fill_w < 15 {
+            bar.push_str(&"░".repeat(15 - fill_w));
+        }
+        bar
+    };
+
+    threat_lines.push(Line::from(vec![
+        Span::styled("  [CRIT] Critical | ", Style::default().fg(Color::Red)),
+        Span::styled(get_threat_bar(dist[3]), Style::default().fg(Color::Red)),
+        Span::styled(format!(" ({})", dist[3]), Style::default().fg(colors.gray)),
+    ]));
+    threat_lines.push(Line::from(vec![
+        Span::styled("  [HIGH] High     | ", Style::default().fg(Color::LightRed)),
+        Span::styled(get_threat_bar(dist[2]), Style::default().fg(Color::LightRed)),
+        Span::styled(format!(" ({})", dist[2]), Style::default().fg(colors.gray)),
+    ]));
+    threat_lines.push(Line::from(vec![
+        Span::styled("  [MED]  Medium   | ", Style::default().fg(Color::Yellow)),
+        Span::styled(get_threat_bar(dist[1]), Style::default().fg(Color::Yellow)),
+        Span::styled(format!(" ({})", dist[1]), Style::default().fg(colors.gray)),
+    ]));
+    threat_lines.push(Line::from(vec![
+        Span::styled("  [INFO] Info     | ", Style::default().fg(colors.green)),
+        Span::styled(get_threat_bar(dist[0]), Style::default().fg(colors.green)),
+        Span::styled(format!(" ({})", dist[0]), Style::default().fg(colors.gray)),
+    ]));
 
     f.render_widget(
         Paragraph::new(threat_lines).block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" Local Threat Advisory ")
+                .title(" Threat Advisory & Distribution ")
+                .border_style(Style::default().fg(colors.gray)),
+        ),
+        right_chunks[1],
+    );
+
+    // 5. Hourly Distribution (24h Sparkline)
+    let get_sparkline = |data: &[usize]| -> String {
+        let max_val = data.iter().max().cloned().unwrap_or(0).max(1);
+        let chars = [" ", " ", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
+        let mut spark = String::new();
+        for &val in data {
+            let idx = (val * 8 / max_val).min(8);
+            spark.push_str(chars[idx]);
+        }
+        spark
+    };
+
+    let mut peak_hour = 0;
+    let mut peak_val = 0;
+    for (hr, &val) in data.time_distribution.iter().enumerate() {
+        if val > peak_val {
+            peak_val = val;
+            peak_hour = hr;
+        }
+    }
+
+    let dist_lines = vec![
+        Line::from(Span::styled("Hourly Distribution Index (24h):", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
+        Line::from(""),
+        Line::from(vec![
+            Span::styled("  [00:00] ", Style::default().fg(colors.gray)),
+            Span::styled(get_sparkline(&data.time_distribution), Style::default().fg(colors.green)),
+            Span::styled(" [23:00]", Style::default().fg(colors.gray)),
+        ]),
+        Line::from(""),
+        Line::from(vec![
+            Span::raw("  Peak Activity: "),
+            Span::styled(format!("{:02}:00", peak_hour), Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)),
+            Span::raw(format!(" ({} articles)", peak_val)),
+        ]),
+    ];
+
+    f.render_widget(
+        Paragraph::new(dist_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" Publication Activity (24h) ")
                 .border_style(Style::default().fg(colors.gray)),
         ),
         right_chunks[2],
