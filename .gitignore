@@ -1,4 +1,12 @@
 /target
 .jules-companion/
 /Referensi Folder
-
+scratch/
+news.db
+news.db-journal
+news.db-wal
+news.db-shm
+*.log
+.vscode/
+.idea/
+.DS_Store
