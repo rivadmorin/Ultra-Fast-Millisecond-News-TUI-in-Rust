@@ -5,6 +5,7 @@ mod rss_parser;
 mod fetcher;
 mod markets;
 mod weather;
+mod intel;
 mod scraper;
 mod sources;
 mod ui;

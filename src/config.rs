@@ -31,6 +31,15 @@ pub enum Theme {
     Matrix,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub enum AiProvider {
+    Gemini,
+    OpenAi,
+    DeepSeek,
+    Groq,
+    Ollama,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
     pub retention: RetentionPolicy,
@@ -42,6 +51,12 @@ pub struct Config {
     pub theme: Theme,
     pub highlight_keywords: Vec<String>,
     pub ai_search_prefix: String,
+    pub ai_provider: AiProvider,
+    pub ai_api_key: String,
+    pub ai_model: String,
+    pub ai_base_url: String,
+    pub weather_latitude: f64,
+    pub weather_longitude: f64,
 }
 
 impl Default for Config {
@@ -60,6 +75,12 @@ impl Default for Config {
                 "Gempa".to_string(),
             ],
             ai_search_prefix: String::new(),
+            ai_provider: AiProvider::Gemini,
+            ai_api_key: String::new(),
+            ai_model: String::new(),
+            ai_base_url: String::new(),
+            weather_latitude: -6.2088,
+            weather_longitude: 106.8456,
         }
     }
 }
