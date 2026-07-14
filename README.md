@@ -169,6 +169,9 @@ irm https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI
 | `h` | Toggle **Sorotan Saja (Highlights Only)** | - | - | - |
 | `m` | Tandai semua berita sebagai terbaca | - | - | - |
 | `t` | Ganti Tema (Black, White, DeepBlue, Matrix) | - | Ganti Tema | - |
+| `1` | Switch ke tab **Feed Utama** | Switch ke tab Feed Utama | Switch ke tab Feed Utama | Switch ke tab Feed Utama |
+| `2` | Switch ke tab **Markets** (Stock/Crypto) | Switch ke tab Markets | Switch ke tab Markets | Switch ke tab Markets |
+| `3` | Switch ke tab **AI Brief** (Ringkasan Intel) | Switch ke tab AI Brief | Switch ke tab AI Brief | Switch ke tab AI Brief |
 | `o` | Cari berita di Google via Browser default | Cari berita di Google via Browser default | - | - |
 | `Enter` | **Buka Berita**: masuk ke layar detail & tandai terbaca | - | Mulai edit / Simpan nilai | - |
 | `j / k` | Navigasi turun/naik daftar berita | Gulir (Scroll) teks turun/naik | Navigasi antar opsi bidang | - |
