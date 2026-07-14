@@ -10,3 +10,7 @@
 **Feature Expansion Gap:** Added 200 verified active RSS feed sources for the topic: Legal, including law enforcement, courts, legal issues, regulations, and justice, with a 50/50 mix of Indonesian and global sources.
 **Integration Obstacle:** The feed URLs needed to be dynamically tested to ensure they return HTTP 200 before being added to `src/sources.rs`. We successfully verified global direct feeds, Indonesian direct feeds, and generated search feeds using Google News. Also `Box::leak` must be applied properly for dynamic Strings but literals just need `&static str`.
 **Modular Design Strategy:** Appended a verified list of ~200 feeds mapped to the `"Legal"` category directly to the `sources.push` vector inside `src/sources.rs`, leveraging existing Google News URL formatting rules and verifying them via Python `urllib`.
+## 2024-05-24 - Avoid clippy --fix side-effects
+**Feature Expansion Gap:** Adding verified external RSS sources to a hardcoded list in a Rust CLI application.
+**Integration Obstacle:** The project runs an unstable rust version or lacks `#![feature(let_chains)]`. Running `cargo clippy --fix` globally refactored nested `if let` statements into `let_chains` syntax in files outside of my scope, breaking compilation and violating boundary rules.
+**Modular Design Strategy:** Isolated the verified feed source list inside `src/sources.rs`. Used `git checkout` to discard out-of-scope clippy fixes to ensure only the target file was updated, preserving build integrity while fulfilling the exact requirement.
