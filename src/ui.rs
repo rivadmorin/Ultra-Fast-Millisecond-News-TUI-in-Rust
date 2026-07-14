@@ -185,6 +185,13 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
         );
     }
 
+    // Pre-calculate lowercased keywords outside the loop to avoid allocations per item
+    let highlight_keywords_lower: Vec<String> = app.config.highlight_keywords
+        .iter()
+        .filter(|k| !k.is_empty())
+        .map(|k| k.to_lowercase())
+        .collect();
+
     // News Feed
     let items: Vec<ListItem> = app
         .items
@@ -198,12 +205,14 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
 
             let mut title_style = Style::default().fg(colors.text);
             let mut is_highlighted = false;
-            let title_lower = item.title.to_lowercase();
 
-            for keyword in &app.config.highlight_keywords {
-                if !keyword.is_empty() && title_lower.contains(&keyword.to_lowercase()) {
-                    is_highlighted = true;
-                    break;
+            if !highlight_keywords_lower.is_empty() {
+                let title_lower = item.title.to_lowercase();
+                for keyword in &highlight_keywords_lower {
+                    if title_lower.contains(keyword) {
+                        is_highlighted = true;
+                        break;
+                    }
                 }
             }
 
