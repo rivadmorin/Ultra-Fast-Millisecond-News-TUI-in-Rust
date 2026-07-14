@@ -1,5 +1,15 @@
+diff --git a/.jules/innovator.md b/.jules/innovator.md
+new file mode 100644
+index 0000000..7c451c8
+--- /dev/null
++++ b/.jules/innovator.md
+@@ -0,0 +1,4 @@
++## 2024-05-18 - Lifestyle Feeds Expansion
++**Feature Expansion Gap:** Adding nearly 200 verified active RSS feed sources for the Lifestyle category, balancing Indonesian and global sources.
++**Integration Obstacle:** The current source generation loop hardcodes Google News URL parameters (ID vs US) strictly based on the category name ("Indonesia" vs others), making mixed-localization categories difficult to add generically.
++**Modular Design Strategy:** Isolate the generation of Lifestyle feeds outside the main `categories_kws` loop. Iterate through separate vectors for ID and US keywords to construct proper Google News URLs, and explicitly append direct feeds to maintain clean integration without altering legacy behavior.
 diff --git a/src/sources.rs b/src/sources.rs
-index a77ead2..ffa7502 100644
+index a77ead2..dfdf0f8 100644
 --- a/src/sources.rs
 +++ b/src/sources.rs
 @@ -5,7 +5,6 @@ pub struct FeedSource {
@@ -10,1016 +20,7 @@ index a77ead2..ffa7502 100644
  pub fn get_sources() -> Vec<FeedSource> {
      let mut sources = vec![
          // ==========================================
-@@ -80,6 +79,1008 @@ pub fn get_sources() -> Vec<FeedSource> {
-         // ==========================================
-         // AI
-         // ==========================================
-+        // INDONESIA AI FEEDS
-+        FeedSource {
-+            url: "https://www.kompas.com/tag/kecerdasan-buatan?otomatis=1",
-+            category: "AI",
-+            source_name: "Kompas Kecerdasan Buatan",
-+        },
-+        FeedSource {
-+            url: "https://www.dailysocial.id/feed",
-+            category: "AI",
-+            source_name: "DailySocial ID",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kecerdasan%20buatan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kecerdasan buatan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=teknologi%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - teknologi ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=penerapan%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - penerapan ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=startup%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - startup ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=machine%20learning%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - machine learning indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=deep%20learning%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - deep learning indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=riset%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - riset ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pengembangan%20llm%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pengembangan llm indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20generative%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai generative indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=bahasa%20indonesia%20llm&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - bahasa indonesia llm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=koridor%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - koridor ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=regulasi%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - regulasi ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kominfo%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kominfo ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20di%20sektor%20kesehatan%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai di sektor kesehatan indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20di%20pendidikan%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai di pendidikan indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20untuk%20bisnis%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai untuk bisnis indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=transformasi%20digital%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - transformasi digital ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kecerdasan%20buatan%20telkom&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kecerdasan buatan telkom",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20goto%20gojek%20tokopedia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai goto gojek tokopedia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20startup%20jakarta&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai startup jakarta",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20engineer%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai engineer indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pelatihan%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pelatihan ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=komunitas%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - komunitas ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20center%20of%20excellence%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai center of excellence indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kebijakan%20ai%20pemerintah&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kebijakan ai pemerintah",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ancaman%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ancaman ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=etika%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - etika ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=penggunaan%20chatgpt%20di%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - penggunaan chatgpt di indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=alternatif%20chatgpt%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - alternatif chatgpt indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=model%20bahasa%20besar%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - model bahasa besar indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=dataset%20bahasa%20indonesia%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - dataset bahasa indonesia ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=nlp%20bahasa%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - nlp bahasa indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pemrosesan%20bahasa%20alami%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pemrosesan bahasa alami indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20chip%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai chip indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=infrastruktur%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - infrastruktur ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=data%20center%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - data center ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=gpu%20cloud%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - gpu cloud indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=investasi%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - investasi ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pendanaan%20startup%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pendanaan startup ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=inovasi%20kecerdasan%20buatan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - inovasi kecerdasan buatan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=dampak%20ai%20bagi%20pekerja%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - dampak ai bagi pekerja indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20menggantikan%20pekerjaan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai menggantikan pekerjaan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20untuk%20umkm%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai untuk umkm indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pemanfaatan%20ai%20ukm&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pemanfaatan ai ukm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20dalam%20perbankan%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai dalam perbankan indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=fintech%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - fintech ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=credit%20scoring%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - credit scoring ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=deteksi%20penipuan%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - deteksi penipuan ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=cybersecurity%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - cybersecurity ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20untuk%20pertanian%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai untuk pertanian indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=agritech%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - agritech ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=smart%20city%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - smart city ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ikn%20kecerdasan%20buatan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ikn kecerdasan buatan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kota%20pintar%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kota pintar ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20dalam%20pemerintahan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai dalam pemerintahan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=e-government%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - e-government ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=chatbot%20pelayanan%20publik&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - chatbot pelayanan publik",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=asisten%20virtual%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - asisten virtual indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=voice%20bot%20bahasa%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - voice bot bahasa indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=text%20to%20speech%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - text to speech indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=speech%20to%20text%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - speech to text indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pengenalan%20suara%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pengenalan suara ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=computer%20vision%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - computer vision indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pengenalan%20wajah%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - pengenalan wajah ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=cctv%20pintar%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - cctv pintar ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20analisis%20video&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai analisis video",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20generatif%20teks&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai generatif teks",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20generatif%20gambar&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai generatif gambar",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=seni%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - seni ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=hak%20cipta%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - hak cipta ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=plagiarisme%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - plagiarisme ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20di%20industri%20kreatif&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai di industri kreatif",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20pembuatan%20konten&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai pembuatan konten",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=jurnalisme%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - jurnalisme ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=media%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - media ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20untuk%20e-commerce%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai untuk e-commerce indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=rekomendasi%20produk%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - rekomendasi produk ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=personalisasi%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - personalisasi ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20logistik%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai logistik indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20prediksi%20cuaca%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai prediksi cuaca indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20mitigasi%20bencana%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai mitigasi bencana indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20eksplorasi%20migas%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai eksplorasi migas indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20energi%20terbarukan%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai energi terbarukan indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20manufaktur%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai manufaktur indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=robotika%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - robotika ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kendaraan%20otonom%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kendaraan otonom indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=drone%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - drone ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=internet%20of%20things%20ai&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - internet of things ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=edge%20computing%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - edge computing ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=riset%20universitas%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - riset universitas ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=itb%20kecerdasan%20buatan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - itb kecerdasan buatan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ugm%20kecerdasan%20buatan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ugm kecerdasan buatan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ui%20kecerdasan%20buatan&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ui kecerdasan buatan",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=kompetisi%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - kompetisi ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=hackathon%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - hackathon ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20bootcamp%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai bootcamp indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=sertifikasi%20ai%20indonesia&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - sertifikasi ai indonesia",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20hackathon%20semarang&hl=id&gl=ID&ceid=ID:id",
-+            category: "AI",
-+            source_name: "Google News AI ID - ai hackathon semarang",
-+        },
-+        // GLOBAL AI FEEDS
-+        FeedSource {
-+            url: "https://bair.berkeley.edu/blog/feed.xml",
-+            category: "AI",
-+            source_name: "Berkeley AI Research",
-+        },
-+        FeedSource {
-+            url: "https://blogs.nvidia.com/feed/",
-+            category: "AI",
-+            source_name: "NVIDIA Blog",
-+        },
-+        FeedSource {
-+            url: "https://deepmind.google/blog/rss.xml",
-+            category: "AI",
-+            source_name: "Google DeepMind Blog",
-+        },
-+        FeedSource {
-+            url: "https://blog.google/technology/ai/rss/",
-+            category: "AI",
-+            source_name: "Google AI Blog",
-+        },
-+        FeedSource {
-+            url: "https://techcrunch.com/category/artificial-intelligence/feed/",
-+            category: "AI",
-+            source_name: "TechCrunch AI",
-+        },
-+        FeedSource {
-+            url: "https://www.artificialintelligence-news.com/feed/",
-+            category: "AI",
-+            source_name: "AI News",
-+        },
-+        FeedSource {
-+            url: "https://machinelearningmastery.com/feed/",
-+            category: "AI",
-+            source_name: "Machine Learning Mastery",
-+        },
-+        FeedSource {
-+            url: "https://news.mit.edu/rss/topic/artificial-intelligence2",
-+            category: "AI",
-+            source_name: "MIT News - AI",
-+        },
-+        FeedSource {
-+            url: "https://aws.amazon.com/blogs/machine-learning/feed/",
-+            category: "AI",
-+            source_name: "AWS Machine Learning Blog",
-+        },
-+        FeedSource {
-+            url: "https://www.marktechpost.com/feed/",
-+            category: "AI",
-+            source_name: "MarkTechPost",
-+        },
-+        FeedSource {
-+            url: "https://hub.jhu.edu/topics/artificial-intelligence/rss/",
-+            category: "AI",
-+            source_name: "JHU Hub AI",
-+        },
-+        FeedSource {
-+            url: "https://hai.stanford.edu/news/feed",
-+            category: "AI",
-+            source_name: "Stanford HAI",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=foundation%20models&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - foundation models",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=mixture%20of%20experts%20llm&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - mixture of experts llm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=retrieval%20augmented%20generation&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - retrieval augmented generation",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=vector%20database%20architecture&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - vector database architecture",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=qdrant%20vector%20db&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - qdrant vector db",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=milvus%20vector%20db&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - milvus vector db",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=pinecone%20vector%20db&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - pinecone vector db",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=chroma%20vector%20db&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - chroma vector db",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=weaviate%20vector%20db&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - weaviate vector db",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=langchain%20agents&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - langchain agents",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=llamaindex%20tutorials&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - llamaindex tutorials",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20agentic%20workflows&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai agentic workflows",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20chip%20manufacturing&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai chip manufacturing",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=tsmc%20ai%20chips&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - tsmc ai chips",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=nvidia%20h200&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - nvidia h200",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=amd%20mi300x&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - amd mi300x",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=tensor%20processing%20unit&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - tensor processing unit",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=neuromorphic%20chips&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - neuromorphic chips",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=optical%20computing%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - optical computing ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=machine%20learning%20research&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - machine learning research",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=deep%20learning%20advancements&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - deep learning advancements",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=reinforcement%20learning%20from%20human%20feedback&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - reinforcement learning from human feedback",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=dpo%20ai%20alignment&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - dpo ai alignment",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20safety%20research&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai safety research",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=mechanistic%20interpretability&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - mechanistic interpretability",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=multimodal%20llm&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - multimodal llm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=vision%20language%20models&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - vision language models",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=audio%20generation%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - audio generation ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20in%20healthcare&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai in healthcare",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20in%20drug%20discovery&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai in drug discovery",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=alphafold%203&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - alphafold 3",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=open%20source%20llm&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - open source llm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=llama%203%20weights&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - llama 3 weights",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=mistral%20large&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - mistral large",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=anthropic%20claude%203&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - anthropic claude 3",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=gemini%201.5%20pro&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - gemini 1.5 pro",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=gpt-4%20architecture&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - gpt-4 architecture",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=huggingface%20transformers&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - huggingface transformers",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=peft%20fine%20tuning&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - peft fine tuning",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=lora%20fine%20tuning&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - lora fine tuning",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=qlora%20quantization&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - qlora quantization",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=gguf%20models&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - gguf models",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ollama%20local%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ollama local ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=vllm%20inference&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - vllm inference",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=tensorrt-llm&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - tensorrt-llm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20alignment%20problem&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai alignment problem",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=artificial%20general%20intelligence%20timelines&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - artificial general intelligence timelines",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20regulation%20eu%20act&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai regulation eu act",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20copyright%20lawsuits&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai copyright lawsuits",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=generative%20video%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - generative video ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=sora%20video%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - sora video ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=runway%20gen-3&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - runway gen-3",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=stable%20diffusion%20xl&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - stable diffusion xl",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=flux%20ai%20image&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - flux ai image",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=midjourney%20prompts&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - midjourney prompts",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20prompt%20engineering&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai prompt engineering",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=few-shot%20learning&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - few-shot learning",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=zero-shot%20prompting&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - zero-shot prompting",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=chain%20of%20thought%20prompting&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - chain of thought prompting",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=tree%20of%20thoughts&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - tree of thoughts",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=self-reflection%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - self-reflection ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=autonomous%20ai%20agents&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - autonomous ai agents",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=devin%20ai%20software%20engineer&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - devin ai software engineer",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=github%20copilot%20x&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - github copilot x",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=cursor%20ai%20code%20editor&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - cursor ai code editor",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20pair%20programming&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai pair programming",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=knowledge%20graphs%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - knowledge graphs ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=graph%20neural%20networks&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - graph neural networks",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=federated%20learning%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - federated learning ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=edge%20ai%20devices&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - edge ai devices",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20pc%20processors&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai pc processors",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=npus%20neural%20processing%20units&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - npus neural processing units",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=apple%20intelligence&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - apple intelligence",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=on-device%20ai&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - on-device ai",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=small%20language%20models&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - small language models",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=phi-3%20model&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - phi-3 model",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=gemma%20model%20google&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - gemma model google",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=qwen%20model%20alibaba&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - qwen model alibaba",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=yi%20model%2001&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - yi model 01",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=deepseek%20llm&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - deepseek llm",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=chatgpt%20updates&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - chatgpt updates",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20ethics%20committee&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai ethics committee",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=bias%20in%20machine%20learning&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - bias in machine learning",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=ai%20hallucination%20mitigation&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - ai hallucination mitigation",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=retrieval%20augmented%20generation%20chunking&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - retrieval augmented generation chunking",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=vector%20embeddings&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - vector embeddings",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=cosine%20similarity%20search&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - cosine similarity search",
-+        },
-+        FeedSource {
-+            url: "https://news.google.com/rss/search?q=hnsw%20algorithm&hl=en-US&gl=US&ceid=US:en",
-+            category: "AI",
-+            source_name: "Google News AI Global - hnsw algorithm",
-+        },
-         FeedSource {
-             url: "https://news.google.com/rss/search?q=agentic%20ai&hl=en-US&gl=US&ceid=US:en",
-             category: "AI",
-@@ -5117,88 +6118,561 @@ pub fn get_sources() -> Vec<FeedSource> {
+@@ -5117,88 +5116,752 @@ pub fn get_sources() -> Vec<FeedSource> {
  
      let extra_feeds = vec![
          // World
@@ -1640,10 +641,201 @@ index a77ead2..ffa7502 100644
 +        "adversarial attacks ai",
 +        "deepfake detection",
 +        "synthetic data",
++    ];
++
++    let lifestyle_id_kws = vec![
++        "fashion wanita",
++        "hijab style",
++        "resep masakan",
++        "makeup natural",
++        "ootd hijab",
++        "tren baju 2024",
++        "perawatan wajah",
++        "rambut sehat",
++        "klinik kecantikan",
++        "warteg elit",
++        "fine dining jakarta",
++        "kuliner nusantara",
++        "makanan viral",
++        "fashion pria",
++        "pakaian kasual",
++        "batik modern",
++        "kebaya modern",
++        "kopi susu gula aren",
++        "liburan jogja",
++        "jajanan pasar",
++        "sepatu lokal",
++        "tas kulit lokal",
++        "street food indonesia",
++        "parfum lokal",
++        "barbershop terbaik",
++        "restoran keluarga",
++        "cafe kekinian",
++        "tempat makan enak",
++        "gaya busana",
++        "skincare lokal",
++        "taman nasional",
++        "wisata alam",
++        "gaya rambut pria",
++        "makanan pedas",
++        "kesehatan mental",
++        "desainer indonesia",
++        "wisata kuliner bandung",
++        "review makanan",
++        "kuliner surabaya",
++        "tiket pesawat promo",
++        "travel vlogger",
++        "meditasi",
++        "gunung bromo",
++        "wellness retreat",
++        "camping ground",
++        "desa wisata",
++        "desain interior rumah",
++        "yoga pemula",
++        "staycation jakarta",
++        "pantai indah",
++        "dekorasi kamar",
++        "apartemen studio",
++        "olahraga lari",
++        "gym jakarta",
++        "wisata bali",
++        "minimalisme",
++        "villa puncak",
++        "glamping",
++        "tempat wisata",
++        "hotel murah",
++        "diet sehat",
++        "konser musik",
++        "festival musik",
++        "makanan organik",
++        "gaya hidup sehat",
++        "sepeda lipat",
++        "anjing ras",
++        "parenting indonesia",
++        "kucing peliharaan",
++        "investasi milenial",
++        "tanaman hias",
++        "frugal living",
++        "aquascape",
++        "hobi fotografi",
++        "rumah minimalis",
++        "produktivitas",
++        "hubungan suami istri",
++        "work life balance",
++        "keuangan pribadi",
++        "psikologi anak",
++        "furniture kayu",
++        "kencan romantis",
++        "film bioskop",
++        "drakor terbaru",
++        "trend masa kini",
++        "series netflix",
++        "tips gaya hidup",
++        "perawatan kulit",
++        "resep mudah",
++        "wisata edukasi",
++        "trend rambut",
++        "wisata budaya",
++        "gaya hidup sehat",
++        "inspirasi ootd",
++        "outfit of the day",
++    ];
++
++    let lifestyle_us_kws = vec![
++        "milan fashion week",
++        "vogue trends",
++        "paris fashion week",
++        "streetwear fashion",
++        "haute couture",
++        "menswear trends",
++        "vintage clothing",
++        "luxury brands",
++        "sneaker culture",
++        "anti-aging tips",
++        "korean skincare",
++        "makeup tutorial",
++        "clean beauty",
++        "fragrance reviews",
++        "curly hair tips",
++        "nail art trends",
++        "coffee culture",
++        "wine tasting",
++        "craft beer",
++        "baking recipes",
++        "budget travel",
++        "backpacking europe",
++        "beach resorts",
++        "michelin star restaurants",
++        "airbnb finds",
++        "keto diet",
++        "hiking trails",
++        "ski resorts",
++        "cruise ships",
++        "mindfulness",
++        "crossfit",
++        "sustainable fashion",
++        "home gym",
++        "marathon training",
++        "vegan recipes",
++        "haircare routine",
++        "interior design trends",
++        "dermatologist tips",
++        "skincare routine",
++        "mediterranean diet",
++        "food photography",
++        "diy home decor",
++        "smart home gadgets",
++        "pet care",
++        "houseplants",
++        "dog training",
++        "healthy snacks",
++        "japan travel",
++        "solo travel",
++        "luxury travel",
++        "national parks",
++        "sleep hygiene",
++        "boutique hotels",
++        "pilates workout",
++        "travel guide",
++        "weddings",
++        "mid-century modern",
++        "celebrity style",
++        "mental health awareness",
++        "blockbuster movies",
++        "road trip ideas",
++        "home organization",
++        "bestselling books",
++        "scandinavian design",
++        "plant-based diet",
++        "biohacking",
++        "holistic health",
++        "cat behavior",
++        "digital nomad",
++        "fire movement",
++        "personal finance",
++        "habit tracking",
++        "side hustle",
++        "relationship advice",
++        "modern dating",
++        "time management",
++        "wellness journey",
++        "productivity tips",
++        "child development",
++        "indie music",
++        "marriage counseling",
++        "daily routines",
++        "skin care",
++        "fashion week",
++        "healthy lifestyle",
++        "lifestyle trends",
++        "pop culture",
++        "cultural travel",
++        "outfit inspiration",
++        "hair trends",
      ];
  
      let categories_kws = vec![
-@@ -5213,9 +6687,15 @@ pub fn get_sources() -> Vec<FeedSource> {
+@@ -5213,9 +5876,15 @@ pub fn get_sources() -> Vec<FeedSource> {
          for kw in kws {
              let encoded = url_encode(kw);
              let url_str = if cat == "Indonesia" {
@@ -1660,5 +852,98 @@ index a77ead2..ffa7502 100644
 +                )
              };
              let source_name_str = format!("Google News - {}", kw);
+ 
+@@ -5227,6 +5896,92 @@ pub fn get_sources() -> Vec<FeedSource> {
+         }
+     }
+ 
++    for kw in lifestyle_id_kws {
++        let encoded = url_encode(kw);
++        let url_str = format!(
++            "https://news.google.com/rss/search?q={}&hl=id&gl=ID&ceid=ID:id",
++            encoded
++        );
++        let source_name_str = format!("Google News - {}", kw);
++
++        sources.push(FeedSource {
++            url: Box::leak(url_str.into_boxed_str()),
++            category: "Lifestyle",
++            source_name: Box::leak(source_name_str.into_boxed_str()),
++        });
++    }
++
++    for kw in lifestyle_us_kws {
++        let encoded = url_encode(kw);
++        let url_str = format!(
++            "https://news.google.com/rss/search?q={}&hl=en-US&gl=US&ceid=US:en",
++            encoded
++        );
++        let source_name_str = format!("Google News - {}", kw);
++
++        sources.push(FeedSource {
++            url: Box::leak(url_str.into_boxed_str()),
++            category: "Lifestyle",
++            source_name: Box::leak(source_name_str.into_boxed_str()),
++        });
++    }
++
++    sources.push(FeedSource {
++        url: Box::leak("https://rss.nytimes.com/services/xml/rss/nyt/FashionandStyle.xml".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("NYT Fashion".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://rss.nytimes.com/services/xml/rss/nyt/Travel.xml".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("NYT Travel".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://rss.nytimes.com/services/xml/rss/nyt/DiningandWine.xml".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("NYT Food".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://www.vogue.com/feed/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Vogue".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://www.wired.com/feed/category/culture/latest/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Wired Culture".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://food.detik.com/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Detik Food".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://www.antaranews.com/rss/lifestyle.xml".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Antara Lifestyle".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://health.detik.com/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Detik Health".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://travel.detik.com/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Detik Travel".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://wolipop.detik.com/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("Detik Wolipop".into()),
++    });
++    sources.push(FeedSource {
++        url: Box::leak("https://www.cnnindonesia.com/gaya-hidup/rss".into()),
++        category: "Lifestyle",
++        source_name: Box::leak("CNN Indonesia Gaya Hidup".into()),
++    });
++
+     sources
+ }
  
 
