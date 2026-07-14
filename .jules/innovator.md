@@ -2,3 +2,7 @@
 **Feature Expansion Gap:** Need to add 200 verified active RSS feed sources for the "Environment" topic, with a 50/50 mix of global and Indonesian sources.
 **Integration Obstacle:** The codebase hardcodes categories and feed generations in `src/sources.rs`. We must extend `get_sources` and `get_categories` manually.
 **Modular Design Strategy:** Created a python script to dynamically check RSS feeds in parallel (both direct RSS and Google News search queries) before modifying `src/sources.rs` to guarantee that all injected feeds respond with a 200 OK. Modified `get_sources` to include our verified direct feeds and google search keyword feeds. Also updated `get_categories` to include "Environment".
+## 2024-10-27 - Static feed population for large datasets
+**Feature Expansion Gap:** Adding 200 hardcoded news feeds specifically for a single category to complement dynamic feed generation without causing side effects.
+**Integration Obstacle:** Injecting hundreds of `FeedSource` structs containing `&'static str` fields. Using dynamic `.to_string().into_boxed_str()` via `Box::leak` at runtime for static literal strings introduces memory leaks because it executes on every function invocation.
+**Modular Design Strategy:** Isolated all 200 feeds into static `sources.push` instructions at the end of the `get_sources` method. Used strict static literal mapping (avoiding runtime `Box::leak` allocations for `&'static str` literals entirely). Ensuring edits are constrained strictly to the instructed file by rejecting multi-file formatting passes during pre-commit.
