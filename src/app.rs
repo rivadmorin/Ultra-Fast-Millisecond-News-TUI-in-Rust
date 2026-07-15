@@ -8,13 +8,10 @@ pub enum AppEvent {
     Tick,
     Input(crossterm::event::KeyEvent),
     DbResult(Vec<NewsItem>),
-    MarketsResult {
-        cryptos: Vec<crate::markets::CryptoPrice>,
-        stocks: Vec<crate::markets::StockIndex>,
-        polymarkets: Vec<crate::markets::PredictionMarket>,
-    },
     BriefResult(crate::intel::Brief),
     WeatherResult(crate::weather::WeatherData),
+    P2pNewsReceived(NewsItem),
+    P2pPeersUpdated,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -23,7 +20,6 @@ pub enum ViewMode {
     Reading,
     Settings,
     Insights,
-    Markets,
     Brief,
 }
 
@@ -38,6 +34,8 @@ pub enum SettingsField {
     Theme,
     DatabaseCleanup,
     DatabaseVacuum,
+    DatabaseClear,
+    P2pTestConnection,
     AddGoogleAlert,
     AddCustomFeedUrl,
     AddCustomFeedName,
@@ -49,51 +47,26 @@ pub enum SettingsField {
     AiBaseUrl,
     WeatherLatitude,
     WeatherLongitude,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[allow(dead_code)]
-pub enum ThreatLevel {
-    Info = 0,
-    Low = 1,
-    Medium = 2,
-    High = 3,
-    Critical = 4,
-}
-
-pub fn classify_threat(title: &str) -> ThreatLevel {
-    let title_lower = title.to_lowercase();
-    let critical_kws = ["nuclear", "missile strike", "war declared", "invasion", "airstrike kills", "coup", "assassination", "mass casualty", "chemical weapon", "dirty bomb", "martial law", "genocide"];
-    let high_kws = ["attack", "bombing", "explosion", "shooting", "killed", "hostage", "terrorist", "conflict", "offensive", "troops deployed", "sanctions", "ceasefire", "escalation", "warship", "military exercises", "earthquake", "tsunami", "hurricane", "typhoon", "flood kills", "wildfire", "eruption", "catastrophic"];
-    let medium_kws = ["election", "protest", "crisis", "emergency", "shutdown", "impeachment", "indicted", "arrested", "detained", "expelled"];
-
-    for kw in &critical_kws {
-        if title_lower.contains(kw) {
-            return ThreatLevel::Critical;
-        }
-    }
-    for kw in &high_kws {
-        if title_lower.contains(kw) {
-            return ThreatLevel::High;
-        }
-    }
-    for kw in &medium_kws {
-        if title_lower.contains(kw) {
-            return ThreatLevel::Medium;
-        }
-    }
-    ThreatLevel::Info
+    AdFilterEnabled,
+    FilterKeywords,
+    P2pLoadSharing,
 }
 
 pub struct InsightsData {
     pub top_keywords: Vec<(String, usize)>,
     pub top_sources: Vec<(String, usize)>,
-    pub time_distribution: [usize; 24],
     pub category_counts: Vec<(String, usize)>,
     pub feed_health: (usize, usize),
     pub ingestion_rate: (f64, usize),
     pub db_size_bytes: u64,
-    pub threat_distribution: [usize; 4], // [Info, Medium, High, Critical]
+    pub local_ip: String,
+    pub network_type: String,
+    pub average_latency_ms: u64,
+    pub active_peers: Vec<String>,
+    pub local_peer_id: String,
+    pub listen_addresses: Vec<String>,
+    pub p2p_sent: usize,
+    pub p2p_recv: usize,
 }
 
 pub struct App {
@@ -118,6 +91,7 @@ pub struct App {
     pub settings_edit_mode: bool,
     pub settings_edit_buffer: String,
     pub settings_selected_keyword_idx: usize,
+    pub settings_selected_filter_keyword_idx: usize,
     pub category_counts: std::collections::HashMap<&'static str, usize>,
     pub total_sources: usize,
     pub insights_data: Option<InsightsData>,
@@ -127,15 +101,18 @@ pub struct App {
     pub custom_sources_list: Vec<(String, String, String)>,
     pub selected_custom_source_idx: usize,
     pub settings_error_msg: Option<String>,
+    pub settings_success_msg: Option<String>,
+    pub settings_confirm_clear_db: bool,
+    pub local_peer_id: String,
+    pub cached_selected_category: usize,
+    pub cached_search_query: String,
+    pub cached_show_highlights_only: bool,
     pub custom_feed_url: String,
     pub custom_feed_name: String,
     pub custom_feed_cat: String,
     pub highlight_unread_counts: std::collections::HashMap<String, usize>,
     pub event_tx: Option<tokio::sync::mpsc::UnboundedSender<AppEvent>>,
     pub category_cache: std::collections::HashMap<String, Vec<NewsItem>>,
-    pub market_cryptos: Vec<crate::markets::CryptoPrice>,
-    pub market_stocks: Vec<crate::markets::StockIndex>,
-    pub market_polymarkets: Vec<crate::markets::PredictionMarket>,
     pub ai_brief: Option<crate::intel::Brief>,
     pub weather_data: Option<crate::weather::WeatherData>,
 }
@@ -176,6 +153,7 @@ impl App {
             settings_edit_mode: false,
             settings_edit_buffer: String::new(),
             settings_selected_keyword_idx: 0,
+            settings_selected_filter_keyword_idx: 0,
             category_counts,
             total_sources,
             insights_data: None,
@@ -185,28 +163,55 @@ impl App {
             custom_sources_list: Vec::new(),
             selected_custom_source_idx: 0,
             settings_error_msg: None,
+            settings_success_msg: None,
+            settings_confirm_clear_db: false,
+            local_peer_id: crate::p2p::get_or_create_keypair().public().to_peer_id().to_string(),
+            cached_selected_category: 9999,
+            cached_search_query: String::new(),
+            cached_show_highlights_only: false,
             custom_feed_url: String::new(),
             custom_feed_name: String::new(),
             custom_feed_cat: String::new(),
             highlight_unread_counts,
             event_tx: None,
             category_cache: std::collections::HashMap::new(),
-            market_cryptos: Vec::new(),
-            market_stocks: Vec::new(),
-            market_polymarkets: Vec::new(),
             ai_brief: None,
             weather_data: None,
         }
     }
+}
 
+
+
+fn get_local_ip() -> String {
+    if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") {
+        if socket.connect("8.8.8.8:80").is_ok() {
+            if let Ok(local_addr) = socket.local_addr() {
+                return local_addr.ip().to_string();
+            }
+        }
+    }
+    "127.0.0.1".to_string()
+}
+
+fn get_network_type(ip: &str) -> String {
+    if ip == "127.0.0.1" {
+        "Loopback/Offline".to_string()
+    } else if ip.starts_with("192.168.") || ip.starts_with("10.") || ip.starts_with("172.16.") {
+        "LAN/WiFi (Private)".to_string()
+    } else {
+        "WAN/Cellular (Public)".to_string()
+    }
+}
+
+impl App {
     pub fn load_insights_data(&mut self) {
-        if let (Ok(titles), Ok(cat_counts), Ok(sources), Ok(health), Ok(rate), Ok(time_dist)) = (
+        if let (Ok(titles), Ok(cat_counts), Ok(sources), Ok(health), Ok(rate)) = (
             self.db.get_recent_titles(2000),
             self.db.get_category_counts(),
             self.db.get_top_sources(5),
             self.db.get_feed_health_stats(),
             self.db.get_ingestion_rate_stats(),
-            self.db.get_hourly_distribution(),
         ) {
             let stopwords: std::collections::HashSet<&str> = [
                 "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah",
@@ -223,14 +228,7 @@ impl App {
             .collect();
 
             let mut word_counts = std::collections::HashMap::new();
-            let mut threat_distribution = [0; 4];
             for title in &titles {
-                match classify_threat(title) {
-                    ThreatLevel::Critical => threat_distribution[3] += 1,
-                    ThreatLevel::High => threat_distribution[2] += 1,
-                    ThreatLevel::Medium => threat_distribution[1] += 1,
-                    _ => threat_distribution[0] += 1,
-                }
                 for word in title.split_whitespace() {
                     let cleaned: String = word
                         .chars()
@@ -250,30 +248,45 @@ impl App {
 
             let db_size_bytes = self.db.get_db_size().unwrap_or(0);
 
+            // Network Diagnostics
+            let local_ip = get_local_ip();
+            let network_type = get_network_type(&local_ip);
+            let average_latency_ms = self.db.get_average_latency().unwrap_or(0);
+
+            let active_peers = {
+                let peers = crate::p2p::ACTIVE_PEER_IDS.lock().unwrap();
+                peers.iter().map(|id| id.to_string()).collect()
+            };
+
+            let listen_addresses = {
+                if let Ok(addrs) = crate::p2p::LISTEN_ADDRESSES.lock() {
+                    addrs.clone()
+                } else {
+                    Vec::new()
+                }
+            };
+            let p2p_sent = crate::p2p::GOSSIPSUB_SENT_COUNT.load(std::sync::atomic::Ordering::Relaxed);
+            let p2p_recv = crate::p2p::GOSSIPSUB_RECV_COUNT.load(std::sync::atomic::Ordering::Relaxed);
+
             self.insights_data = Some(InsightsData {
                 top_keywords,
                 top_sources: sources,
-                time_distribution: time_dist,
                 category_counts: cat_counts,
                 feed_health: health,
                 ingestion_rate: rate,
                 db_size_bytes,
-                threat_distribution,
+                local_ip,
+                network_type,
+                average_latency_ms,
+                active_peers,
+                local_peer_id: self.local_peer_id.clone(),
+                listen_addresses,
+                p2p_sent,
+                p2p_recv,
             });
         }
     }
 
-    pub fn fetch_markets_async(&mut self) {
-        if let Some(tx) = &self.event_tx {
-            let tx_clone = tx.clone();
-            tokio::spawn(async move {
-                let cryptos = crate::markets::fetch_cryptos().await.unwrap_or_default();
-                let stocks = crate::markets::fetch_stocks().await.unwrap_or_default();
-                let polymarkets = crate::markets::fetch_polymarkets().await.unwrap_or_default();
-                let _ = tx_clone.send(AppEvent::MarketsResult { cryptos, stocks, polymarkets });
-            });
-        }
-    }
 
     pub fn fetch_weather_async(&mut self) {
         if let Some(tx) = &self.event_tx {
@@ -302,6 +315,22 @@ impl App {
     }
 
     fn fetch_items_from_db(&mut self) {
+        let current_change = self.db.get_change_count();
+        if self.last_db_change == current_change
+            && self.cached_selected_category == self.selected_category
+            && self.cached_search_query == self.search_query
+            && self.cached_show_highlights_only == self.show_highlights_only
+        {
+            // Cache Hit: Bypass SQLite query entirely!
+            return;
+        }
+
+        // Cache Miss: Update memoization keys
+        self.last_db_change = current_change;
+        self.cached_selected_category = self.selected_category;
+        self.cached_search_query = self.search_query.clone();
+        self.cached_show_highlights_only = self.show_highlights_only;
+
         let cat = if self.categories[self.selected_category] == "All" {
             None
         } else {
@@ -446,6 +475,36 @@ impl App {
                             }
                             let _ = self.config.save();
                         }
+                        SettingsField::FilterKeywords => {
+                            if self.settings_selected_filter_keyword_idx
+                                < self.config.filter_keywords.len()
+                            {
+                                if self.settings_edit_buffer.is_empty() {
+                                    self.config
+                                        .filter_keywords
+                                        .remove(self.settings_selected_filter_keyword_idx);
+                                    if self.settings_selected_filter_keyword_idx
+                                        >= self.config.filter_keywords.len()
+                                        && self.settings_selected_filter_keyword_idx > 0
+                                    {
+                                        self.settings_selected_filter_keyword_idx -= 1;
+                                    }
+                                } else {
+                                    self.config.filter_keywords
+                                        [self.settings_selected_filter_keyword_idx] =
+                                        self.settings_edit_buffer.clone();
+                                }
+                            } else {
+                                if !self.settings_edit_buffer.is_empty() {
+                                    self.config
+                                        .filter_keywords
+                                        .push(self.settings_edit_buffer.clone());
+                                    self.settings_selected_filter_keyword_idx =
+                                        self.config.filter_keywords.len() - 1;
+                                }
+                            }
+                            let _ = self.config.save();
+                        }
                         SettingsField::AiSearchPrefix => {
                             self.config.ai_search_prefix = self.settings_edit_buffer.clone();
                             let _ = self.config.save();
@@ -484,7 +543,7 @@ impl App {
                                 self.settings_error_msg = Some(
                                     "Error: Keyword cannot be empty! Example: 'mutasi polri'"
                                         .to_string(),
-                                );
+                               );
                                 self.settings_edit_mode = true;
                             } else {
                                 let encoded = url_encode(&keyword);
@@ -628,9 +687,16 @@ impl App {
         }
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('c') => {
-                self.view_mode = ViewMode::Main;
+                if self.settings_confirm_clear_db {
+                    self.settings_confirm_clear_db = false;
+                    self.settings_success_msg = Some("[INFO] Database clear cancelled.".to_string());
+                } else {
+                    self.view_mode = ViewMode::Main;
+                }
             }
             KeyCode::Down | KeyCode::Char('j') => {
+                self.settings_success_msg = None;
+                self.settings_error_msg = None;
                 self.settings_selected_field = match self.settings_selected_field {
                     SettingsField::Keywords => SettingsField::AiSearchPrefix,
                     SettingsField::AiSearchPrefix => SettingsField::FetchIntervalActive,
@@ -640,7 +706,9 @@ impl App {
                     SettingsField::ActiveHoursEnd => SettingsField::Theme,
                     SettingsField::Theme => SettingsField::DatabaseCleanup,
                     SettingsField::DatabaseCleanup => SettingsField::DatabaseVacuum,
-                    SettingsField::DatabaseVacuum => SettingsField::AddGoogleAlert,
+                    SettingsField::DatabaseVacuum => SettingsField::DatabaseClear,
+                    SettingsField::DatabaseClear => SettingsField::P2pTestConnection,
+                    SettingsField::P2pTestConnection => SettingsField::AddGoogleAlert,
                     SettingsField::AddGoogleAlert => SettingsField::AddCustomFeedUrl,
                     SettingsField::AddCustomFeedUrl => SettingsField::AddCustomFeedName,
                     SettingsField::AddCustomFeedName => SettingsField::AddCustomFeedCat,
@@ -651,11 +719,20 @@ impl App {
                     SettingsField::AiModel => SettingsField::AiBaseUrl,
                     SettingsField::AiBaseUrl => SettingsField::WeatherLatitude,
                     SettingsField::WeatherLatitude => SettingsField::WeatherLongitude,
-                    SettingsField::WeatherLongitude => SettingsField::WeatherLongitude,
+                    SettingsField::WeatherLongitude => SettingsField::AdFilterEnabled,
+                    SettingsField::AdFilterEnabled => SettingsField::FilterKeywords,
+                    SettingsField::FilterKeywords => SettingsField::P2pLoadSharing,
+                    SettingsField::P2pLoadSharing => SettingsField::Keywords,
                 };
             }
             KeyCode::Up | KeyCode::Char('k') => {
+                self.settings_success_msg = None;
+                self.settings_error_msg = None;
                 self.settings_selected_field = match self.settings_selected_field {
+                    SettingsField::Keywords => SettingsField::P2pLoadSharing,
+                    SettingsField::P2pLoadSharing => SettingsField::FilterKeywords,
+                    SettingsField::FilterKeywords => SettingsField::AdFilterEnabled,
+                    SettingsField::AdFilterEnabled => SettingsField::WeatherLongitude,
                     SettingsField::WeatherLongitude => SettingsField::WeatherLatitude,
                     SettingsField::WeatherLatitude => SettingsField::AiBaseUrl,
                     SettingsField::AiBaseUrl => SettingsField::AiModel,
@@ -666,7 +743,9 @@ impl App {
                     SettingsField::AddCustomFeedCat => SettingsField::AddCustomFeedName,
                     SettingsField::AddCustomFeedName => SettingsField::AddCustomFeedUrl,
                     SettingsField::AddCustomFeedUrl => SettingsField::AddGoogleAlert,
-                    SettingsField::AddGoogleAlert => SettingsField::DatabaseVacuum,
+                    SettingsField::AddGoogleAlert => SettingsField::P2pTestConnection,
+                    SettingsField::P2pTestConnection => SettingsField::DatabaseClear,
+                    SettingsField::DatabaseClear => SettingsField::DatabaseVacuum,
                     SettingsField::DatabaseVacuum => SettingsField::DatabaseCleanup,
                     SettingsField::DatabaseCleanup => SettingsField::Theme,
                     SettingsField::Theme => SettingsField::ActiveHoursEnd,
@@ -675,13 +754,16 @@ impl App {
                     SettingsField::FetchIntervalIdle => SettingsField::FetchIntervalActive,
                     SettingsField::FetchIntervalActive => SettingsField::AiSearchPrefix,
                     SettingsField::AiSearchPrefix => SettingsField::Keywords,
-                    SettingsField::Keywords => SettingsField::Keywords,
                 };
             }
             KeyCode::Right | KeyCode::Char('l') => {
                 if self.settings_selected_field == SettingsField::Keywords {
                     if self.settings_selected_keyword_idx < self.config.highlight_keywords.len() {
                         self.settings_selected_keyword_idx += 1;
+                    }
+                } else if self.settings_selected_field == SettingsField::FilterKeywords {
+                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len() {
+                        self.settings_selected_filter_keyword_idx += 1;
                     }
                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
                     if !self.custom_sources_list.is_empty()
@@ -695,6 +777,10 @@ impl App {
                 if self.settings_selected_field == SettingsField::Keywords {
                     if self.settings_selected_keyword_idx > 0 {
                         self.settings_selected_keyword_idx -= 1;
+                    }
+                } else if self.settings_selected_field == SettingsField::FilterKeywords {
+                    if self.settings_selected_filter_keyword_idx > 0 {
+                        self.settings_selected_filter_keyword_idx -= 1;
                     }
                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
                     if self.selected_custom_source_idx > 0 {
@@ -712,6 +798,24 @@ impl App {
                     } else {
                         self.settings_edit_buffer.clear();
                     }
+                }
+                SettingsField::FilterKeywords => {
+                    self.settings_edit_mode = true;
+                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len() {
+                        self.settings_edit_buffer = self.config.filter_keywords
+                            [self.settings_selected_filter_keyword_idx]
+                            .clone();
+                    } else {
+                        self.settings_edit_buffer.clear();
+                    }
+                }
+                SettingsField::AdFilterEnabled => {
+                    self.config.ad_filter_enabled = !self.config.ad_filter_enabled;
+                    let _ = self.config.save();
+                }
+                SettingsField::P2pLoadSharing => {
+                    self.config.p2p_load_sharing_enabled = !self.config.p2p_load_sharing_enabled;
+                    let _ = self.config.save();
                 }
                 SettingsField::AiSearchPrefix => {
                     self.settings_edit_mode = true;
@@ -745,13 +849,69 @@ impl App {
                 }
                 SettingsField::DatabaseCleanup => {
                     let policy = self.config.retention.clone();
-                    let _ = self.db.cleanup_old_data(&policy);
+                    match self.db.cleanup_old_data(&policy) {
+                        Ok(deleted) => {
+                            self.settings_success_msg = Some(format!("[SUCCESS] Database cleanup deleted {} old records!", deleted));
+                        }
+                        Err(e) => {
+                            self.settings_error_msg = Some(format!("Cleanup error: {}", e));
+                        }
+                    }
                     if let Ok(stats) = self.db.get_stats() {
                         self.stats = stats;
                     }
                 }
                 SettingsField::DatabaseVacuum => {
-                    let _ = self.db.vacuum();
+                    match self.db.vacuum() {
+                        Ok(_) => {
+                            self.settings_success_msg = Some("[SUCCESS] Database vacuum completed successfully!".to_string());
+                        }
+                        Err(e) => {
+                            self.settings_error_msg = Some(format!("Vacuum error: {}", e));
+                        }
+                    }
+                }
+                SettingsField::DatabaseClear => {
+                    if self.settings_confirm_clear_db {
+                        match self.db.clear_all_news() {
+                            Ok(_) => {
+                                self.settings_success_msg = Some("[SUCCESS] All news items cleared from database!".to_string());
+                                self.fetch_items_from_db();
+                            }
+                            Err(e) => {
+                                self.settings_error_msg = Some(format!("Clear database error: {}", e));
+                            }
+                        }
+                        self.settings_confirm_clear_db = false;
+                        if let Ok(stats) = self.db.get_stats() {
+                            self.stats = stats;
+                        }
+                    } else {
+                        self.settings_confirm_clear_db = true;
+                    }
+                }
+                SettingsField::P2pTestConnection => {
+                    let active_peers_count = {
+                        if let Ok(peers) = crate::p2p::ACTIVE_PEER_IDS.lock() {
+                            peers.len()
+                        } else {
+                            0
+                        }
+                    };
+
+                    let mock_ping = crate::db::NewsItem {
+                        url: format!("https://example.com/p2p-ping-{}", chrono::Utc::now().timestamp_millis()),
+                        title: "PING_TEST".to_string(),
+                        description: Some("Diagnostic Ping".to_string()),
+                        category: "debug".to_string(),
+                        timestamp: chrono::Utc::now().timestamp(),
+                        source: "Diagnostics".to_string(),
+                        formatted_time: String::new(),
+                        formatted_source: String::new(),
+                        read: false,
+                    };
+                    crate::p2p::publish_news_item(&mock_ping);
+                    self.settings_success_msg = Some(format!("[SUCCESS] P2P Ping sent to Gossipsub mesh. Connected peers: {}", active_peers_count));
                 }
                 SettingsField::AddGoogleAlert => {
                     self.settings_edit_mode = true;
@@ -841,6 +1001,21 @@ impl App {
                         let _ = self.config.save();
                         self.update_highlight_counts();
                     }
+                } else if self.settings_selected_field == SettingsField::FilterKeywords
+                    && !self.config.filter_keywords.is_empty()
+                {
+                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len() {
+                        self.config
+                            .filter_keywords
+                            .remove(self.settings_selected_filter_keyword_idx);
+                        if self.settings_selected_filter_keyword_idx
+                            >= self.config.filter_keywords.len()
+                            && self.settings_selected_filter_keyword_idx > 0
+                        {
+                            self.settings_selected_filter_keyword_idx -= 1;
+                        }
+                        let _ = self.config.save();
+                    }
                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
                     if !self.custom_sources_list.is_empty()
                         && self.selected_custom_source_idx < self.custom_sources_list.len()
@@ -909,11 +1084,6 @@ impl App {
                 return;
             }
             if key.code == KeyCode::Char('2') {
-                self.view_mode = ViewMode::Markets;
-                self.fetch_markets_async();
-                return;
-            }
-            if key.code == KeyCode::Char('3') {
                 self.view_mode = ViewMode::Brief;
                 if let Some(b) = crate::intel::load_cached_brief() {
                     self.ai_brief = Some(b);
@@ -944,7 +1114,7 @@ impl App {
             return;
         }
 
-        if self.view_mode == ViewMode::Markets || self.view_mode == ViewMode::Brief {
+        if self.view_mode == ViewMode::Brief {
             match key.code {
                 KeyCode::Esc | KeyCode::Char('q') => {
                     self.view_mode = ViewMode::Main;
@@ -1102,8 +1272,10 @@ impl App {
                                 let fetch_result =
                                     crate::scraper::Scraper::fetch_raw(&final_url).await;
                                 let mut fetch_success = false;
+                                let mut latency = 0;
                                 match fetch_result {
-                                    Ok(bytes) => {
+                                    Ok((bytes, lat)) => {
+                                        latency = lat;
                                         let cursor = std::io::Cursor::new(bytes);
                                         if let Ok(feed) = feed_rs::parser::parse(cursor) {
                                             fetch_success = true;
@@ -1167,7 +1339,7 @@ impl App {
                                     }
                                     _ => {}
                                 }
-                                let _ = db.update_feed_status(&url, &source_name, fetch_success);
+                                let _ = db.update_feed_status(&url, &source_name, fetch_success, latency);
                             }
                         })
                         .buffer_unordered(8)
@@ -1262,4 +1434,52 @@ fn url_encode(s: &str) -> String {
         }
     }
     encoded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_query_memoization_cache() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_memo.db");
+        let db = Arc::new(Db::new(&db_path).expect("Failed to open db"));
+        let config = Config::default();
+
+        let mut app = App::new(db.clone(), config);
+        app.categories = vec!["All", "Indonesia"];
+
+        // Initially cache keys are blank
+        assert_ne!(app.last_db_change, db.get_change_count());
+
+        // Perform first fetch
+        app.fetch_items_from_db();
+        let first_change_time = app.last_db_change;
+        assert_eq!(first_change_time, db.get_change_count());
+
+        // Call again with no changes, should hit cache and NOT update last_db_change
+        app.fetch_items_from_db();
+        assert_eq!(app.last_db_change, first_change_time);
+
+        // Perform insert to increase change counter
+        let item = NewsItem {
+            url: "https://example.com/memo-test".to_string(),
+            title: "Memo Test".to_string(),
+            description: None,
+            category: "All".to_string(),
+            timestamp: 1234567890,
+            source: "Test".to_string(),
+            formatted_time: String::new(),
+            formatted_source: String::new(),
+            read: false,
+        };
+        db.insert_item(item).unwrap();
+        assert_ne!(db.get_change_count(), first_change_time);
+
+        // Call fetch_items_from_db again, should cache miss and update last_db_change
+        app.fetch_items_from_db();
+        assert_eq!(app.last_db_change, db.get_change_count());
+    }
 }

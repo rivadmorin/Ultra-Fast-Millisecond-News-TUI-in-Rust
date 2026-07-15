@@ -37,7 +37,7 @@ pub struct Db {
     pub db_path: std::path::PathBuf,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct NewsItem {
     pub title: String,
     pub source: String,
@@ -71,6 +71,7 @@ impl Db {
             .build(write_manager)?;
 
         let write_conn = write_pool.get()?;
+        let _ = write_conn.execute("PRAGMA auto_vacuum = INCREMENTAL;", []);
 
         write_conn.execute(
             "CREATE TABLE IF NOT EXISTS news (
@@ -88,6 +89,17 @@ impl Db {
 
         // Safely add the column if it was created with an older schema
         let _ = write_conn.execute("ALTER TABLE news ADD COLUMN read INTEGER DEFAULT 0", []);
+
+        // Run migration to trim titles/descriptions and replace empty titles (handling spaces, tabs, newlines, and carriage returns)
+        // This is done BEFORE FTS5 virtual table & triggers exist, avoiding FTS5 corruption during early updates.
+        let trim_chars = "char(10) || char(13) || ' ' || char(9)";
+        let update_title_query = format!("UPDATE news SET title = trim(title, {0}) WHERE title != trim(title, {0});", trim_chars);
+        let replace_empty_title_query = format!("UPDATE news SET title = 'No Title' WHERE trim(title, {}) = '';", trim_chars);
+        let update_desc_query = format!("UPDATE news SET description = trim(description, {0}) WHERE description != trim(description, {0});", trim_chars);
+        
+        write_conn.execute(&update_title_query, [])?;
+        write_conn.execute(&replace_empty_title_query, [])?;
+        write_conn.execute(&update_desc_query, [])?;
 
         // Setup FTS5 virtual table
         write_conn.execute(
@@ -137,10 +149,14 @@ impl Db {
                 url TEXT PRIMARY KEY,
                 source_name TEXT NOT NULL,
                 last_success INTEGER NOT NULL,
-                last_fetch_time INTEGER NOT NULL
+                last_fetch_time INTEGER NOT NULL,
+                last_latency_ms INTEGER DEFAULT 0
             )",
             [],
         )?;
+
+        // Alter table to add last_latency_ms if older DB exists
+        let _ = write_conn.execute("ALTER TABLE feed_status ADD COLUMN last_latency_ms INTEGER DEFAULT 0", []);
 
         write_conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_timestamp ON news (timestamp)",
@@ -154,6 +170,11 @@ impl Db {
             "CREATE INDEX IF NOT EXISTS idx_category_timestamp ON news (category, timestamp)",
             [],
         )?;
+        write_conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_source ON news (source)",
+            [],
+        )?;
+
 
         // Rebuild FTS5 table index if empty but main table has items
         let count: i64 = write_conn.query_row("SELECT count(*) FROM news", [], |r| r.get(0))?;
@@ -197,12 +218,28 @@ impl Db {
             )?;
 
             for item in items {
+                let trimmed_title = item.title.trim();
+                let title = if trimmed_title.is_empty() {
+                    "No Title".to_string()
+                } else {
+                    trimmed_title.to_string()
+                };
+
+                let description = item.description.as_ref().map(|d| {
+                    let td = d.trim();
+                    if td.is_empty() {
+                        None
+                    } else {
+                        Some(td.to_string())
+                    }
+                }).flatten();
+
                 let res = stmt.execute(params![
-                    item.title,
+                    title,
                     item.source,
                     item.category,
                     item.url,
-                    item.description,
+                    description,
                     item.timestamp,
                 ])?;
                 count += res;
@@ -215,6 +252,11 @@ impl Db {
         }
         Ok(count)
     }
+
+    pub fn insert_item(&self, item: NewsItem) -> Result<usize> {
+        self.insert_items(&[item])
+    }
+
 
     pub fn get_latest_items(
         &self,
@@ -318,8 +360,17 @@ impl Db {
 
     pub fn vacuum(&self) -> Result<()> {
         let conn = self.write_pool.get()?;
-        conn.execute("VACUUM", [])?;
-        info!("Database vacuumed");
+        conn.execute("PRAGMA incremental_vacuum(5000)", [])?;
+        info!("Database incremental vacuum completed");
+        Ok(())
+    }
+
+    pub fn clear_all_news(&self) -> Result<()> {
+        let conn = self.write_pool.get()?;
+        conn.execute("DELETE FROM news", [])?;
+        conn.execute("INSERT INTO news_fts(news_fts) VALUES('rebuild')", [])?;
+        self.increment_change_counter();
+        info!("All news and FTS5 indices cleared");
         Ok(())
     }
 
@@ -338,21 +389,22 @@ impl Db {
         Ok((count, sources))
     }
 
-    pub fn update_feed_status(&self, url: &str, source_name: &str, success: bool) -> Result<()> {
+    pub fn update_feed_status(&self, url: &str, source_name: &str, success: bool, latency_ms: u64) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
         {
             let mut stmt = conn.prepare_cached(
-                "INSERT OR REPLACE INTO feed_status (url, source_name, last_success, last_fetch_time)
-                 VALUES (?1, ?2, ?3, ?4)"
+                "INSERT OR REPLACE INTO feed_status (url, source_name, last_success, last_fetch_time, last_latency_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5)"
             )?;
             let success_val = if success { 1i64 } else { 0i64 };
             let now = Utc::now().timestamp();
-            stmt.execute(params![url, source_name, success_val, now])?;
+            stmt.execute(params![url, source_name, success_val, now, latency_ms as i64])?;
         }
         conn.execute("COMMIT TRANSACTION", [])?;
         Ok(())
     }
+
 
     pub fn get_feed_health_stats(&self) -> Result<(usize, usize)> {
         let conn = self.read_pool.get()?;
@@ -423,6 +475,7 @@ impl Db {
         Ok(metadata.len())
     }
 
+    #[allow(dead_code)]
     pub fn get_hourly_distribution(&self) -> Result<[usize; 24]> {
         let conn = self.read_pool.get()?;
         let mut stmt = conn.prepare_cached(
@@ -484,31 +537,44 @@ impl Db {
             return Ok(counts);
         }
 
-        let mut stmt =
-            conn.prepare_cached("SELECT category, title, description FROM news WHERE read = 0")?;
-        let mut rows = stmt.query([])?;
+        let fts_query = keywords.iter()
+            .filter(|kw| !kw.is_empty())
+            .map(|kw| format!("\"{}\"", kw.replace('\"', "\"\"")))
+            .collect::<Vec<_>>()
+            .join(" OR ");
+
+        if fts_query.is_empty() {
+            return Ok(counts);
+        }
+
+        let mut stmt = conn.prepare_cached(
+            "SELECT news.category, COUNT(*) FROM news \
+             INNER JOIN news_fts ON news.id = news_fts.rowid \
+             WHERE news.read = 0 AND news_fts MATCH ? \
+             GROUP BY news.category"
+        )?;
+        let mut rows = stmt.query(params![fts_query])?;
 
         while let Some(row) = rows.next()? {
             let category: String = row.get(0)?;
-            let title: String = row.get(1)?;
-            let desc: Option<String> = row.get(2)?;
-            let text = format!("{} {}", title, desc.unwrap_or_default()).to_lowercase();
-
-            let matches = keywords.iter().any(|kw| {
-                if kw.is_empty() {
-                    false
-                } else {
-                    text.contains(&kw.to_lowercase())
-                }
-            });
-
-            if matches {
-                *counts.entry(category).or_insert(0) += 1;
-            }
+            let count: i64 = row.get(1)?;
+            counts.insert(category, count as usize);
         }
 
         Ok(counts)
     }
+
+    pub fn get_average_latency(&self) -> Result<u64> {
+        let conn = self.read_pool.get()?;
+        let avg: Option<f64> = conn.query_row(
+            "SELECT AVG(last_latency_ms) FROM feed_status WHERE last_latency_ms > 0",
+            [],
+            |r| r.get(0)
+        )?;
+        Ok(avg.unwrap_or(0.0) as u64)
+    }
+
+
 
     pub fn insert_custom_source(&self, url: &str, category: &str, name: &str) -> Result<()> {
         let conn = self.write_pool.get()?;
@@ -548,3 +614,103 @@ impl Db {
         Ok(list)
     }
 }
+
+impl Drop for Db {
+    fn drop(&mut self) {
+        if let Ok(conn) = self.write_pool.get() {
+            log::info!("Running database self-optimization (PRAGMA optimize)...");
+            let _ = conn.execute("PRAGMA optimize", []);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_database_trim_sanitization() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_news.db");
+        let db = Db::new(&db_path).expect("Failed to open db");
+
+        let items = vec![
+            NewsItem {
+                url: "https://example.com/item1".to_string(),
+                title: " \n  Clean Title  \n ".to_string(),
+                description: Some(" \n  Clean Description  \n ".to_string()),
+                category: "test".to_string(),
+                timestamp: 1234567890,
+                source: "Test Source".to_string(),
+                formatted_time: String::new(),
+                formatted_source: String::new(),
+                read: false,
+            },
+            NewsItem {
+                url: "https://example.com/item2".to_string(),
+                title: "  ".to_string(),
+                description: Some(" \t ".to_string()),
+                category: "test".to_string(),
+                timestamp: 1234567890,
+                source: "Test Source".to_string(),
+                formatted_time: String::new(),
+                formatted_source: String::new(),
+                read: false,
+            },
+        ];
+
+        let inserted = db.insert_items(&items).expect("Failed to insert");
+        assert_eq!(inserted, 2);
+
+        let read_items = db.get_latest_items(10, None, None, None).expect("Failed to query");
+        assert_eq!(read_items.len(), 2);
+
+        // Find items by URL
+        let item1 = read_items.iter().find(|i| i.url == "https://example.com/item1").unwrap();
+        assert_eq!(item1.title, "Clean Title");
+        assert_eq!(item1.description, Some("Clean Description".to_string()));
+
+        let item2 = read_items.iter().find(|i| i.url == "https://example.com/item2").unwrap();
+        assert_eq!(item2.title, "No Title");
+        assert_eq!(item2.description, None);
+    }
+
+    #[test]
+    fn test_database_startup_migration() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_migration.db");
+        
+        // Setup initial dirty data directly using a direct connection
+        {
+            let conn = rusqlite::Connection::open(&db_path).expect("Failed to open raw connection");
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS news (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    url TEXT NOT NULL UNIQUE,
+                    description TEXT,
+                    timestamp INTEGER NOT NULL,
+                    read INTEGER DEFAULT 0
+                )",
+                [],
+            ).unwrap();
+
+            conn.execute(
+                "INSERT INTO news (title, source, category, url, description, timestamp)
+                 VALUES (' \n  Untrimmed Title \n  ', 'Source', 'cat', 'url-dirty', ' \n Untrimmed Desc ', 123456)",
+                [],
+            ).unwrap();
+        }
+
+        // Open via Db::new which triggers the migration
+        let db = Db::new(&db_path).expect("Failed to open db");
+        let items = db.get_latest_items(10, None, None, None).expect("Failed to query");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].title, "Untrimmed Title");
+        assert_eq!(items[0].description, Some("Untrimmed Desc".to_string()));
+    }
+}
+

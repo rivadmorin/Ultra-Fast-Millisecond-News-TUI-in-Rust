@@ -146,7 +146,6 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         ViewMode::Main => draw_main_view(f, app, chunks[0], &colors),
         ViewMode::Settings => draw_settings_view(f, app, chunks[0], &colors),
         ViewMode::Insights => draw_insights_view(f, app, chunks[0], &colors),
-        ViewMode::Markets => draw_markets_view(f, app, chunks[0], &colors),
         ViewMode::Brief => draw_brief_view(f, app, chunks[0], &colors),
     }
 
@@ -272,14 +271,6 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
                 title_style = title_style.fg(colors.gray).add_modifier(Modifier::DIM);
             }
 
-            let threat_level = crate::app::classify_threat(&item.title);
-            let threat_span = match threat_level {
-                crate::app::ThreatLevel::Critical => Some(Span::styled(" [CRIT]", Style::default().fg(Color::Red).add_modifier(Modifier::BOLD))),
-                crate::app::ThreatLevel::High => Some(Span::styled(" [HIGH]", Style::default().fg(Color::LightRed).add_modifier(Modifier::BOLD))),
-                crate::app::ThreatLevel::Medium => Some(Span::styled(" [MED]", Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD))),
-                _ => None,
-            };
-
             let mut line_spans = vec![
                 if item.read {
                     Span::styled(
@@ -296,10 +287,8 @@ fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors
                 },
                 Span::styled(format!(" {} ", item.formatted_source), source_style),
             ];
-            if let Some(ts) = threat_span {
-                line_spans.push(ts);
-            }
-            line_spans.push(Span::styled(&item.title, title_style));
+            let display_title = item.title.trim();
+            line_spans.push(Span::styled(display_title, title_style));
 
             let content = Line::from(line_spans);
 
@@ -416,14 +405,14 @@ fn draw_help_bar(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
         " [j/k] scroll | [o] open in browser | [Esc/q] back "
     } else if app.view_mode == ViewMode::Insights {
         " [Esc/q/i] back "
-    } else if app.view_mode == ViewMode::Markets || app.view_mode == ViewMode::Brief {
-        " [1] Feed | [2] Markets | [3] AI Brief | [Esc/q] back "
+    } else if app.view_mode == ViewMode::Brief {
+        " [1] Feed | [2] AI Brief | [Esc/q] back "
     } else if app.view_mode == ViewMode::Settings {
         " [j/k] navigate | [Enter] edit/run | [Esc/q/c] back | [Del] remove "
     } else if app.is_searching {
         " [Enter] search | [Esc] cancel "
     } else {
-        " [1] Feed | [2] Markets | [3] AI Brief | [/] search | [i] insights | [c] settings | [t] theme | [Enter] read | [r] refresh | [h] highlights | [m] mark all read | [b] boss | [q] quit | [?] help "
+        " [1] Feed | [2] AI Brief | [/] search | [i] insights | [c] settings | [t] theme | [Enter] read | [r] refresh | [h] highlights | [m] mark all read | [b] boss | [q] quit | [?] help "
     };
 
     let help_content = Line::from(vec![Span::styled(
@@ -788,314 +777,7 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         .borders(Borders::ALL)
         .border_style(Style::default().fg(colors.gray));
 
-    let mut list_items = Vec::new();
-
-    let active_style = Style::default()
-        .fg(colors.cyan)
-        .add_modifier(Modifier::REVERSED);
-    let normal_style = Style::default().fg(colors.text);
-
-    // Keywords
-    let kw_style = if app.settings_selected_field == SettingsField::Keywords {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut kw_lines = vec![Span::styled("Highlight Keywords: ", kw_style)];
-    if app.settings_selected_field == SettingsField::Keywords && app.settings_edit_mode {
-        if app.settings_selected_keyword_idx < app.config.highlight_keywords.len() {
-            kw_lines.push(Span::styled(
-                format!("(Edit): {}_", app.settings_edit_buffer),
-                kw_style,
-            ));
-        } else {
-            kw_lines.push(Span::styled(
-                format!("(Add): {}_", app.settings_edit_buffer),
-                kw_style,
-            ));
-        }
-    } else {
-        for (i, kw) in app.config.highlight_keywords.iter().enumerate() {
-            if i == app.settings_selected_keyword_idx
-                && app.settings_selected_field == SettingsField::Keywords
-            {
-                kw_lines.push(Span::styled(format!("[*{}*] ", kw), active_style));
-            } else {
-                kw_lines.push(Span::styled(format!("[{}] ", kw), normal_style));
-            }
-        }
-        if app.settings_selected_keyword_idx == app.config.highlight_keywords.len()
-            && app.settings_selected_field == SettingsField::Keywords
-        {
-            kw_lines.push(Span::styled("[*Add New*] ", active_style));
-        } else {
-            kw_lines.push(Span::styled("[Add New] ", normal_style));
-        }
-        if app.settings_selected_field == SettingsField::Keywords {
-            kw_lines.push(Span::styled(
-                " (Left/Right to Select, Enter to Edit, Del to Delete)",
-                Style::default().fg(colors.gray),
-            ));
-        }
-    }
-    list_items.push(ListItem::new(Line::from(kw_lines)));
-
-    // AI Search Prefix
-    let ai_style = if app.settings_selected_field == SettingsField::AiSearchPrefix {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut ai_text = format!("AI Search Prefix: {:?}", app.config.ai_search_prefix);
-    if app.settings_selected_field == SettingsField::AiSearchPrefix && app.settings_edit_mode {
-        ai_text = format!("AI Search Prefix: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(ai_text, ai_style)));
-
-    // Fetch Interval Active
-    let fa_style = if app.settings_selected_field == SettingsField::FetchIntervalActive {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut fa_text = format!(
-        "Fetch Interval Active (s): {}",
-        app.config.fetch_interval_active_seconds
-    );
-    if app.settings_selected_field == SettingsField::FetchIntervalActive && app.settings_edit_mode {
-        fa_text = format!("Fetch Interval Active (s): {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(fa_text, fa_style)));
-
-    // Fetch Interval Idle
-    let fi_style = if app.settings_selected_field == SettingsField::FetchIntervalIdle {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut fi_text = format!(
-        "Fetch Interval Idle (s): {}",
-        app.config.fetch_interval_idle_seconds
-    );
-    if app.settings_selected_field == SettingsField::FetchIntervalIdle && app.settings_edit_mode {
-        fi_text = format!("Fetch Interval Idle (s): {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(fi_text, fi_style)));
-
-    // Active Hours Start
-    let hs_style = if app.settings_selected_field == SettingsField::ActiveHoursStart {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut hs_text = format!(
-        "Active Hours Start (0-23): {}",
-        app.config.active_hours_start
-    );
-    if app.settings_selected_field == SettingsField::ActiveHoursStart && app.settings_edit_mode {
-        hs_text = format!("Active Hours Start (0-23): {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(hs_text, hs_style)));
-
-    // Active Hours End
-    let he_style = if app.settings_selected_field == SettingsField::ActiveHoursEnd {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut he_text = format!("Active Hours End (0-23): {}", app.config.active_hours_end);
-    if app.settings_selected_field == SettingsField::ActiveHoursEnd && app.settings_edit_mode {
-        he_text = format!("Active Hours End (0-23): {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(he_text, he_style)));
-
-    // Theme
-    let th_style = if app.settings_selected_field == SettingsField::Theme {
-        active_style
-    } else {
-        normal_style
-    };
-    let th_text = format!("Theme: {:?}", app.config.theme);
-    list_items.push(ListItem::new(Span::styled(th_text, th_style)));
-
-    // Manual Database Cleanup
-    let cl_style = if app.settings_selected_field == SettingsField::DatabaseCleanup {
-        active_style
-    } else {
-        normal_style
-    };
-    let cl_text = "Manual Database Cleanup (Press Enter to Run)";
-    list_items.push(ListItem::new(Span::styled(cl_text, cl_style)));
-
-    // Manual Database Vacuum
-    let vc_style = if app.settings_selected_field == SettingsField::DatabaseVacuum {
-        active_style
-    } else {
-        normal_style
-    };
-    let vc_text = "Manual Database Vacuum (Press Enter to Run)";
-    list_items.push(ListItem::new(Span::styled(vc_text, vc_style)));
-
-    // Add Google Alert
-    let ga_style = if app.settings_selected_field == SettingsField::AddGoogleAlert {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut ga_text = "Add Google Alert (Keyword): ".to_string();
-    if app.settings_selected_field == SettingsField::AddGoogleAlert && app.settings_edit_mode {
-        ga_text = format!("Add Google Alert (Keyword): {}_", app.settings_edit_buffer);
-    } else {
-        ga_text.push_str("(Press Enter to type keyword)");
-    }
-    list_items.push(ListItem::new(Span::styled(ga_text, ga_style)));
-
-    // Add Custom RSS - URL
-    let url_style = if app.settings_selected_field == SettingsField::AddCustomFeedUrl {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut url_text = format!("Add Custom RSS - URL: {}", app.custom_feed_url);
-    if app.settings_selected_field == SettingsField::AddCustomFeedUrl && app.settings_edit_mode {
-        url_text = format!("Add Custom RSS - URL: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(url_text, url_style)));
-
-    // Add Custom RSS - Name
-    let name_style = if app.settings_selected_field == SettingsField::AddCustomFeedName {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut name_text = format!("Add Custom RSS - Name: {}", app.custom_feed_name);
-    if app.settings_selected_field == SettingsField::AddCustomFeedName && app.settings_edit_mode {
-        name_text = format!("Add Custom RSS - Name: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(name_text, name_style)));
-
-    // Add Custom RSS - Category
-    let cat_style = if app.settings_selected_field == SettingsField::AddCustomFeedCat {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut cat_text = format!(
-        "Add Custom RSS - Category (Press Enter to Save): {}",
-        app.custom_feed_cat
-    );
-    if app.settings_selected_field == SettingsField::AddCustomFeedCat && app.settings_edit_mode {
-        cat_text = format!(
-            "Add Custom RSS - Category (Press Enter to Save): {}_",
-            app.settings_edit_buffer
-        );
-    }
-    list_items.push(ListItem::new(Span::styled(cat_text, cat_style)));
-
-    // Delete Custom Feed Selection
-    let del_style = if app.settings_selected_field == SettingsField::DeleteCustomSource {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut del_lines = vec![Span::styled("Remove Custom Feed: ", del_style)];
-    if app.custom_sources_list.is_empty() {
-        del_lines.push(Span::styled(
-            "(No custom feeds added yet)",
-            Style::default().fg(colors.gray),
-        ));
-    } else {
-        for (i, (_, cat, name)) in app.custom_sources_list.iter().enumerate() {
-            if i == app.selected_custom_source_idx
-                && app.settings_selected_field == SettingsField::DeleteCustomSource
-            {
-                del_lines.push(Span::styled(
-                    format!("[*{} ({})*] ", name, cat),
-                    active_style,
-                ));
-            } else {
-                del_lines.push(Span::styled(format!("[{} ({})] ", name, cat), normal_style));
-            }
-        }
-        if app.settings_selected_field == SettingsField::DeleteCustomSource {
-            del_lines.push(Span::styled(
-                " (Left/Right to Select, Enter/Del to Remove)",
-                Style::default().fg(colors.gray),
-            ));
-        }
-    }
-    list_items.push(ListItem::new(Line::from(del_lines)));
-
-    // AI Provider
-    let prov_style = if app.settings_selected_field == SettingsField::AiProvider {
-        active_style
-    } else {
-        normal_style
-    };
-    let prov_text = format!("AI Provider (Press Enter to Cycle): {:?}", app.config.ai_provider);
-    list_items.push(ListItem::new(Span::styled(prov_text, prov_style)));
-
-    // AI API Key
-    let api_style = if app.settings_selected_field == SettingsField::AiApiKey {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut api_text = format!("AI API Key: {}", if app.config.ai_api_key.is_empty() { "Not Set".to_string() } else { "********".to_string() });
-    if app.settings_selected_field == SettingsField::AiApiKey && app.settings_edit_mode {
-        api_text = format!("AI API Key: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(api_text, api_style)));
-
-    // AI Model
-    let mod_style = if app.settings_selected_field == SettingsField::AiModel {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut mod_text = format!("AI Model: {}", if app.config.ai_model.is_empty() { "Default".to_string() } else { app.config.ai_model.clone() });
-    if app.settings_selected_field == SettingsField::AiModel && app.settings_edit_mode {
-        mod_text = format!("AI Model: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(mod_text, mod_style)));
-
-    // AI Base URL
-    let base_style = if app.settings_selected_field == SettingsField::AiBaseUrl {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut base_text = format!("AI Base URL: {}", if app.config.ai_base_url.is_empty() { "Default".to_string() } else { app.config.ai_base_url.clone() });
-    if app.settings_selected_field == SettingsField::AiBaseUrl && app.settings_edit_mode {
-        base_text = format!("AI Base URL: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(base_text, base_style)));
-
-    // Weather Latitude
-    let lat_style = if app.settings_selected_field == SettingsField::WeatherLatitude {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut lat_text = format!("Weather Latitude: {}", app.config.weather_latitude);
-    if app.settings_selected_field == SettingsField::WeatherLatitude && app.settings_edit_mode {
-        lat_text = format!("Weather Latitude: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(lat_text, lat_style)));
-
-    // Weather Longitude
-    let lon_style = if app.settings_selected_field == SettingsField::WeatherLongitude {
-        active_style
-    } else {
-        normal_style
-    };
-    let mut lon_text = format!("Weather Longitude: {}", app.config.weather_longitude);
-    if app.settings_selected_field == SettingsField::WeatherLongitude && app.settings_edit_mode {
-        lon_text = format!("Weather Longitude: {}_", app.settings_edit_buffer);
-    }
-    list_items.push(ListItem::new(Span::styled(lon_text, lon_style)));
-
-    let settings_chunks = if app.settings_error_msg.is_some() {
+    let settings_chunks = if app.settings_error_msg.is_some() || app.settings_success_msg.is_some() {
         Layout::default()
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(0), Constraint::Length(4)])
@@ -1107,11 +789,361 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
             .split(area)
     };
 
-    let items_list = List::new(list_items)
-        .block(block)
-        .style(Style::default().bg(colors.bg));
+    let main_area = settings_chunks[0];
+    f.render_widget(block, main_area);
 
-    f.render_widget(items_list, settings_chunks[0]);
+    // Get inner area to avoid border overlap
+    let inner_area = Block::default()
+        .borders(Borders::ALL)
+        .inner(main_area);
+
+    // Split into 2 columns (50% left, 50% right)
+    let columns = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Percentage(50), Constraint::Percentage(50)])
+        .split(inner_area);
+
+    // Left Column: Core Parameters & Feeds
+    let left_chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(8),  // Core Parameters
+            Constraint::Length(6),  // P2P & DB Actions
+            Constraint::Min(0),     // Custom Feed Manager
+        ])
+        .split(columns[0]);
+
+    // Right Column: Highlight, Filter, and AI Config
+    let right_chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Percentage(38), // Highlight Keywords
+            Constraint::Percentage(38), // Filter Keywords
+            Constraint::Min(0),          // AI Briefing & Weather Location
+        ])
+        .split(columns[1]);
+
+    let active_style = Style::default()
+        .fg(colors.cyan)
+        .add_modifier(Modifier::BOLD);
+    let normal_style = Style::default().fg(colors.text);
+
+    let get_style = |field: SettingsField, current: SettingsField| {
+        if field == current {
+            active_style
+        } else {
+            normal_style
+        }
+    };
+
+    // 1. Core Parameters Block (Left Column)
+    let mut core_lines = Vec::new();
+    
+    let active_interval_style = get_style(SettingsField::FetchIntervalActive, app.settings_selected_field);
+    let active_interval_text = if app.settings_selected_field == SettingsField::FetchIntervalActive && app.settings_edit_mode {
+        format!("  • Fetch Interval Active: {}s_", app.settings_edit_buffer)
+    } else {
+        format!("  • Fetch Interval Active: {}s", app.config.fetch_interval_active_seconds)
+    };
+    core_lines.push(Line::from(Span::styled(active_interval_text, active_interval_style)));
+
+    let idle_interval_style = get_style(SettingsField::FetchIntervalIdle, app.settings_selected_field);
+    let idle_interval_text = if app.settings_selected_field == SettingsField::FetchIntervalIdle && app.settings_edit_mode {
+        format!("  • Fetch Interval Idle: {}s_", app.settings_edit_buffer)
+    } else {
+        format!("  • Fetch Interval Idle: {}s", app.config.fetch_interval_idle_seconds)
+    };
+    core_lines.push(Line::from(Span::styled(idle_interval_text, idle_interval_style)));
+
+    let hs_style = get_style(SettingsField::ActiveHoursStart, app.settings_selected_field);
+    let hs_text = if app.settings_selected_field == SettingsField::ActiveHoursStart && app.settings_edit_mode {
+        format!("  • Active Hours Start (0-23): {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • Active Hours Start (0-23): {:02}:00", app.config.active_hours_start)
+    };
+    core_lines.push(Line::from(Span::styled(hs_text, hs_style)));
+
+    let he_style = get_style(SettingsField::ActiveHoursEnd, app.settings_selected_field);
+    let he_text = if app.settings_selected_field == SettingsField::ActiveHoursEnd && app.settings_edit_mode {
+        format!("  • Active Hours End (0-23): {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • Active Hours End (0-23): {:02}:00", app.config.active_hours_end)
+    };
+    core_lines.push(Line::from(Span::styled(he_text, he_style)));
+
+    let theme_style = get_style(SettingsField::Theme, app.settings_selected_field);
+    core_lines.push(Line::from(Span::styled(
+        format!("  • UI Theme (Enter to Cycle): {:?}", app.config.theme),
+        theme_style
+    )));
+
+    f.render_widget(
+        Paragraph::new(core_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" Core Parameters ")
+                .border_style(Style::default().fg(colors.gray))
+        ),
+        left_chunks[0]
+    );
+
+    // 2. P2P & DB Actions Block (Left Column)
+    let mut p2p_db_lines = Vec::new();
+
+    let p2p_style = get_style(SettingsField::P2pLoadSharing, app.settings_selected_field);
+    p2p_db_lines.push(Line::from(Span::styled(
+        format!("  • P2P Load Sharing (Enter to Toggle): {}", if app.config.p2p_load_sharing_enabled { "ENABLED [Active]" } else { "DISABLED [Solo Mode]" }),
+        p2p_style
+    )));
+
+    let cleanup_style = get_style(SettingsField::DatabaseCleanup, app.settings_selected_field);
+    p2p_db_lines.push(Line::from(Span::styled(
+        "  • Database Retention Cleanup  -> Deletes news older than policy (reclaims WAL space)",
+        cleanup_style
+    )));
+
+    let vacuum_style = get_style(SettingsField::DatabaseVacuum, app.settings_selected_field);
+    p2p_db_lines.push(Line::from(Span::styled(
+        "  • Database Vacuum & Compact   -> Reclaims unused disk space (shrinks news.db file)",
+        vacuum_style
+    )));
+
+    let clear_style = get_style(SettingsField::DatabaseClear, app.settings_selected_field);
+    let clear_text = if app.settings_confirm_clear_db {
+        "  • [ CONFIRM CLEAR? Press Enter Again to Delete ALL News, Esc to Cancel ]"
+    } else {
+        "  • Clear / Delete All News     -> Completely empties database & search index"
+    };
+    let clear_color_style = if app.settings_confirm_clear_db {
+        Style::default().fg(Color::Red).add_modifier(Modifier::BOLD)
+    } else {
+        clear_style
+    };
+    p2p_db_lines.push(Line::from(Span::styled(clear_text, clear_color_style)));
+
+    let test_style = get_style(SettingsField::P2pTestConnection, app.settings_selected_field);
+    p2p_db_lines.push(Line::from(Span::styled(
+        "  • Test P2P Mesh Connection   -> Broadcasts a diagnostic Gossipsub ping to peers",
+        test_style
+    )));
+
+    f.render_widget(
+        Paragraph::new(p2p_db_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" P2P Load Sharing & DB Optimization ")
+                .border_style(Style::default().fg(colors.gray))
+        ),
+        left_chunks[1]
+    );
+
+    // 3. Custom Feed Manager Block (Left Column)
+    let mut feed_lines = Vec::new();
+
+    let ga_style = get_style(SettingsField::AddGoogleAlert, app.settings_selected_field);
+    let ga_text = if app.settings_selected_field == SettingsField::AddGoogleAlert && app.settings_edit_mode {
+        format!("  • Google Alert Query: {}_", app.settings_edit_buffer)
+    } else {
+        "  • Add Google Alert (Press Enter to type query)".to_string()
+    };
+    feed_lines.push(Line::from(Span::styled(ga_text, ga_style)));
+
+    let curl_style = get_style(SettingsField::AddCustomFeedUrl, app.settings_selected_field);
+    let curl_text = if app.settings_selected_field == SettingsField::AddCustomFeedUrl && app.settings_edit_mode {
+        format!("  • RSS URL: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • RSS URL: {}", app.custom_feed_url)
+    };
+    feed_lines.push(Line::from(Span::styled(curl_text, curl_style)));
+
+    let cname_style = get_style(SettingsField::AddCustomFeedName, app.settings_selected_field);
+    let cname_text = if app.settings_selected_field == SettingsField::AddCustomFeedName && app.settings_edit_mode {
+        format!("  • RSS Name: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • RSS Name: {}", app.custom_feed_name)
+    };
+    feed_lines.push(Line::from(Span::styled(cname_text, cname_style)));
+
+    let ccat_style = get_style(SettingsField::AddCustomFeedCat, app.settings_selected_field);
+    let ccat_text = if app.settings_selected_field == SettingsField::AddCustomFeedCat && app.settings_edit_mode {
+        format!("  • RSS Category (Enter to Save): {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • RSS Category (Enter to Save): {}", app.custom_feed_cat)
+    };
+    feed_lines.push(Line::from(Span::styled(ccat_text, ccat_style)));
+
+    feed_lines.push(Line::from(""));
+
+    let del_style = get_style(SettingsField::DeleteCustomSource, app.settings_selected_field);
+    let mut del_spans = vec![Span::styled("  • Remove Custom Feed: ", del_style)];
+    if app.custom_sources_list.is_empty() {
+        del_spans.push(Span::styled("(No custom feeds added yet)", Style::default().fg(colors.gray)));
+    } else {
+        for (i, (_, cat, name)) in app.custom_sources_list.iter().enumerate() {
+            if i == app.selected_custom_source_idx && app.settings_selected_field == SettingsField::DeleteCustomSource {
+                del_spans.push(Span::styled(format!("[*{} ({})*] ", name, cat), Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+            } else {
+                del_spans.push(Span::styled(format!("[{} ({})] ", name, cat), Style::default().fg(colors.text)));
+            }
+        }
+        if app.settings_selected_field == SettingsField::DeleteCustomSource {
+            del_spans.push(Span::styled(" (Left/Right to Select, Enter/Del to Remove)", Style::default().fg(colors.gray)));
+        }
+    }
+    feed_lines.push(Line::from(del_spans));
+
+    f.render_widget(
+        Paragraph::new(feed_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" Custom Feed Manager ")
+                .border_style(Style::default().fg(colors.gray))
+        ),
+        left_chunks[2]
+    );
+
+    // 4. Highlight Keywords (Right Column)
+    let mut kw_spans = vec![Span::styled("Highlight Keywords:\n\n", get_style(SettingsField::Keywords, app.settings_selected_field))];
+    if app.settings_selected_field == SettingsField::Keywords && app.settings_edit_mode {
+        if app.settings_selected_keyword_idx < app.config.highlight_keywords.len() {
+            kw_spans.push(Span::styled(format!("(Edit): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+        } else {
+            kw_spans.push(Span::styled(format!("(Add): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+        }
+    } else {
+        for (i, kw) in app.config.highlight_keywords.iter().enumerate() {
+            if i == app.settings_selected_keyword_idx && app.settings_selected_field == SettingsField::Keywords {
+                kw_spans.push(Span::styled(format!("[*{}*] ", kw), Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+            } else {
+                kw_spans.push(Span::styled(format!("[{}] ", kw), Style::default().fg(colors.text)));
+            }
+        }
+        if app.settings_selected_keyword_idx == app.config.highlight_keywords.len() && app.settings_selected_field == SettingsField::Keywords {
+            kw_spans.push(Span::styled("[*Add New*] ", Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+        } else {
+            kw_spans.push(Span::styled("[Add New] ", Style::default().fg(colors.gray)));
+        }
+    }
+
+    f.render_widget(
+        Paragraph::new(Line::from(kw_spans))
+            .wrap(Wrap { trim: false })
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_type(BorderType::Rounded)
+                    .title(" Highlight Keywords (Colored Red in Feed) ")
+                    .border_style(if app.settings_selected_field == SettingsField::Keywords { Style::default().fg(colors.cyan) } else { Style::default().fg(colors.gray) })
+            ),
+        right_chunks[0]
+    );
+
+    // 5. Filter Keywords (Right Column)
+    let mut filter_spans = vec![Span::styled("Filter Keywords:\n\n", get_style(SettingsField::FilterKeywords, app.settings_selected_field))];
+    if app.settings_selected_field == SettingsField::FilterKeywords && app.settings_edit_mode {
+        if app.settings_selected_filter_keyword_idx < app.config.filter_keywords.len() {
+            filter_spans.push(Span::styled(format!("(Edit): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+        } else {
+            filter_spans.push(Span::styled(format!("(Add): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+        }
+    } else {
+        for (i, kw) in app.config.filter_keywords.iter().enumerate() {
+            if i == app.settings_selected_filter_keyword_idx && app.settings_selected_field == SettingsField::FilterKeywords {
+                filter_spans.push(Span::styled(format!("[*{}*] ", kw), Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+            } else {
+                filter_spans.push(Span::styled(format!("[{}] ", kw), Style::default().fg(colors.text)));
+            }
+        }
+        if app.settings_selected_filter_keyword_idx == app.config.filter_keywords.len() && app.settings_selected_field == SettingsField::FilterKeywords {
+            filter_spans.push(Span::styled("[*Add New*] ", Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+        } else {
+            filter_spans.push(Span::styled("[Add New] ", Style::default().fg(colors.gray)));
+        }
+    }
+
+    f.render_widget(
+        Paragraph::new(Line::from(filter_spans))
+            .wrap(Wrap { trim: false })
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .border_type(BorderType::Rounded)
+                    .title(" Ad/Spam Filtering Keywords (Silently Discarded) ")
+                    .border_style(if app.settings_selected_field == SettingsField::FilterKeywords { Style::default().fg(colors.cyan) } else { Style::default().fg(colors.gray) })
+            ),
+        right_chunks[1]
+    );
+
+    // 6. AI Briefing & Weather Location (Right Column)
+    let mut ai_lines = Vec::new();
+
+    let ad_filt_style = get_style(SettingsField::AdFilterEnabled, app.settings_selected_field);
+    ai_lines.push(Line::from(Span::styled(
+        format!("  • Spam Ingestion Filter (Enter to Toggle): {}", if app.config.ad_filter_enabled { "ENABLED (stealthy block)" } else { "DISABLED" }),
+        ad_filt_style
+    )));
+
+    let provider_style = get_style(SettingsField::AiProvider, app.settings_selected_field);
+    ai_lines.push(Line::from(Span::styled(
+        format!("  • AI Provider (Enter to Cycle): {:?}", app.config.ai_provider),
+        provider_style
+    )));
+
+    let key_style = get_style(SettingsField::AiApiKey, app.settings_selected_field);
+    let key_text = if app.settings_selected_field == SettingsField::AiApiKey && app.settings_edit_mode {
+        format!("  • AI API Key: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • AI API Key: {}", if app.config.ai_api_key.is_empty() { "Not Set".to_string() } else { "******** [Masked]".to_string() })
+    };
+    ai_lines.push(Line::from(Span::styled(key_text, key_style)));
+
+    let model_style = get_style(SettingsField::AiModel, app.settings_selected_field);
+    let model_text = if app.settings_selected_field == SettingsField::AiModel && app.settings_edit_mode {
+        format!("  • AI Model: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • AI Model: {}", if app.config.ai_model.is_empty() { "Default".to_string() } else { app.config.ai_model.clone() })
+    };
+    ai_lines.push(Line::from(Span::styled(model_text, model_style)));
+
+    let base_style = get_style(SettingsField::AiBaseUrl, app.settings_selected_field);
+    let base_text = if app.settings_selected_field == SettingsField::AiBaseUrl && app.settings_edit_mode {
+        format!("  • AI Base URL: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • AI Base URL: {}", if app.config.ai_base_url.is_empty() { "Default".to_string() } else { app.config.ai_base_url.clone() })
+    };
+    ai_lines.push(Line::from(Span::styled(base_text, base_style)));
+
+    let lat_style = get_style(SettingsField::WeatherLatitude, app.settings_selected_field);
+    let lat_text = if app.settings_selected_field == SettingsField::WeatherLatitude && app.settings_edit_mode {
+        format!("  • Lat: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • Lat: {}", app.config.weather_latitude)
+    };
+    let lon_style = get_style(SettingsField::WeatherLongitude, app.settings_selected_field);
+    let lon_text = if app.settings_selected_field == SettingsField::WeatherLongitude && app.settings_edit_mode {
+        format!("  • Lon: {}_", app.settings_edit_buffer)
+    } else {
+        format!("  • Lon: {}", app.config.weather_longitude)
+    };
+    ai_lines.push(Line::from(vec![
+        Span::styled(lat_text, lat_style),
+        Span::raw("  "),
+        Span::styled(lon_text, lon_style),
+    ]));
+
+    f.render_widget(
+        Paragraph::new(ai_lines).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(BorderType::Rounded)
+                .title(" AI Briefing & Weather Coordinates ")
+                .border_style(Style::default().fg(colors.gray))
+        ),
+        right_chunks[2]
+    );
 
     if let Some(err_msg) = &app.settings_error_msg {
         let err_block = Block::default()
@@ -1128,6 +1160,21 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
             .block(err_block)
             .wrap(Wrap { trim: true });
         f.render_widget(err_p, settings_chunks[1]);
+    } else if let Some(success_msg) = &app.settings_success_msg {
+        let success_block = Block::default()
+            .title(" Success / Operation Feedback ")
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(Color::Green))
+            .border_type(BorderType::Double);
+        let success_p = Paragraph::new(success_msg.as_str())
+            .style(
+                Style::default()
+                    .fg(Color::LightGreen)
+                    .add_modifier(Modifier::BOLD),
+            )
+            .block(success_block)
+            .wrap(Wrap { trim: true });
+        f.render_widget(success_p, settings_chunks[1]);
     }
 
     if app.is_showing_help {
@@ -1177,9 +1224,8 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     let right_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Percentage(28),
-            Constraint::Percentage(38),
-            Constraint::Percentage(34),
+            Constraint::Percentage(45), // System Status & Ingestion Share (Progress Bars)
+            Constraint::Percentage(55), // Network Diagnostics & Peer Topology
         ])
         .split(cols[1]);
 
@@ -1252,7 +1298,34 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         left_chunks[1],
     );
 
-    // 3. System Status
+    // 3. System Status (Progress Bars)
+    let mut status_lines = Vec::new();
+
+    status_lines.push(Line::from(vec![
+        Span::styled("Ingestion Rate: ", Style::default().fg(colors.text)),
+        Span::styled(
+            format!("~{:.1} articles/hour", data.ingestion_rate.0),
+            Style::default()
+                .fg(colors.cyan)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            format!(" ({} in 24h)", data.ingestion_rate.1),
+            Style::default().fg(colors.gray),
+        ),
+    ]));
+
+    status_lines.push(Line::from(vec![
+        Span::styled("Database Size:  ", Style::default().fg(colors.text)),
+        Span::styled(
+            format!("{:.2} MB", data.db_size_bytes as f64 / 1024.0 / 1024.0),
+            Style::default()
+                .fg(colors.cyan)
+                .add_modifier(Modifier::BOLD),
+        ),
+    ]));
+    status_lines.push(Line::from(""));
+
     let health_percentage = if data.feed_health.1 > 0 {
         (data.feed_health.0 as f64 / data.feed_health.1 as f64) * 100.0
     } else {
@@ -1265,71 +1338,44 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     } else {
         Color::Red
     };
-    let mut status_lines = vec![
-        Line::from(vec![
-            Span::styled("Feed Health: ", Style::default().fg(colors.text)),
-            Span::styled(
-                format!("{} / {} sources", data.feed_health.0, data.feed_health.1),
-                Style::default()
-                    .fg(health_color)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(
-                format!(" ({:.1}%)", health_percentage),
-                Style::default().fg(colors.gray),
-            ),
-        ]),
-        Line::from(""),
-        Line::from(vec![
-            Span::styled("Ingestion Rate: ", Style::default().fg(colors.text)),
-            Span::styled(
-                format!("~{:.1} articles/hour", data.ingestion_rate.0),
-                Style::default()
-                    .fg(colors.cyan)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(
-                format!(" ({} in 24h)", data.ingestion_rate.1),
-                Style::default().fg(colors.gray),
-            ),
-        ]),
-        Line::from(""),
-        Line::from(vec![
-            Span::styled("Database Size: ", Style::default().fg(colors.text)),
-            Span::styled(
-                format!("{:.2} MB", data.db_size_bytes as f64 / 1024.0 / 1024.0),
-                Style::default()
-                    .fg(colors.cyan)
-                    .add_modifier(Modifier::BOLD),
-            ),
-        ]),
-        Line::from(""),
-        Line::from(Span::styled(
-            "Category Share:",
-            Style::default()
-                .fg(colors.cyan)
-                .add_modifier(Modifier::BOLD),
-        )),
-    ];
+
+    let fill_w = (health_percentage / 5.0).round() as usize; // out of 20 chars
+    let bar = format!("{}{}", "█".repeat(fill_w), "░".repeat(20 - fill_w));
+
+    status_lines.push(Line::from(vec![
+        Span::styled("Feed Health:    ", Style::default().fg(colors.text)),
+        Span::styled(bar, Style::default().fg(health_color)),
+        Span::styled(
+            format!(" {:.1}% ({}/{})", health_percentage, data.feed_health.0, data.feed_health.1),
+            Style::default().fg(colors.text),
+        ),
+    ]));
+    status_lines.push(Line::from(""));
+
+    status_lines.push(Line::from(Span::styled(
+        "Category Share Index:",
+        Style::default()
+            .fg(colors.cyan)
+            .add_modifier(Modifier::BOLD),
+    )));
 
     if data.category_counts.is_empty() {
         status_lines.push(Line::from("  No category data."));
     } else {
         let total_articles: usize = data.category_counts.iter().map(|(_, c)| c).sum();
-        for (cat, count) in data.category_counts.iter().take(4) {
+        for (cat, count) in data.category_counts.iter().take(3) {
             let percentage = if total_articles > 0 {
                 (*count as f64 / total_articles as f64) * 100.0
             } else {
                 0.0
             };
+            let cat_w = (percentage / 5.0).round() as usize;
+            let cat_bar = format!("{}{}", "█".repeat(cat_w), "░".repeat(20 - cat_w));
             status_lines.push(Line::from(vec![
-                Span::styled(format!("  - {}: ", cat), Style::default().fg(colors.text)),
+                Span::styled(format!("  {:<12} ", cat), Style::default().fg(colors.text)),
+                Span::styled(cat_bar, Style::default().fg(colors.green)),
                 Span::styled(
-                    format!("{} articles", count),
-                    Style::default().fg(colors.green),
-                ),
-                Span::styled(
-                    format!(" ({:.1}%)", percentage),
+                    format!(" {:.1}% ({})", percentage, count),
                     Style::default().fg(colors.gray),
                 ),
             ]));
@@ -1347,245 +1393,126 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         right_chunks[0],
     );
 
-    // 4. Threat Advisory & Distribution
-    let dist = data.threat_distribution;
-    let total: usize = dist.iter().sum();
-    let index = if total > 0 {
-        (dist[1] * 2 + dist[2] * 5 + dist[3] * 10) as f64 / total as f64
+    // 4. Network Diagnostics & Peer Topology
+    let mut net_lines = Vec::new();
+
+    let mesh_type = if data.active_peers.is_empty() {
+        "Solo / Standalone Node"
     } else {
-        0.0
+        "mDNS/Gossipsub Dynamic Mesh"
     };
+    net_lines.push(Line::from(vec![
+        Span::styled("Network Type:  ", Style::default().fg(colors.text)),
+        Span::styled(mesh_type, Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)),
+    ]));
 
-    let (index_lbl, index_color) = if index < 1.0 {
-        ("PEACEFUL / LOW RISK", colors.green)
-    } else if index < 3.0 {
-        ("MODERATE ALERT", Color::Yellow)
-    } else if index < 6.0 {
-        ("HIGH RISK / ACTIVE SECTOR", Color::LightRed)
+    let short_peer_id = if data.local_peer_id.len() > 12 {
+        format!("{}...{}", &data.local_peer_id[..6], &data.local_peer_id[data.local_peer_id.len()-6..])
     } else {
-        ("CRITICAL ACTION / RED ALERT", Color::Red)
+        data.local_peer_id.clone()
     };
+    net_lines.push(Line::from(vec![
+        Span::styled("Local Peer ID: ", Style::default().fg(colors.text)),
+        Span::styled(short_peer_id, Style::default().fg(colors.text)),
+        Span::styled(format!(" (full: {})", data.local_peer_id), Style::default().fg(colors.gray)),
+    ]));
 
-    let mut threat_lines = vec![
-        Line::from(vec![
-            Span::styled("Threat Index: ", Style::default().fg(colors.text)),
-            Span::styled(format!("{:.2} ", index), Style::default().fg(index_color).add_modifier(Modifier::BOLD)),
-            Span::styled(format!("[ {} ]", index_lbl), Style::default().fg(index_color).add_modifier(Modifier::BOLD)),
-        ]),
-        Line::from(""),
-    ];
+    net_lines.push(Line::from(vec![
+        Span::styled("Node IP:       ", Style::default().fg(colors.text)),
+        Span::styled(&data.local_ip, Style::default().fg(colors.text)),
+        Span::styled(format!(" ({})", data.network_type), Style::default().fg(colors.gray)),
+    ]));
 
-    let get_threat_bar = |val: usize| -> String {
-        let max_threat_val = dist.iter().max().cloned().unwrap_or(0).max(1);
-        let fill_w = (val * 15 / max_threat_val).min(15);
-        let mut bar = "█".repeat(fill_w);
-        if fill_w < 15 {
-            bar.push_str(&"░".repeat(15 - fill_w));
+    let listen_addrs_str = if data.listen_addresses.is_empty() {
+        "None (initializing...)".to_string()
+    } else {
+        data.listen_addresses.join(", ")
+    };
+    net_lines.push(Line::from(vec![
+        Span::styled("Listen Addrs:  ", Style::default().fg(colors.text)),
+        Span::styled(listen_addrs_str, Style::default().fg(colors.gray)),
+    ]));
+
+    net_lines.push(Line::from(vec![
+        Span::styled("Mesh Pub/Sub:  ", Style::default().fg(colors.text)),
+        Span::styled(format!("Sent: {} | Recv: {} ", data.p2p_sent, data.p2p_recv), Style::default().fg(colors.cyan)),
+        Span::styled("on topic ", Style::default().fg(colors.text)),
+        Span::styled("\"live-news-sync\"", Style::default().fg(colors.gray)),
+    ]));
+
+    let lat_color = if data.average_latency_ms < 500 {
+        colors.green
+    } else if data.average_latency_ms < 1500 {
+        Color::Yellow
+    } else {
+        Color::Red
+    };
+    net_lines.push(Line::from(vec![
+        Span::styled("Avg Latency:   ", Style::default().fg(colors.text)),
+        Span::styled(format!("{} ms", data.average_latency_ms), Style::default().fg(lat_color).add_modifier(Modifier::BOLD)),
+        Span::styled(" (millisecond-accuracy HTTP round-trip)", Style::default().fg(colors.gray)),
+    ]));
+
+    let peer_count = data.active_peers.len();
+    let peer_color = if peer_count > 0 { colors.green } else { colors.gray };
+    net_lines.push(Line::from(vec![
+        Span::styled("Discovered:    ", Style::default().fg(colors.text)),
+        Span::styled(format!("{} active peer(s)", peer_count), Style::default().fg(peer_color).add_modifier(Modifier::BOLD)),
+    ]));
+    net_lines.push(Line::from(""));
+
+    net_lines.push(Line::from(Span::styled(
+        "Connection Topology Graph:",
+        Style::default()
+            .fg(colors.cyan)
+            .add_modifier(Modifier::BOLD),
+    )));
+    if peer_count == 0 {
+        net_lines.push(Line::from(Span::styled(
+            "  [Local Node] ──(Listening via mDNS/Gossipsub)──x (Waiting for peers...)",
+            Style::default().fg(colors.gray),
+        )));
+    } else {
+        net_lines.push(Line::from(vec![
+            Span::styled("  [Local Node] ", Style::default().fg(colors.text)),
+            Span::styled("<── Gossipsub ──>", Style::default().fg(colors.green).add_modifier(Modifier::BOLD)),
+            Span::styled(format!(" [ {} Peer(s) Online ]", peer_count), Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)),
+        ]));
+    }
+    net_lines.push(Line::from(""));
+
+    net_lines.push(Line::from(Span::styled(
+        "Discovered Peers Node List:",
+        Style::default()
+            .fg(colors.cyan)
+            .add_modifier(Modifier::BOLD),
+    )));
+
+    if data.active_peers.is_empty() {
+        net_lines.push(Line::from("  No peers discovered yet. Listening on port 8379 via mDNS..."));
+    } else {
+        for peer_id in &data.active_peers {
+            net_lines.push(Line::from(vec![
+                Span::styled("  • ", Style::default().fg(colors.green)),
+                Span::styled(peer_id, Style::default().fg(colors.text)),
+            ]));
         }
-        bar
-    };
-
-    threat_lines.push(Line::from(vec![
-        Span::styled("  [CRIT] Critical | ", Style::default().fg(Color::Red)),
-        Span::styled(get_threat_bar(dist[3]), Style::default().fg(Color::Red)),
-        Span::styled(format!(" ({})", dist[3]), Style::default().fg(colors.gray)),
-    ]));
-    threat_lines.push(Line::from(vec![
-        Span::styled("  [HIGH] High     | ", Style::default().fg(Color::LightRed)),
-        Span::styled(get_threat_bar(dist[2]), Style::default().fg(Color::LightRed)),
-        Span::styled(format!(" ({})", dist[2]), Style::default().fg(colors.gray)),
-    ]));
-    threat_lines.push(Line::from(vec![
-        Span::styled("  [MED]  Medium   | ", Style::default().fg(Color::Yellow)),
-        Span::styled(get_threat_bar(dist[1]), Style::default().fg(Color::Yellow)),
-        Span::styled(format!(" ({})", dist[1]), Style::default().fg(colors.gray)),
-    ]));
-    threat_lines.push(Line::from(vec![
-        Span::styled("  [INFO] Info     | ", Style::default().fg(colors.green)),
-        Span::styled(get_threat_bar(dist[0]), Style::default().fg(colors.green)),
-        Span::styled(format!(" ({})", dist[0]), Style::default().fg(colors.gray)),
-    ]));
+    }
 
     f.render_widget(
-        Paragraph::new(threat_lines).block(
+        Paragraph::new(net_lines).block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" Threat Advisory & Distribution ")
+                .title(" Network Diagnostics & Peer Topology ")
                 .border_style(Style::default().fg(colors.gray)),
         ),
         right_chunks[1],
     );
-
-    // 5. Hourly Distribution (24h Sparkline)
-    let get_sparkline = |data: &[usize]| -> String {
-        let max_val = data.iter().max().cloned().unwrap_or(0).max(1);
-        let chars = [" ", " ", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
-        let mut spark = String::new();
-        for &val in data {
-            let idx = (val * 8 / max_val).min(8);
-            spark.push_str(chars[idx]);
-        }
-        spark
-    };
-
-    let mut peak_hour = 0;
-    let mut peak_val = 0;
-    for (hr, &val) in data.time_distribution.iter().enumerate() {
-        if val > peak_val {
-            peak_val = val;
-            peak_hour = hr;
-        }
-    }
-
-    let dist_lines = vec![
-        Line::from(Span::styled("Hourly Distribution Index (24h):", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
-        Line::from(""),
-        Line::from(vec![
-            Span::styled("  [00:00] ", Style::default().fg(colors.gray)),
-            Span::styled(get_sparkline(&data.time_distribution), Style::default().fg(colors.green)),
-            Span::styled(" [23:00]", Style::default().fg(colors.gray)),
-        ]),
-        Line::from(""),
-        Line::from(vec![
-            Span::raw("  Peak Activity: "),
-            Span::styled(format!("{:02}:00", peak_hour), Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)),
-            Span::raw(format!(" ({} articles)", peak_val)),
-        ]),
-    ];
-
-    f.render_widget(
-        Paragraph::new(dist_lines).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" Publication Activity (24h) ")
-                .border_style(Style::default().fg(colors.gray)),
-        ),
-        right_chunks[2],
-    );
 }
 
-fn draw_markets_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(3), Constraint::Min(0)])
-        .split(area);
 
-    draw_header(f, app, chunks[0], colors);
 
-    let block = Block::default()
-        .title(" FINANCIAL MARKETS & PREDICTION ODDS (Press Esc/q to Go Back) ")
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .border_style(Style::default().fg(colors.cyan));
-
-    let inner = block.inner(chunks[1]);
-    f.render_widget(block, chunks[1]);
-
-    let sub_chunks = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Percentage(33),
-            Constraint::Percentage(33),
-            Constraint::Percentage(34),
-        ])
-        .split(inner);
-
-    // Crypto prices
-    let mut crypto_lines = vec![
-        Line::from(Span::styled(
-            "Cryptocurrency Prices (CoinGecko):",
-            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
-        )),
-        Line::from(""),
-    ];
-    if app.market_cryptos.is_empty() {
-        crypto_lines.push(Line::from("Loading market prices..."));
-    } else {
-        for crypto in &app.market_cryptos {
-            let change_color = if crypto.change_24h >= 0.0 { colors.green } else { Color::Red };
-            crypto_lines.push(Line::from(vec![
-                Span::styled(format!("  • {:<10} ", crypto.name), Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
-                Span::styled(format!("${:<10.2} ", crypto.price_usd), Style::default().fg(colors.text)),
-                Span::styled(format!("{:+.2}%", crypto.change_24h), Style::default().fg(change_color)),
-            ]));
-        }
-    }
-    f.render_widget(
-        Paragraph::new(crypto_lines).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" Crypto Markets ")
-                .border_style(Style::default().fg(colors.gray)),
-        ),
-        sub_chunks[0],
-    );
-
-    // Stocks/Indexes
-    let mut stock_lines = vec![
-        Line::from(Span::styled(
-            "Stock Indexes (Yahoo Finance):",
-            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
-        )),
-        Line::from(""),
-    ];
-    if app.market_stocks.is_empty() {
-        stock_lines.push(Line::from("Loading stock indexes..."));
-    } else {
-        for stock in &app.market_stocks {
-            let change_color = if stock.change_pct >= 0.0 { colors.green } else { Color::Red };
-            stock_lines.push(Line::from(vec![
-                Span::styled(format!("  • {:<10} ", stock.symbol), Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
-                Span::styled(format!("{:<10.2} ", stock.price), Style::default().fg(colors.text)),
-                Span::styled(format!("{:+.2}%", stock.change_pct), Style::default().fg(change_color)),
-            ]));
-        }
-    }
-    f.render_widget(
-        Paragraph::new(stock_lines).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" Global Equity Indexes ")
-                .border_style(Style::default().fg(colors.gray)),
-        ),
-        sub_chunks[1],
-    );
-
-    // Polymarket Prediction odds
-    let mut poly_lines = vec![
-        Line::from(Span::styled(
-            "Prediction Markets (Polymarket):",
-            Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD),
-        )),
-        Line::from(""),
-    ];
-    if app.market_polymarkets.is_empty() {
-        poly_lines.push(Line::from("Loading prediction markets..."));
-    } else {
-        for poly in &app.market_polymarkets {
-            poly_lines.push(Line::from(vec![
-                Span::styled(format!("  • {} ", poly.title), Style::default().fg(colors.text).add_modifier(Modifier::BOLD)),
-            ]));
-            poly_lines.push(Line::from(vec![
-                Span::styled(format!("    Odds: {:.1}% YES", poly.probability * 100.0), Style::default().fg(colors.green)),
-            ]));
-            poly_lines.push(Line::from(""));
-        }
-    }
-    f.render_widget(
-        Paragraph::new(poly_lines).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .title(" Forecasts & Sentiment ")
-                .border_style(Style::default().fg(colors.gray)),
-        ),
-        sub_chunks[2],
-    );
-}
 
 fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
     let chunks = Layout::default()

@@ -13,7 +13,7 @@ quick-xml = { version = "0.38.0", features = ["async-tokio"] }
 html2md = "0.2.15"
 log = "0.4.33"
 ratatui = "0.30.2"
-reqwest = { version = "0.13.4", features = ["rustls", "json", "blocking"] }
+reqwest = { version = "0.13.4", default-features = false, features = ["rustls", "json", "blocking"] }
 rusqlite = { version = "0.31.0", features = ["bundled"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
@@ -26,6 +26,12 @@ webbrowser = "1.0.1"
 lazy_static = "1.5.0"
 r2d2 = "0.8.10"
 r2d2_sqlite = "0.24.0"
+libp2p = { version = "0.54.0", features = ["gossipsub", "mdns", "tokio", "tcp", "noise", "yamux", "macros"] }
+
+
+
+[dev-dependencies]
+tempfile = "3.10.1"
 
 [profile.release]
 opt-level = 3

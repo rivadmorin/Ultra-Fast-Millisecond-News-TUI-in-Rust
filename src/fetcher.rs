@@ -80,7 +80,35 @@ fn parse_pub_date(pub_date: &str) -> Option<i64> {
     None
 }
 
-pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
+fn is_ad_or_spam(title: &str, description: Option<&str>, config: &Config) -> bool {
+    if !config.ad_filter_enabled {
+        return false;
+    }
+    let title_lower = title.to_lowercase();
+    for kw in &config.filter_keywords {
+        let kw_lower = kw.to_lowercase();
+        if title_lower.contains(&kw_lower) {
+            return true;
+        }
+    }
+    if let Some(desc) = description {
+        let desc_lower = desc.to_lowercase();
+        for kw in &config.filter_keywords {
+            let kw_lower = kw.to_lowercase();
+            if desc_lower.contains(&kw_lower) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+pub async fn start_fetcher(
+    db: Arc<Db>,
+    _initial_config: Config,
+    local_peer_id: libp2p::PeerId,
+    mut shutdown_rx: tokio::sync::broadcast::Receiver<()>,
+) {
     let static_sources = get_sources();
     let mut last_maintenance_day = Utc::now().day();
 
@@ -118,8 +146,39 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
             }
         }
 
-        // Shuffle sources deterministically to interleave categories on each cycle
-        let mut shuffled_sources = sources.clone();
+        // Sort sources by URL to get a stable, identical order across all nodes
+        let mut stable_sources = sources.clone();
+        stable_sources.sort_by(|a, b| a.url.cmp(&b.url));
+
+        // Shard the fetch load dynamically using modulo sharding if P2P load sharing is active
+        let mut active_sources = Vec::new();
+        for (idx, source) in stable_sources.iter().enumerate() {
+            if config.p2p_load_sharing_enabled {
+                let mut all_nodes = crate::p2p::ACTIVE_PEER_IDS.lock().unwrap().clone();
+                all_nodes.push(local_peer_id);
+                all_nodes.sort(); // Lexicographical sort for deterministic indexing
+
+                let total_nodes = all_nodes.len();
+                let my_idx = all_nodes.iter().position(|id| id == &local_peer_id).unwrap_or(0);
+
+                if idx % total_nodes != my_idx {
+                    // Skip: assigned to another peer node
+                    continue;
+                }
+            }
+            active_sources.push(source.clone());
+        }
+
+        // Add randomized jitter (0 to 1000ms) after topology change to prevent spikes
+        if config.p2p_load_sharing_enabled {
+            let mut seed = Utc::now().timestamp_nanos_opt().unwrap_or(12345) as u64;
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let jitter_ms = seed % 1000;
+            sleep(Duration::from_millis(jitter_ms)).await;
+        }
+
+        // Shuffle active sources deterministically to interleave categories on this node
+        let mut shuffled_sources = active_sources;
         let mut seed = 123456789u64;
         for i in (1..shuffled_sources.len()).rev() {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -128,8 +187,9 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
         }
 
         info!(
-            "Starting stealthy fetch cycle for {} sources (Mode: {})",
+            "Starting P2P fetch cycle: crawling {}/{} feeds (Mode: {})",
             shuffled_sources.len(),
+            sources.len(),
             if is_active { "Active" } else { "Idle" }
         );
 
@@ -152,6 +212,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                 let failures = Arc::clone(&domain_failures);
 
                 async move {
+                    let start_time = Instant::now();
                     let mut final_url = url.clone();
                     // Apply AI Search Prefix globally to any RSS feed url containing ?q= if not empty
                     if !config.ai_search_prefix.is_empty() {
@@ -169,8 +230,9 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                         let fail_map = failures.lock().unwrap();
                         if let Some(&count) = fail_map.get(&domain) {
                             if count >= 3 {
-                                log::warn!("Domain {} circuit breaker active ({} consecutive errors). Skipping fetch.", domain, count);
-                                let _ = db.update_feed_status(&url, &source_name, false);
+                                log::warn!("Domain {} circuit breaker active. Skipping fetch.", domain);
+                                let latency = start_time.elapsed().as_millis() as u64;
+                                let _ = db.update_feed_status(&url, &source_name, false, latency);
                                 return;
                             }
                         }
@@ -183,7 +245,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                         let next_allowed = limits.entry(domain.clone()).or_insert(now_instant);
                         if *next_allowed > now_instant {
                             let delay = *next_allowed - now_instant;
-                            *next_allowed = *next_allowed + Duration::from_millis(500); // add 500ms politeness gap for next request
+                            *next_allowed = *next_allowed + Duration::from_millis(500);
                             Some(delay)
                         } else {
                             *next_allowed = now_instant + Duration::from_millis(500);
@@ -197,9 +259,11 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
 
                     let fetch_result = Scraper::fetch_raw(&final_url).await;
                     let mut fetch_success = false;
+                    let latency_ms;
 
                     match fetch_result {
-                        Ok(bytes) => {
+                        Ok((bytes, latency)) => {
+                            latency_ms = latency;
                             let mut items = Vec::new();
                             let mut has_items = false;
 
@@ -211,7 +275,13 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                                 if let (Some(title), Some(item_url)) = (item.title, item.link) {
                                     has_items = true;
                                     let description = item.description.map(|d| html2md::parse_html(&d));
-                                    
+
+                                    // Ad / Spam Filter
+                                    if is_ad_or_spam(&title, description.as_deref(), &config) {
+                                        log::info!("Filtered ad/spam article: {}", title);
+                                        continue;
+                                    }
+
                                     let pub_date_str = item.pub_date.unwrap_or_default();
                                     let mut timestamp = parse_pub_date(&pub_date_str)
                                         .unwrap_or_else(|| Utc::now().timestamp());
@@ -264,6 +334,12 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                                         let description =
                                             entry.summary.map(|s| html2md::parse_html(&s.content));
 
+                                        // Ad / Spam Filter
+                                        if is_ad_or_spam(&title, description.as_deref(), &config) {
+                                            log::info!("Filtered ad/spam article: {}", title);
+                                            continue;
+                                        }
+
                                         let mut timestamp = entry
                                             .published
                                             .map(|d| d.timestamp())
@@ -302,7 +378,6 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
 
                             if !items.is_empty() {
                                 fetch_success = true;
-                                // Reset domain failure counter upon successful parse
                                 {
                                     let mut fail_map = failures.lock().unwrap();
                                     fail_map.insert(domain.clone(), 0);
@@ -315,6 +390,11 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                                     Ok(count) => {
                                         info!("Successfully fetched and inserted {} items from {}", items.len(), source_name);
                                         if count > 0 {
+                                            // Gossipsub Pub/Sub sync all newly scraped items to the P2P network
+                                            for item in &items {
+                                                crate::p2p::publish_news_item(item);
+                                            }
+
                                             let has_highlight = items.iter().any(|item| {
                                                 config.highlight_keywords.iter().any(|kw| {
                                                     !kw.is_empty() && (item.title.to_lowercase().contains(&kw.to_lowercase())
@@ -333,6 +413,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                             }
                         }
                         Err(e) => {
+                            latency_ms = start_time.elapsed().as_millis() as u64;
                             error!("Failed to fetch source {} (domain: {}): {}", source_name, domain, e);
                             let mut fail_map = failures.lock().unwrap();
                             let entry = fail_map.entry(domain).or_insert(0);
@@ -340,7 +421,7 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
                         }
                     }
 
-                    let _ = db.update_feed_status(&url, &source_name, fetch_success);
+                    let _ = db.update_feed_status(&url, &source_name, fetch_success, latency_ms);
                 }
             })
             .buffer_unordered(config.worker_threads)
@@ -349,7 +430,6 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
 
         db.is_syncing.store(false, Ordering::Relaxed);
 
-        // Force WAL Checkpoint to compact database WAL files after the fetch cycle
         if let Err(e) = db.force_checkpoint() {
             log::warn!("Failed to run WAL checkpoint: {}", e);
         }
@@ -358,6 +438,12 @@ pub async fn start_fetcher(db: Arc<Db>, _initial_config: Config) {
         db.next_fetch_timestamp
             .store(sleep_start_time + interval_secs as i64, Ordering::Relaxed);
 
-        sleep(Duration::from_secs(interval_secs)).await;
+        tokio::select! {
+            _ = sleep(Duration::from_secs(interval_secs)) => {}
+            _ = shutdown_rx.recv() => {
+                log::info!("Fetcher loop shutting down gracefully...");
+                break;
+            }
+        }
     }
 }

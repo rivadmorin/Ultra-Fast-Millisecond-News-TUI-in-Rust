@@ -1,3 +1,0 @@
-## 2024-07-14 - String Allocations in UI Render Loop
-**Learning:** Performing string allocations (`to_lowercase()`) inside an iterative rendering loop (`draw_main_view`) that processes a large array of items (`app.items`) scales incredibly poorly. Because the TUI redraws on every keypress and tick, we allocate `O(Items * Keywords)` strings per frame.
-**Action:** Always pre-compute and cache derived read-only data, such as lowercased keywords, *outside* the render loop iteration. Use early exits (like checking if the pre-computed list is empty) to bypass expensive item-level transformations when they aren't needed.

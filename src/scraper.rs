@@ -13,16 +13,20 @@ lazy_static! {
 pub struct Scraper;
 
 impl Scraper {
-    pub async fn fetch_raw(url: &str) -> Result<Vec<u8>> {
+    pub async fn fetch_raw(url: &str) -> Result<(Vec<u8>, u64)> {
         let max_attempts = 3;
         let mut delay = std::time::Duration::from_millis(500);
+        let start = std::time::Instant::now();
 
         for attempt in 1..=max_attempts {
             match REQWEST_CLIENT.get(url).send().await {
                 Ok(resp) => {
                     if resp.status().is_success() {
                         match resp.bytes().await {
-                            Ok(bytes) => return Ok(bytes.to_vec()),
+                            Ok(bytes) => {
+                                let latency = start.elapsed().as_millis() as u64;
+                                return Ok((bytes.to_vec(), latency));
+                            }
                             Err(e) => {
                                 if attempt == max_attempts {
                                     return Err(anyhow!("Failed to read response bytes: {}", e));

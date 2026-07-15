@@ -117,6 +117,26 @@ curl -sSf https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-Ne
 
 ---
 
+### 2.5. Panduan Instalasi Termux (Android)
+
+Karena aplikasi menggunakan enkripsi murni Rust (`rustls`) tanpa dependensi ke pustaka C OpenSSL sistem, aplikasi dapat dikompilasi secara langsung dan instan di dalam lingkungan Termux.
+
+```bash
+# 1. Update dan instal dependensi Termux
+pkg update -y && pkg install -y git rust make clang binutils
+
+# 2. Kloning repositori
+git clone https://github.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust.git
+cd Ultra-Fast-Millisecond-News-TUI-in-Rust
+
+# 3. Jalankan skrip instalasi otomatis
+./install.sh
+```
+
+Pemasang akan mendeteksi lingkungan Termux secara otomatis dan menginstal biner ke `$PREFIX/bin/live_news_tui` (yang sudah terdaftar secara global di `PATH` Termux Anda). Jalankan `live_news_tui` langsung dari manapun.
+
+---
+
 ### 3. Panduan Instalasi Windows (PowerShell)
 
 #### Cara A: Kloning Manual & Skrip Interaktif
@@ -151,6 +171,37 @@ live_news_tui
 
 # Via One-Liner PowerShell
 irm https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust/master/uninstall.ps1 | iex
+```
+
+## 📡 Jaringan P2P & Arsitektur Terdesentralisasi (P2P Mesh Architecture)
+
+Live News TUI mengadopsi protokol jaringan terdesentralisasi P2P tingkat lanjut berbasis **libp2p** untuk sinkronisasi artikel tanpa server terpusat (serverless) dan pembagian beban kerja secara dinamis.
+
+### 🌟 Fitur & Mekanisme Jaringan P2P
+1. **Dynamic mDNS Discovery (UDP 5353)**:
+   Penemuan otomatis instansi (node) lain dalam satu jaringan lokal (LAN) tanpa konfigurasi manual. Menggunakan protokol Multicast DNS standar di port **UDP 5353** untuk menukar alamat multiaddress libp2p.
+2. **Gossipsub Pub/Sub (TCP 8379)**:
+   Mesin sinkronisasi data real-time berbasis topik `"live-news-sync"`. Setiap artikel yang berhasil ditarik oleh suatu node akan disiarkan ke seluruh node tetangga secara efisien menggunakan algoritma gossip.
+3. **Pembagian Kerja Kooperatif (Cooperative Sharding)**:
+   Mencegah duplikasi scraping dan pemborosan bandwidth. Sebelum menarik konten dari sumber RSS, node menghitung nilai hash URL feed dan mencocokkannya dengan daftar Peer ID aktif. Penarikan feed secara dinamis dibagikan hanya kepada satu node yang bertanggung jawab, lalu hasilnya disebarkan via Gossipsub ke seluruh node mesh.
+4. **Dynamic Port Fallback**:
+   Secara default, node libp2p mencoba mengikat (bind) ke port **TCP 8379**. Jika port tersebut telah terpakai oleh instansi lain pada mesin yang sama, sistem secara otomatis mundur ke port acak (ephemeral port `TCP 0`) untuk memastikan beberapa instansi lokal dapat berjalan berdampingan tanpa konflik.
+5. **Keamanan & Penjinakan Loop (Loop Guard & Hardening)**:
+   - **Deduplication Cache**: Cache memori mencatat hash 200 URL terakhir untuk mencegah penyiaran berulang-ulang yang dapat memicu loop Gossipsub.
+   - **Bounded Message Channels**: Saluran Gossipsub dibatasi dengan antrean berkapasitas 100 pesan untuk mencegah banjir data (data flooding).
+   - **Strict Connection Limits**: Membatasi jumlah koneksi aktif untuk menjaga stabilitas memori dan konsumsi CPU.
+   - **Keep-Alive**: Menjaga stabilitas rute tabel DHT/Kademlia dan mencegah degradasi koneksi.
+6. **Pengujian Koneksi Diagnostik (PING_TEST)**:
+   Pengguna dapat mengirimkan ping Gossipsub tiruan melalui menu Pengaturan (`c`). Jika ping didengar oleh rekan di dalam mesh, data akan divalidasi dan dicatat untuk mengukur kesehatan koneksi dan latensi antar node.
+
+### 🔒 Konfigurasi Firewall (UFW - Linux)
+Jalankan perintah berikut untuk mengizinkan komunikasi port P2P masuk:
+```bash
+# Izinkan port sinkronisasi berita Gossipsub
+sudo ufw allow 8379/tcp comment 'Live News TUI Gossipsub'
+
+# Izinkan mDNS untuk peer discovery lokal
+sudo ufw allow 5353/udp comment 'mDNS Peer Discovery'
 ```
 
 ---

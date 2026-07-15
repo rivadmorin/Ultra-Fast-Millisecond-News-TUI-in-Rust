@@ -57,6 +57,10 @@ pub struct Config {
     pub ai_base_url: String,
     pub weather_latitude: f64,
     pub weather_longitude: f64,
+    pub ad_filter_enabled: bool,
+    pub filter_keywords: Vec<String>,
+    pub p2p_load_sharing_enabled: bool,
+    pub static_peers: Vec<String>,
 }
 
 impl Default for Config {
@@ -81,9 +85,23 @@ impl Default for Config {
             ai_base_url: String::new(),
             weather_latitude: -6.2088,
             weather_longitude: 106.8456,
+            ad_filter_enabled: true,
+            filter_keywords: vec![
+                "promo".to_string(),
+                "diskon".to_string(),
+                "sponsored".to_string(),
+                "advertorial".to_string(),
+                "voucher".to_string(),
+                "loker".to_string(),
+                "sale".to_string(),
+                "cashback".to_string(),
+            ],
+            p2p_load_sharing_enabled: true,
+            static_peers: vec![],
         }
     }
 }
+
 
 impl Config {
     #[allow(clippy::collapsible_if)]
