@@ -1,14 +1,14 @@
 mod app;
 mod config;
 mod db;
-mod rss_parser;
 mod fetcher;
-mod p2p;
-mod weather;
 mod intel;
+mod p2p;
+mod rss_parser;
 mod scraper;
 mod sources;
 mod ui;
+mod weather;
 
 use app::{App, AppEvent, ViewMode};
 use config::Config;
@@ -98,7 +98,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let mut terminal = Terminal::new(backend)?;
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    
+
     let p2p_db = Arc::clone(&db);
     let p2p_tx = tx.clone();
     let p2p_key = local_keypair.clone();

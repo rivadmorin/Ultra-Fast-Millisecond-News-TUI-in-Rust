@@ -1,17 +1,27 @@
-use libp2p::{gossipsub, mdns, noise, tcp, yamux, SwarmBuilder, swarm::{NetworkBehaviour, SwarmEvent}, PeerId, identity::Keypair};
-use std::sync::{Mutex, Arc};
-use lazy_static::lazy_static;
 use crate::app::AppEvent;
 use crate::db::{Db, NewsItem};
 use futures::StreamExt;
+use lazy_static::lazy_static;
+use libp2p::{
+    PeerId, SwarmBuilder, gossipsub,
+    identity::Keypair,
+    mdns, noise,
+    swarm::{NetworkBehaviour, SwarmEvent},
+    tcp, yamux,
+};
+use std::sync::{Arc, Mutex};
 
 lazy_static! {
     pub static ref ACTIVE_PEER_IDS: Mutex<Vec<PeerId>> = Mutex::new(Vec::new());
-    pub static ref RECENT_SYNC_URLS: Mutex<std::collections::HashSet<String>> = Mutex::new(std::collections::HashSet::new());
-    pub static ref P2P_PUBLISH_TX: Mutex<Option<tokio::sync::mpsc::Sender<Vec<u8>>>> = Mutex::new(None);
+    pub static ref RECENT_SYNC_URLS: Mutex<std::collections::HashSet<String>> =
+        Mutex::new(std::collections::HashSet::new());
+    pub static ref P2P_PUBLISH_TX: Mutex<Option<tokio::sync::mpsc::Sender<Vec<u8>>>> =
+        Mutex::new(None);
     pub static ref LISTEN_ADDRESSES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-    pub static ref GOSSIPSUB_SENT_COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    pub static ref GOSSIPSUB_RECV_COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    pub static ref GOSSIPSUB_SENT_COUNT: std::sync::atomic::AtomicUsize =
+        std::sync::atomic::AtomicUsize::new(0);
+    pub static ref GOSSIPSUB_RECV_COUNT: std::sync::atomic::AtomicUsize =
+        std::sync::atomic::AtomicUsize::new(0);
 }
 
 #[derive(NetworkBehaviour)]
@@ -21,14 +31,15 @@ pub struct NewsBehaviour {
 }
 
 pub fn get_or_create_keypair() -> Keypair {
-    let path = if let Some(proj_dirs) = directories::ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
-        let db_dir = proj_dirs.data_local_dir();
-        let _ = std::fs::create_dir_all(db_dir);
-        db_dir.join("p2p_keypair.bin")
-    } else {
-        std::path::PathBuf::from("p2p_keypair.bin")
-    };
-    
+    let path =
+        if let Some(proj_dirs) = directories::ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
+            let db_dir = proj_dirs.data_local_dir();
+            let _ = std::fs::create_dir_all(db_dir);
+            db_dir.join("p2p_keypair.bin")
+        } else {
+            std::path::PathBuf::from("p2p_keypair.bin")
+        };
+
     if path.exists() {
         if let Ok(bytes) = std::fs::read(&path) {
             if let Ok(key) = Keypair::from_protobuf_encoding(&bytes) {
@@ -37,7 +48,7 @@ pub fn get_or_create_keypair() -> Keypair {
             }
         }
     }
-    
+
     let key = Keypair::generate_ed25519();
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
@@ -119,7 +130,11 @@ pub async fn start_libp2p_node(
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let mut swarm = SwarmBuilder::with_existing_identity(local_key)
         .with_tokio()
-        .with_tcp(tcp::Config::default(), noise::Config::new, yamux::Config::default)?
+        .with_tcp(
+            tcp::Config::default(),
+            noise::Config::new,
+            yamux::Config::default,
+        )?
         .with_behaviour(|key| {
             let message_authenticity = gossipsub::MessageAuthenticity::Signed(key.clone());
             let gossipsub_config = gossipsub::ConfigBuilder::default()
@@ -131,7 +146,8 @@ pub async fn start_libp2p_node(
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
             let gossipsub = gossipsub::Behaviour::new(message_authenticity, gossipsub_config)
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
-            let mdns = mdns::tokio::Behaviour::new(mdns::Config::default(), key.public().to_peer_id())?;
+            let mdns =
+                mdns::tokio::Behaviour::new(mdns::Config::default(), key.public().to_peer_id())?;
             Ok(NewsBehaviour { gossipsub, mdns })
         })?
         .build();
@@ -145,7 +161,10 @@ pub async fn start_libp2p_node(
             log::info!("libp2p listening on TCP 8379");
         }
         Err(e) => {
-            log::warn!("Failed to bind libp2p to TCP 8379: {:?}. Falling back to ephemeral port...", e);
+            log::warn!(
+                "Failed to bind libp2p to TCP 8379: {:?}. Falling back to ephemeral port...",
+                e
+            );
             swarm.listen_on("/ip4/0.0.0.0/tcp/0".parse()?)?;
         }
     }
@@ -192,9 +211,17 @@ pub async fn start_libp2p_node(
     Ok(())
 }
 
-fn update_active_peers(swarm: &libp2p::Swarm<NewsBehaviour>, event_tx: &tokio::sync::mpsc::UnboundedSender<AppEvent>) {
+fn update_active_peers(
+    swarm: &libp2p::Swarm<NewsBehaviour>,
+    event_tx: &tokio::sync::mpsc::UnboundedSender<AppEvent>,
+) {
     let mut list = ACTIVE_PEER_IDS.lock().unwrap();
-    *list = swarm.behaviour().gossipsub.all_peers().map(|(id, _)| *id).collect();
+    *list = swarm
+        .behaviour()
+        .gossipsub
+        .all_peers()
+        .map(|(id, _)| *id)
+        .collect();
     log::info!("Updated active peer list: {} connected peers", list.len());
     let _ = event_tx.send(AppEvent::P2pPeersUpdated);
 }
@@ -218,10 +245,10 @@ mod tests {
         };
 
         let serialized = serde_json::to_vec(&item).expect("Failed to serialize");
-        let deserialized: NewsItem = serde_json::from_slice(&serialized).expect("Failed to deserialize");
+        let deserialized: NewsItem =
+            serde_json::from_slice(&serialized).expect("Failed to deserialize");
         assert_eq!(item.url, deserialized.url);
         assert_eq!(item.title, deserialized.title);
         assert_eq!(item.description, deserialized.description);
     }
 }
-
