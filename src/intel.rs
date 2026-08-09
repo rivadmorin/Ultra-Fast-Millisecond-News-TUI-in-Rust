@@ -1,8 +1,8 @@
-use serde::{Serialize, Deserialize};
+use crate::db::Db;
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use crate::db::Db;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -57,12 +57,18 @@ pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Resu
         text_to_summarize
     );
 
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(15)).build()?;
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .build()?;
     let content_str = match config.ai_provider {
         crate::config::AiProvider::Gemini => {
             let url = format!(
                 "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent?key={}",
-                if config.ai_model.is_empty() { "gemini-1.5-flash" } else { &config.ai_model },
+                if config.ai_model.is_empty() {
+                    "gemini-1.5-flash"
+                } else {
+                    &config.ai_model
+                },
                 config.ai_api_key
             );
             let payload = serde_json::json!({
@@ -73,16 +79,31 @@ pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Resu
                     "responseMimeType": "application/json"
                 }
             });
-            let res = client.post(&url).json(&payload).send().await?.json::<serde_json::Value>().await?;
-            let raw_text = res["candidates"][0]["content"]["parts"][0]["text"].as_str().unwrap_or("{}").to_string();
+            let res = client
+                .post(&url)
+                .json(&payload)
+                .send()
+                .await?
+                .json::<serde_json::Value>()
+                .await?;
+            let raw_text = res["candidates"][0]["content"]["parts"][0]["text"]
+                .as_str()
+                .unwrap_or("{}")
+                .to_string();
             raw_text
         }
         _ => {
             let url = if config.ai_base_url.is_empty() {
                 match config.ai_provider {
-                    crate::config::AiProvider::OpenAi => "https://api.openai.com/v1/chat/completions",
-                    crate::config::AiProvider::DeepSeek => "https://api.deepseek.com/v1/chat/completions",
-                    crate::config::AiProvider::Groq => "https://api.groq.com/openai/v1/chat/completions",
+                    crate::config::AiProvider::OpenAi => {
+                        "https://api.openai.com/v1/chat/completions"
+                    }
+                    crate::config::AiProvider::DeepSeek => {
+                        "https://api.deepseek.com/v1/chat/completions"
+                    }
+                    crate::config::AiProvider::Groq => {
+                        "https://api.groq.com/openai/v1/chat/completions"
+                    }
                     _ => "http://localhost:11434/v1/chat/completions",
                 }
             } else {
@@ -107,7 +128,10 @@ pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Resu
                 req = req.header("Authorization", format!("Bearer {}", config.ai_api_key));
             }
             let res = req.send().await?.json::<serde_json::Value>().await?;
-            let raw_text = res["choices"][0]["message"]["content"].as_str().unwrap_or("{}").to_string();
+            let raw_text = res["choices"][0]["message"]["content"]
+                .as_str()
+                .unwrap_or("{}")
+                .to_string();
             raw_text
         }
     };

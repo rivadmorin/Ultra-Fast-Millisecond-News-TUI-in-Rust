@@ -159,7 +159,10 @@ pub async fn start_fetcher(
                 all_nodes.sort(); // Lexicographical sort for deterministic indexing
 
                 let total_nodes = all_nodes.len();
-                let my_idx = all_nodes.iter().position(|id| id == &local_peer_id).unwrap_or(0);
+                let my_idx = all_nodes
+                    .iter()
+                    .position(|id| id == &local_peer_id)
+                    .unwrap_or(0);
 
                 if idx % total_nodes != my_idx {
                     // Skip: assigned to another peer node
@@ -230,7 +233,10 @@ pub async fn start_fetcher(
                         let fail_map = failures.lock().unwrap();
                         if let Some(&count) = fail_map.get(&domain) {
                             if count >= 3 {
-                                log::warn!("Domain {} circuit breaker active. Skipping fetch.", domain);
+                                log::warn!(
+                                    "Domain {} circuit breaker active. Skipping fetch.",
+                                    domain
+                                );
                                 let latency = start_time.elapsed().as_millis() as u64;
                                 let _ = db.update_feed_status(&url, &source_name, false, latency);
                                 return;
@@ -269,12 +275,14 @@ pub async fn start_fetcher(
 
                             // Try custom streaming RSS parser first
                             let cursor = Cursor::new(bytes.clone());
-                            let mut rss_parser = crate::rss_parser::RssParser::<FetchRssItem, _>::new(cursor).await;
+                            let mut rss_parser =
+                                crate::rss_parser::RssParser::<FetchRssItem, _>::new(cursor).await;
 
                             while let Some(item) = rss_parser.next().await {
                                 if let (Some(title), Some(item_url)) = (item.title, item.link) {
                                     has_items = true;
-                                    let description = item.description.map(|d| html2md::parse_html(&d));
+                                    let description =
+                                        item.description.map(|d| html2md::parse_html(&d));
 
                                     // Ad / Spam Filter
                                     if is_ad_or_spam(&title, description.as_deref(), &config) {
@@ -296,9 +304,11 @@ pub async fn start_fetcher(
                                             .timestamp_opt(timestamp, 0)
                                             .latest()
                                             .unwrap_or_else(|| Utc.timestamp_opt(0, 0).unwrap());
-                                        let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
+                                        let offset =
+                                            chrono::FixedOffset::east_opt(7 * 3600).unwrap();
                                         let local_datetime = datetime.with_timezone(&offset);
-                                        let formatted_time = local_datetime.format("%H:%M").to_string();
+                                        let formatted_time =
+                                            local_datetime.format("%H:%M").to_string();
                                         let formatted_source = format!("[{}]", source_name);
 
                                         items.push(NewsItem {
@@ -354,10 +364,14 @@ pub async fn start_fetcher(
                                             let datetime = Utc
                                                 .timestamp_opt(timestamp, 0)
                                                 .latest()
-                                                .unwrap_or_else(|| Utc.timestamp_opt(0, 0).unwrap());
-                                            let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
+                                                .unwrap_or_else(|| {
+                                                    Utc.timestamp_opt(0, 0).unwrap()
+                                                });
+                                            let offset =
+                                                chrono::FixedOffset::east_opt(7 * 3600).unwrap();
                                             let local_datetime = datetime.with_timezone(&offset);
-                                            let formatted_time = local_datetime.format("%H:%M").to_string();
+                                            let formatted_time =
+                                                local_datetime.format("%H:%M").to_string();
                                             let formatted_source = format!("[{}]", source_name);
 
                                             items.push(NewsItem {
@@ -385,10 +399,17 @@ pub async fn start_fetcher(
 
                                 match db.insert_items(&items) {
                                     Err(e) => {
-                                        error!("Failed to insert items from {}: {}", source_name, e);
+                                        error!(
+                                            "Failed to insert items from {}: {}",
+                                            source_name, e
+                                        );
                                     }
                                     Ok(count) => {
-                                        info!("Successfully fetched and inserted {} items from {}", items.len(), source_name);
+                                        info!(
+                                            "Successfully fetched and inserted {} items from {}",
+                                            items.len(),
+                                            source_name
+                                        );
                                         if count > 0 {
                                             // Gossipsub Pub/Sub sync all newly scraped items to the P2P network
                                             for item in &items {
@@ -397,24 +418,43 @@ pub async fn start_fetcher(
 
                                             let has_highlight = items.iter().any(|item| {
                                                 config.highlight_keywords.iter().any(|kw| {
-                                                    !kw.is_empty() && (item.title.to_lowercase().contains(&kw.to_lowercase())
-                                                        || item.description.as_ref().map(|d| d.to_lowercase().contains(&kw.to_lowercase())).unwrap_or(false))
+                                                    !kw.is_empty()
+                                                        && (item
+                                                            .title
+                                                            .to_lowercase()
+                                                            .contains(&kw.to_lowercase())
+                                                            || item
+                                                                .description
+                                                                .as_ref()
+                                                                .map(|d| {
+                                                                    d.to_lowercase().contains(
+                                                                        &kw.to_lowercase(),
+                                                                    )
+                                                                })
+                                                                .unwrap_or(false))
                                                 })
                                             });
                                             if has_highlight {
                                                 print!("\x07");
-                                                let _ = std::io::Write::flush(&mut std::io::stdout());
+                                                let _ =
+                                                    std::io::Write::flush(&mut std::io::stdout());
                                             }
                                         }
                                     }
                                 }
                             } else {
-                                error!("Failed to parse feed {} via custom RSS stream and fallback", source_name);
+                                error!(
+                                    "Failed to parse feed {} via custom RSS stream and fallback",
+                                    source_name
+                                );
                             }
                         }
                         Err(e) => {
                             latency_ms = start_time.elapsed().as_millis() as u64;
-                            error!("Failed to fetch source {} (domain: {}): {}", source_name, domain, e);
+                            error!(
+                                "Failed to fetch source {} (domain: {}): {}",
+                                source_name, domain, e
+                            );
                             let mut fail_map = failures.lock().unwrap();
                             let entry = fail_map.entry(domain).or_insert(0);
                             *entry += 1;

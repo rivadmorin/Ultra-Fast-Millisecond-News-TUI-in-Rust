@@ -165,7 +165,10 @@ impl App {
             settings_error_msg: None,
             settings_success_msg: None,
             settings_confirm_clear_db: false,
-            local_peer_id: crate::p2p::get_or_create_keypair().public().to_peer_id().to_string(),
+            local_peer_id: crate::p2p::get_or_create_keypair()
+                .public()
+                .to_peer_id()
+                .to_string(),
             cached_selected_category: 9999,
             cached_search_query: String::new(),
             cached_show_highlights_only: false,
@@ -180,8 +183,6 @@ impl App {
         }
     }
 }
-
-
 
 fn get_local_ip() -> String {
     if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") {
@@ -265,8 +266,10 @@ impl App {
                     Vec::new()
                 }
             };
-            let p2p_sent = crate::p2p::GOSSIPSUB_SENT_COUNT.load(std::sync::atomic::Ordering::Relaxed);
-            let p2p_recv = crate::p2p::GOSSIPSUB_RECV_COUNT.load(std::sync::atomic::Ordering::Relaxed);
+            let p2p_sent =
+                crate::p2p::GOSSIPSUB_SENT_COUNT.load(std::sync::atomic::Ordering::Relaxed);
+            let p2p_recv =
+                crate::p2p::GOSSIPSUB_RECV_COUNT.load(std::sync::atomic::Ordering::Relaxed);
 
             self.insights_data = Some(InsightsData {
                 top_keywords,
@@ -286,7 +289,6 @@ impl App {
             });
         }
     }
-
 
     pub fn fetch_weather_async(&mut self) {
         if let Some(tx) = &self.event_tx {
@@ -543,7 +545,7 @@ impl App {
                                 self.settings_error_msg = Some(
                                     "Error: Keyword cannot be empty! Example: 'mutasi polri'"
                                         .to_string(),
-                               );
+                                );
                                 self.settings_edit_mode = true;
                             } else {
                                 let encoded = url_encode(&keyword);
@@ -645,11 +647,14 @@ impl App {
                                     self.config.weather_latitude = val;
                                     let _ = self.config.save();
                                 } else {
-                                    self.settings_error_msg = Some("Error: Latitude must be between -90 and 90!".to_string());
+                                    self.settings_error_msg = Some(
+                                        "Error: Latitude must be between -90 and 90!".to_string(),
+                                    );
                                     self.settings_edit_mode = true;
                                 }
                             } else {
-                                self.settings_error_msg = Some("Error: Invalid float value!".to_string());
+                                self.settings_error_msg =
+                                    Some("Error: Invalid float value!".to_string());
                                 self.settings_edit_mode = true;
                             }
                         }
@@ -659,11 +664,15 @@ impl App {
                                     self.config.weather_longitude = val;
                                     let _ = self.config.save();
                                 } else {
-                                    self.settings_error_msg = Some("Error: Longitude must be between -180 and 180!".to_string());
+                                    self.settings_error_msg = Some(
+                                        "Error: Longitude must be between -180 and 180!"
+                                            .to_string(),
+                                    );
                                     self.settings_edit_mode = true;
                                 }
                             } else {
-                                self.settings_error_msg = Some("Error: Invalid float value!".to_string());
+                                self.settings_error_msg =
+                                    Some("Error: Invalid float value!".to_string());
                                 self.settings_edit_mode = true;
                             }
                         }
@@ -689,7 +698,8 @@ impl App {
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('c') => {
                 if self.settings_confirm_clear_db {
                     self.settings_confirm_clear_db = false;
-                    self.settings_success_msg = Some("[INFO] Database clear cancelled.".to_string());
+                    self.settings_success_msg =
+                        Some("[INFO] Database clear cancelled.".to_string());
                 } else {
                     self.view_mode = ViewMode::Main;
                 }
@@ -762,7 +772,8 @@ impl App {
                         self.settings_selected_keyword_idx += 1;
                     }
                 } else if self.settings_selected_field == SettingsField::FilterKeywords {
-                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len() {
+                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len()
+                    {
                         self.settings_selected_filter_keyword_idx += 1;
                     }
                 } else if self.settings_selected_field == SettingsField::DeleteCustomSource {
@@ -801,7 +812,8 @@ impl App {
                 }
                 SettingsField::FilterKeywords => {
                     self.settings_edit_mode = true;
-                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len() {
+                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len()
+                    {
                         self.settings_edit_buffer = self.config.filter_keywords
                             [self.settings_selected_filter_keyword_idx]
                             .clone();
@@ -851,7 +863,10 @@ impl App {
                     let policy = self.config.retention.clone();
                     match self.db.cleanup_old_data(&policy) {
                         Ok(deleted) => {
-                            self.settings_success_msg = Some(format!("[SUCCESS] Database cleanup deleted {} old records!", deleted));
+                            self.settings_success_msg = Some(format!(
+                                "[SUCCESS] Database cleanup deleted {} old records!",
+                                deleted
+                            ));
                         }
                         Err(e) => {
                             self.settings_error_msg = Some(format!("Cleanup error: {}", e));
@@ -861,25 +876,27 @@ impl App {
                         self.stats = stats;
                     }
                 }
-                SettingsField::DatabaseVacuum => {
-                    match self.db.vacuum() {
-                        Ok(_) => {
-                            self.settings_success_msg = Some("[SUCCESS] Database vacuum completed successfully!".to_string());
-                        }
-                        Err(e) => {
-                            self.settings_error_msg = Some(format!("Vacuum error: {}", e));
-                        }
+                SettingsField::DatabaseVacuum => match self.db.vacuum() {
+                    Ok(_) => {
+                        self.settings_success_msg =
+                            Some("[SUCCESS] Database vacuum completed successfully!".to_string());
                     }
-                }
+                    Err(e) => {
+                        self.settings_error_msg = Some(format!("Vacuum error: {}", e));
+                    }
+                },
                 SettingsField::DatabaseClear => {
                     if self.settings_confirm_clear_db {
                         match self.db.clear_all_news() {
                             Ok(_) => {
-                                self.settings_success_msg = Some("[SUCCESS] All news items cleared from database!".to_string());
+                                self.settings_success_msg = Some(
+                                    "[SUCCESS] All news items cleared from database!".to_string(),
+                                );
                                 self.fetch_items_from_db();
                             }
                             Err(e) => {
-                                self.settings_error_msg = Some(format!("Clear database error: {}", e));
+                                self.settings_error_msg =
+                                    Some(format!("Clear database error: {}", e));
                             }
                         }
                         self.settings_confirm_clear_db = false;
@@ -900,7 +917,10 @@ impl App {
                     };
 
                     let mock_ping = crate::db::NewsItem {
-                        url: format!("https://example.com/p2p-ping-{}", chrono::Utc::now().timestamp_millis()),
+                        url: format!(
+                            "https://example.com/p2p-ping-{}",
+                            chrono::Utc::now().timestamp_millis()
+                        ),
                         title: "PING_TEST".to_string(),
                         description: Some("Diagnostic Ping".to_string()),
                         category: "debug".to_string(),
@@ -911,7 +931,10 @@ impl App {
                         read: false,
                     };
                     crate::p2p::publish_news_item(&mock_ping);
-                    self.settings_success_msg = Some(format!("[SUCCESS] P2P Ping sent to Gossipsub mesh. Connected peers: {}", active_peers_count));
+                    self.settings_success_msg = Some(format!(
+                        "[SUCCESS] P2P Ping sent to Gossipsub mesh. Connected peers: {}",
+                        active_peers_count
+                    ));
                 }
                 SettingsField::AddGoogleAlert => {
                     self.settings_edit_mode = true;
@@ -1004,7 +1027,8 @@ impl App {
                 } else if self.settings_selected_field == SettingsField::FilterKeywords
                     && !self.config.filter_keywords.is_empty()
                 {
-                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len() {
+                    if self.settings_selected_filter_keyword_idx < self.config.filter_keywords.len()
+                    {
                         self.config
                             .filter_keywords
                             .remove(self.settings_selected_filter_keyword_idx);
@@ -1339,7 +1363,12 @@ impl App {
                                     }
                                     _ => {}
                                 }
-                                let _ = db.update_feed_status(&url, &source_name, fetch_success, latency);
+                                let _ = db.update_feed_status(
+                                    &url,
+                                    &source_name,
+                                    fetch_success,
+                                    latency,
+                                );
                             }
                         })
                         .buffer_unordered(8)

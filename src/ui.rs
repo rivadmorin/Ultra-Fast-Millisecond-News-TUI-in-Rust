@@ -777,7 +777,8 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         .borders(Borders::ALL)
         .border_style(Style::default().fg(colors.gray));
 
-    let settings_chunks = if app.settings_error_msg.is_some() || app.settings_success_msg.is_some() {
+    let settings_chunks = if app.settings_error_msg.is_some() || app.settings_success_msg.is_some()
+    {
         Layout::default()
             .direction(Direction::Vertical)
             .constraints([Constraint::Min(0), Constraint::Length(4)])
@@ -793,9 +794,7 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     f.render_widget(block, main_area);
 
     // Get inner area to avoid border overlap
-    let inner_area = Block::default()
-        .borders(Borders::ALL)
-        .inner(main_area);
+    let inner_area = Block::default().borders(Borders::ALL).inner(main_area);
 
     // Split into 2 columns (50% left, 50% right)
     let columns = Layout::default()
@@ -807,9 +806,9 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     let left_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(8),  // Core Parameters
-            Constraint::Length(6),  // P2P & DB Actions
-            Constraint::Min(0),     // Custom Feed Manager
+            Constraint::Length(8), // Core Parameters
+            Constraint::Length(6), // P2P & DB Actions
+            Constraint::Min(0),    // Custom Feed Manager
         ])
         .split(columns[0]);
 
@@ -819,7 +818,7 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         .constraints([
             Constraint::Percentage(38), // Highlight Keywords
             Constraint::Percentage(38), // Filter Keywords
-            Constraint::Min(0),          // AI Briefing & Weather Location
+            Constraint::Min(0),         // AI Briefing & Weather Location
         ])
         .split(columns[1]);
 
@@ -838,43 +837,77 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 
     // 1. Core Parameters Block (Left Column)
     let mut core_lines = Vec::new();
-    
-    let active_interval_style = get_style(SettingsField::FetchIntervalActive, app.settings_selected_field);
-    let active_interval_text = if app.settings_selected_field == SettingsField::FetchIntervalActive && app.settings_edit_mode {
+
+    let active_interval_style = get_style(
+        SettingsField::FetchIntervalActive,
+        app.settings_selected_field,
+    );
+    let active_interval_text = if app.settings_selected_field == SettingsField::FetchIntervalActive
+        && app.settings_edit_mode
+    {
         format!("  • Fetch Interval Active: {}s_", app.settings_edit_buffer)
     } else {
-        format!("  • Fetch Interval Active: {}s", app.config.fetch_interval_active_seconds)
+        format!(
+            "  • Fetch Interval Active: {}s",
+            app.config.fetch_interval_active_seconds
+        )
     };
-    core_lines.push(Line::from(Span::styled(active_interval_text, active_interval_style)));
+    core_lines.push(Line::from(Span::styled(
+        active_interval_text,
+        active_interval_style,
+    )));
 
-    let idle_interval_style = get_style(SettingsField::FetchIntervalIdle, app.settings_selected_field);
-    let idle_interval_text = if app.settings_selected_field == SettingsField::FetchIntervalIdle && app.settings_edit_mode {
+    let idle_interval_style = get_style(
+        SettingsField::FetchIntervalIdle,
+        app.settings_selected_field,
+    );
+    let idle_interval_text = if app.settings_selected_field == SettingsField::FetchIntervalIdle
+        && app.settings_edit_mode
+    {
         format!("  • Fetch Interval Idle: {}s_", app.settings_edit_buffer)
     } else {
-        format!("  • Fetch Interval Idle: {}s", app.config.fetch_interval_idle_seconds)
+        format!(
+            "  • Fetch Interval Idle: {}s",
+            app.config.fetch_interval_idle_seconds
+        )
     };
-    core_lines.push(Line::from(Span::styled(idle_interval_text, idle_interval_style)));
+    core_lines.push(Line::from(Span::styled(
+        idle_interval_text,
+        idle_interval_style,
+    )));
 
     let hs_style = get_style(SettingsField::ActiveHoursStart, app.settings_selected_field);
-    let hs_text = if app.settings_selected_field == SettingsField::ActiveHoursStart && app.settings_edit_mode {
-        format!("  • Active Hours Start (0-23): {}_", app.settings_edit_buffer)
+    let hs_text = if app.settings_selected_field == SettingsField::ActiveHoursStart
+        && app.settings_edit_mode
+    {
+        format!(
+            "  • Active Hours Start (0-23): {}_",
+            app.settings_edit_buffer
+        )
     } else {
-        format!("  • Active Hours Start (0-23): {:02}:00", app.config.active_hours_start)
+        format!(
+            "  • Active Hours Start (0-23): {:02}:00",
+            app.config.active_hours_start
+        )
     };
     core_lines.push(Line::from(Span::styled(hs_text, hs_style)));
 
     let he_style = get_style(SettingsField::ActiveHoursEnd, app.settings_selected_field);
-    let he_text = if app.settings_selected_field == SettingsField::ActiveHoursEnd && app.settings_edit_mode {
-        format!("  • Active Hours End (0-23): {}_", app.settings_edit_buffer)
-    } else {
-        format!("  • Active Hours End (0-23): {:02}:00", app.config.active_hours_end)
-    };
+    let he_text =
+        if app.settings_selected_field == SettingsField::ActiveHoursEnd && app.settings_edit_mode {
+            format!("  • Active Hours End (0-23): {}_", app.settings_edit_buffer)
+        } else {
+            format!(
+                "  • Active Hours End (0-23): {:02}:00",
+                app.config.active_hours_end
+            )
+        };
     core_lines.push(Line::from(Span::styled(he_text, he_style)));
 
     let theme_style = get_style(SettingsField::Theme, app.settings_selected_field);
     core_lines.push(Line::from(Span::styled(
         format!("  • UI Theme (Enter to Cycle): {:?}", app.config.theme),
-        theme_style
+        theme_style,
     )));
 
     f.render_widget(
@@ -883,9 +916,9 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
                 .title(" Core Parameters ")
-                .border_style(Style::default().fg(colors.gray))
+                .border_style(Style::default().fg(colors.gray)),
         ),
-        left_chunks[0]
+        left_chunks[0],
     );
 
     // 2. P2P & DB Actions Block (Left Column)
@@ -893,20 +926,27 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 
     let p2p_style = get_style(SettingsField::P2pLoadSharing, app.settings_selected_field);
     p2p_db_lines.push(Line::from(Span::styled(
-        format!("  • P2P Load Sharing (Enter to Toggle): {}", if app.config.p2p_load_sharing_enabled { "ENABLED [Active]" } else { "DISABLED [Solo Mode]" }),
-        p2p_style
+        format!(
+            "  • P2P Load Sharing (Enter to Toggle): {}",
+            if app.config.p2p_load_sharing_enabled {
+                "ENABLED [Active]"
+            } else {
+                "DISABLED [Solo Mode]"
+            }
+        ),
+        p2p_style,
     )));
 
     let cleanup_style = get_style(SettingsField::DatabaseCleanup, app.settings_selected_field);
     p2p_db_lines.push(Line::from(Span::styled(
         "  • Database Retention Cleanup  -> Deletes news older than policy (reclaims WAL space)",
-        cleanup_style
+        cleanup_style,
     )));
 
     let vacuum_style = get_style(SettingsField::DatabaseVacuum, app.settings_selected_field);
     p2p_db_lines.push(Line::from(Span::styled(
         "  • Database Vacuum & Compact   -> Reclaims unused disk space (shrinks news.db file)",
-        vacuum_style
+        vacuum_style,
     )));
 
     let clear_style = get_style(SettingsField::DatabaseClear, app.settings_selected_field);
@@ -922,10 +962,13 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     };
     p2p_db_lines.push(Line::from(Span::styled(clear_text, clear_color_style)));
 
-    let test_style = get_style(SettingsField::P2pTestConnection, app.settings_selected_field);
+    let test_style = get_style(
+        SettingsField::P2pTestConnection,
+        app.settings_selected_field,
+    );
     p2p_db_lines.push(Line::from(Span::styled(
         "  • Test P2P Mesh Connection   -> Broadcasts a diagnostic Gossipsub ping to peers",
-        test_style
+        test_style,
     )));
 
     f.render_widget(
@@ -934,32 +977,40 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
                 .title(" P2P Load Sharing & DB Optimization ")
-                .border_style(Style::default().fg(colors.gray))
+                .border_style(Style::default().fg(colors.gray)),
         ),
-        left_chunks[1]
+        left_chunks[1],
     );
 
     // 3. Custom Feed Manager Block (Left Column)
     let mut feed_lines = Vec::new();
 
     let ga_style = get_style(SettingsField::AddGoogleAlert, app.settings_selected_field);
-    let ga_text = if app.settings_selected_field == SettingsField::AddGoogleAlert && app.settings_edit_mode {
-        format!("  • Google Alert Query: {}_", app.settings_edit_buffer)
-    } else {
-        "  • Add Google Alert (Press Enter to type query)".to_string()
-    };
+    let ga_text =
+        if app.settings_selected_field == SettingsField::AddGoogleAlert && app.settings_edit_mode {
+            format!("  • Google Alert Query: {}_", app.settings_edit_buffer)
+        } else {
+            "  • Add Google Alert (Press Enter to type query)".to_string()
+        };
     feed_lines.push(Line::from(Span::styled(ga_text, ga_style)));
 
     let curl_style = get_style(SettingsField::AddCustomFeedUrl, app.settings_selected_field);
-    let curl_text = if app.settings_selected_field == SettingsField::AddCustomFeedUrl && app.settings_edit_mode {
+    let curl_text = if app.settings_selected_field == SettingsField::AddCustomFeedUrl
+        && app.settings_edit_mode
+    {
         format!("  • RSS URL: {}_", app.settings_edit_buffer)
     } else {
         format!("  • RSS URL: {}", app.custom_feed_url)
     };
     feed_lines.push(Line::from(Span::styled(curl_text, curl_style)));
 
-    let cname_style = get_style(SettingsField::AddCustomFeedName, app.settings_selected_field);
-    let cname_text = if app.settings_selected_field == SettingsField::AddCustomFeedName && app.settings_edit_mode {
+    let cname_style = get_style(
+        SettingsField::AddCustomFeedName,
+        app.settings_selected_field,
+    );
+    let cname_text = if app.settings_selected_field == SettingsField::AddCustomFeedName
+        && app.settings_edit_mode
+    {
         format!("  • RSS Name: {}_", app.settings_edit_buffer)
     } else {
         format!("  • RSS Name: {}", app.custom_feed_name)
@@ -967,8 +1018,13 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     feed_lines.push(Line::from(Span::styled(cname_text, cname_style)));
 
     let ccat_style = get_style(SettingsField::AddCustomFeedCat, app.settings_selected_field);
-    let ccat_text = if app.settings_selected_field == SettingsField::AddCustomFeedCat && app.settings_edit_mode {
-        format!("  • RSS Category (Enter to Save): {}_", app.settings_edit_buffer)
+    let ccat_text = if app.settings_selected_field == SettingsField::AddCustomFeedCat
+        && app.settings_edit_mode
+    {
+        format!(
+            "  • RSS Category (Enter to Save): {}_",
+            app.settings_edit_buffer
+        )
     } else {
         format!("  • RSS Category (Enter to Save): {}", app.custom_feed_cat)
     };
@@ -976,20 +1032,39 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 
     feed_lines.push(Line::from(""));
 
-    let del_style = get_style(SettingsField::DeleteCustomSource, app.settings_selected_field);
+    let del_style = get_style(
+        SettingsField::DeleteCustomSource,
+        app.settings_selected_field,
+    );
     let mut del_spans = vec![Span::styled("  • Remove Custom Feed: ", del_style)];
     if app.custom_sources_list.is_empty() {
-        del_spans.push(Span::styled("(No custom feeds added yet)", Style::default().fg(colors.gray)));
+        del_spans.push(Span::styled(
+            "(No custom feeds added yet)",
+            Style::default().fg(colors.gray),
+        ));
     } else {
         for (i, (_, cat, name)) in app.custom_sources_list.iter().enumerate() {
-            if i == app.selected_custom_source_idx && app.settings_selected_field == SettingsField::DeleteCustomSource {
-                del_spans.push(Span::styled(format!("[*{} ({})*] ", name, cat), Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+            if i == app.selected_custom_source_idx
+                && app.settings_selected_field == SettingsField::DeleteCustomSource
+            {
+                del_spans.push(Span::styled(
+                    format!("[*{} ({})*] ", name, cat),
+                    Style::default()
+                        .fg(colors.cyan)
+                        .add_modifier(Modifier::REVERSED),
+                ));
             } else {
-                del_spans.push(Span::styled(format!("[{} ({})] ", name, cat), Style::default().fg(colors.text)));
+                del_spans.push(Span::styled(
+                    format!("[{} ({})] ", name, cat),
+                    Style::default().fg(colors.text),
+                ));
             }
         }
         if app.settings_selected_field == SettingsField::DeleteCustomSource {
-            del_spans.push(Span::styled(" (Left/Right to Select, Enter/Del to Remove)", Style::default().fg(colors.gray)));
+            del_spans.push(Span::styled(
+                " (Left/Right to Select, Enter/Del to Remove)",
+                Style::default().fg(colors.gray),
+            ));
         }
     }
     feed_lines.push(Line::from(del_spans));
@@ -1000,29 +1075,55 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
                 .title(" Custom Feed Manager ")
-                .border_style(Style::default().fg(colors.gray))
+                .border_style(Style::default().fg(colors.gray)),
         ),
-        left_chunks[2]
+        left_chunks[2],
     );
 
     // 4. Highlight Keywords (Right Column)
-    let mut kw_spans = vec![Span::styled("Highlight Keywords:\n\n", get_style(SettingsField::Keywords, app.settings_selected_field))];
+    let mut kw_spans = vec![Span::styled(
+        "Highlight Keywords:\n\n",
+        get_style(SettingsField::Keywords, app.settings_selected_field),
+    )];
     if app.settings_selected_field == SettingsField::Keywords && app.settings_edit_mode {
         if app.settings_selected_keyword_idx < app.config.highlight_keywords.len() {
-            kw_spans.push(Span::styled(format!("(Edit): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+            kw_spans.push(Span::styled(
+                format!("(Edit): {}_", app.settings_edit_buffer),
+                Style::default().fg(colors.cyan),
+            ));
         } else {
-            kw_spans.push(Span::styled(format!("(Add): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+            kw_spans.push(Span::styled(
+                format!("(Add): {}_", app.settings_edit_buffer),
+                Style::default().fg(colors.cyan),
+            ));
         }
     } else {
         for (i, kw) in app.config.highlight_keywords.iter().enumerate() {
-            if i == app.settings_selected_keyword_idx && app.settings_selected_field == SettingsField::Keywords {
-                kw_spans.push(Span::styled(format!("[*{}*] ", kw), Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+            if i == app.settings_selected_keyword_idx
+                && app.settings_selected_field == SettingsField::Keywords
+            {
+                kw_spans.push(Span::styled(
+                    format!("[*{}*] ", kw),
+                    Style::default()
+                        .fg(colors.cyan)
+                        .add_modifier(Modifier::REVERSED),
+                ));
             } else {
-                kw_spans.push(Span::styled(format!("[{}] ", kw), Style::default().fg(colors.text)));
+                kw_spans.push(Span::styled(
+                    format!("[{}] ", kw),
+                    Style::default().fg(colors.text),
+                ));
             }
         }
-        if app.settings_selected_keyword_idx == app.config.highlight_keywords.len() && app.settings_selected_field == SettingsField::Keywords {
-            kw_spans.push(Span::styled("[*Add New*] ", Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+        if app.settings_selected_keyword_idx == app.config.highlight_keywords.len()
+            && app.settings_selected_field == SettingsField::Keywords
+        {
+            kw_spans.push(Span::styled(
+                "[*Add New*] ",
+                Style::default()
+                    .fg(colors.cyan)
+                    .add_modifier(Modifier::REVERSED),
+            ));
         } else {
             kw_spans.push(Span::styled("[Add New] ", Style::default().fg(colors.gray)));
         }
@@ -1036,29 +1137,59 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
                     .borders(Borders::ALL)
                     .border_type(BorderType::Rounded)
                     .title(" Highlight Keywords (Colored Red in Feed) ")
-                    .border_style(if app.settings_selected_field == SettingsField::Keywords { Style::default().fg(colors.cyan) } else { Style::default().fg(colors.gray) })
+                    .border_style(if app.settings_selected_field == SettingsField::Keywords {
+                        Style::default().fg(colors.cyan)
+                    } else {
+                        Style::default().fg(colors.gray)
+                    }),
             ),
-        right_chunks[0]
+        right_chunks[0],
     );
 
     // 5. Filter Keywords (Right Column)
-    let mut filter_spans = vec![Span::styled("Filter Keywords:\n\n", get_style(SettingsField::FilterKeywords, app.settings_selected_field))];
+    let mut filter_spans = vec![Span::styled(
+        "Filter Keywords:\n\n",
+        get_style(SettingsField::FilterKeywords, app.settings_selected_field),
+    )];
     if app.settings_selected_field == SettingsField::FilterKeywords && app.settings_edit_mode {
         if app.settings_selected_filter_keyword_idx < app.config.filter_keywords.len() {
-            filter_spans.push(Span::styled(format!("(Edit): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+            filter_spans.push(Span::styled(
+                format!("(Edit): {}_", app.settings_edit_buffer),
+                Style::default().fg(colors.cyan),
+            ));
         } else {
-            filter_spans.push(Span::styled(format!("(Add): {}_", app.settings_edit_buffer), Style::default().fg(colors.cyan)));
+            filter_spans.push(Span::styled(
+                format!("(Add): {}_", app.settings_edit_buffer),
+                Style::default().fg(colors.cyan),
+            ));
         }
     } else {
         for (i, kw) in app.config.filter_keywords.iter().enumerate() {
-            if i == app.settings_selected_filter_keyword_idx && app.settings_selected_field == SettingsField::FilterKeywords {
-                filter_spans.push(Span::styled(format!("[*{}*] ", kw), Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+            if i == app.settings_selected_filter_keyword_idx
+                && app.settings_selected_field == SettingsField::FilterKeywords
+            {
+                filter_spans.push(Span::styled(
+                    format!("[*{}*] ", kw),
+                    Style::default()
+                        .fg(colors.cyan)
+                        .add_modifier(Modifier::REVERSED),
+                ));
             } else {
-                filter_spans.push(Span::styled(format!("[{}] ", kw), Style::default().fg(colors.text)));
+                filter_spans.push(Span::styled(
+                    format!("[{}] ", kw),
+                    Style::default().fg(colors.text),
+                ));
             }
         }
-        if app.settings_selected_filter_keyword_idx == app.config.filter_keywords.len() && app.settings_selected_field == SettingsField::FilterKeywords {
-            filter_spans.push(Span::styled("[*Add New*] ", Style::default().fg(colors.cyan).add_modifier(Modifier::REVERSED)));
+        if app.settings_selected_filter_keyword_idx == app.config.filter_keywords.len()
+            && app.settings_selected_field == SettingsField::FilterKeywords
+        {
+            filter_spans.push(Span::styled(
+                "[*Add New*] ",
+                Style::default()
+                    .fg(colors.cyan)
+                    .add_modifier(Modifier::REVERSED),
+            ));
         } else {
             filter_spans.push(Span::styled("[Add New] ", Style::default().fg(colors.gray)));
         }
@@ -1072,9 +1203,15 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
                     .borders(Borders::ALL)
                     .border_type(BorderType::Rounded)
                     .title(" Ad/Spam Filtering Keywords (Silently Discarded) ")
-                    .border_style(if app.settings_selected_field == SettingsField::FilterKeywords { Style::default().fg(colors.cyan) } else { Style::default().fg(colors.gray) })
+                    .border_style(
+                        if app.settings_selected_field == SettingsField::FilterKeywords {
+                            Style::default().fg(colors.cyan)
+                        } else {
+                            Style::default().fg(colors.gray)
+                        },
+                    ),
             ),
-        right_chunks[1]
+        right_chunks[1],
     );
 
     // 6. AI Briefing & Weather Location (Right Column)
@@ -1082,48 +1219,86 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 
     let ad_filt_style = get_style(SettingsField::AdFilterEnabled, app.settings_selected_field);
     ai_lines.push(Line::from(Span::styled(
-        format!("  • Spam Ingestion Filter (Enter to Toggle): {}", if app.config.ad_filter_enabled { "ENABLED (stealthy block)" } else { "DISABLED" }),
-        ad_filt_style
+        format!(
+            "  • Spam Ingestion Filter (Enter to Toggle): {}",
+            if app.config.ad_filter_enabled {
+                "ENABLED (stealthy block)"
+            } else {
+                "DISABLED"
+            }
+        ),
+        ad_filt_style,
     )));
 
     let provider_style = get_style(SettingsField::AiProvider, app.settings_selected_field);
     ai_lines.push(Line::from(Span::styled(
-        format!("  • AI Provider (Enter to Cycle): {:?}", app.config.ai_provider),
-        provider_style
+        format!(
+            "  • AI Provider (Enter to Cycle): {:?}",
+            app.config.ai_provider
+        ),
+        provider_style,
     )));
 
     let key_style = get_style(SettingsField::AiApiKey, app.settings_selected_field);
-    let key_text = if app.settings_selected_field == SettingsField::AiApiKey && app.settings_edit_mode {
-        format!("  • AI API Key: {}_", app.settings_edit_buffer)
-    } else {
-        format!("  • AI API Key: {}", if app.config.ai_api_key.is_empty() { "Not Set".to_string() } else { "******** [Masked]".to_string() })
-    };
+    let key_text =
+        if app.settings_selected_field == SettingsField::AiApiKey && app.settings_edit_mode {
+            format!("  • AI API Key: {}_", app.settings_edit_buffer)
+        } else {
+            format!(
+                "  • AI API Key: {}",
+                if app.config.ai_api_key.is_empty() {
+                    "Not Set".to_string()
+                } else {
+                    "******** [Masked]".to_string()
+                }
+            )
+        };
     ai_lines.push(Line::from(Span::styled(key_text, key_style)));
 
     let model_style = get_style(SettingsField::AiModel, app.settings_selected_field);
-    let model_text = if app.settings_selected_field == SettingsField::AiModel && app.settings_edit_mode {
-        format!("  • AI Model: {}_", app.settings_edit_buffer)
-    } else {
-        format!("  • AI Model: {}", if app.config.ai_model.is_empty() { "Default".to_string() } else { app.config.ai_model.clone() })
-    };
+    let model_text =
+        if app.settings_selected_field == SettingsField::AiModel && app.settings_edit_mode {
+            format!("  • AI Model: {}_", app.settings_edit_buffer)
+        } else {
+            format!(
+                "  • AI Model: {}",
+                if app.config.ai_model.is_empty() {
+                    "Default".to_string()
+                } else {
+                    app.config.ai_model.clone()
+                }
+            )
+        };
     ai_lines.push(Line::from(Span::styled(model_text, model_style)));
 
     let base_style = get_style(SettingsField::AiBaseUrl, app.settings_selected_field);
-    let base_text = if app.settings_selected_field == SettingsField::AiBaseUrl && app.settings_edit_mode {
-        format!("  • AI Base URL: {}_", app.settings_edit_buffer)
-    } else {
-        format!("  • AI Base URL: {}", if app.config.ai_base_url.is_empty() { "Default".to_string() } else { app.config.ai_base_url.clone() })
-    };
+    let base_text =
+        if app.settings_selected_field == SettingsField::AiBaseUrl && app.settings_edit_mode {
+            format!("  • AI Base URL: {}_", app.settings_edit_buffer)
+        } else {
+            format!(
+                "  • AI Base URL: {}",
+                if app.config.ai_base_url.is_empty() {
+                    "Default".to_string()
+                } else {
+                    app.config.ai_base_url.clone()
+                }
+            )
+        };
     ai_lines.push(Line::from(Span::styled(base_text, base_style)));
 
     let lat_style = get_style(SettingsField::WeatherLatitude, app.settings_selected_field);
-    let lat_text = if app.settings_selected_field == SettingsField::WeatherLatitude && app.settings_edit_mode {
+    let lat_text = if app.settings_selected_field == SettingsField::WeatherLatitude
+        && app.settings_edit_mode
+    {
         format!("  • Lat: {}_", app.settings_edit_buffer)
     } else {
         format!("  • Lat: {}", app.config.weather_latitude)
     };
     let lon_style = get_style(SettingsField::WeatherLongitude, app.settings_selected_field);
-    let lon_text = if app.settings_selected_field == SettingsField::WeatherLongitude && app.settings_edit_mode {
+    let lon_text = if app.settings_selected_field == SettingsField::WeatherLongitude
+        && app.settings_edit_mode
+    {
         format!("  • Lon: {}_", app.settings_edit_buffer)
     } else {
         format!("  • Lon: {}", app.config.weather_longitude)
@@ -1140,9 +1315,9 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
                 .title(" AI Briefing & Weather Coordinates ")
-                .border_style(Style::default().fg(colors.gray))
+                .border_style(Style::default().fg(colors.gray)),
         ),
-        right_chunks[2]
+        right_chunks[2],
     );
 
     if let Some(err_msg) = &app.settings_error_msg {
@@ -1346,7 +1521,10 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         Span::styled("Feed Health:    ", Style::default().fg(colors.text)),
         Span::styled(bar, Style::default().fg(health_color)),
         Span::styled(
-            format!(" {:.1}% ({}/{})", health_percentage, data.feed_health.0, data.feed_health.1),
+            format!(
+                " {:.1}% ({}/{})",
+                health_percentage, data.feed_health.0, data.feed_health.1
+            ),
             Style::default().fg(colors.text),
         ),
     ]));
@@ -1403,24 +1581,39 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     };
     net_lines.push(Line::from(vec![
         Span::styled("Network Type:  ", Style::default().fg(colors.text)),
-        Span::styled(mesh_type, Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)),
+        Span::styled(
+            mesh_type,
+            Style::default()
+                .fg(colors.cyan)
+                .add_modifier(Modifier::BOLD),
+        ),
     ]));
 
     let short_peer_id = if data.local_peer_id.len() > 12 {
-        format!("{}...{}", &data.local_peer_id[..6], &data.local_peer_id[data.local_peer_id.len()-6..])
+        format!(
+            "{}...{}",
+            &data.local_peer_id[..6],
+            &data.local_peer_id[data.local_peer_id.len() - 6..]
+        )
     } else {
         data.local_peer_id.clone()
     };
     net_lines.push(Line::from(vec![
         Span::styled("Local Peer ID: ", Style::default().fg(colors.text)),
         Span::styled(short_peer_id, Style::default().fg(colors.text)),
-        Span::styled(format!(" (full: {})", data.local_peer_id), Style::default().fg(colors.gray)),
+        Span::styled(
+            format!(" (full: {})", data.local_peer_id),
+            Style::default().fg(colors.gray),
+        ),
     ]));
 
     net_lines.push(Line::from(vec![
         Span::styled("Node IP:       ", Style::default().fg(colors.text)),
         Span::styled(&data.local_ip, Style::default().fg(colors.text)),
-        Span::styled(format!(" ({})", data.network_type), Style::default().fg(colors.gray)),
+        Span::styled(
+            format!(" ({})", data.network_type),
+            Style::default().fg(colors.gray),
+        ),
     ]));
 
     let listen_addrs_str = if data.listen_addresses.is_empty() {
@@ -1435,7 +1628,10 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 
     net_lines.push(Line::from(vec![
         Span::styled("Mesh Pub/Sub:  ", Style::default().fg(colors.text)),
-        Span::styled(format!("Sent: {} | Recv: {} ", data.p2p_sent, data.p2p_recv), Style::default().fg(colors.cyan)),
+        Span::styled(
+            format!("Sent: {} | Recv: {} ", data.p2p_sent, data.p2p_recv),
+            Style::default().fg(colors.cyan),
+        ),
         Span::styled("on topic ", Style::default().fg(colors.text)),
         Span::styled("\"live-news-sync\"", Style::default().fg(colors.gray)),
     ]));
@@ -1449,15 +1645,28 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     };
     net_lines.push(Line::from(vec![
         Span::styled("Avg Latency:   ", Style::default().fg(colors.text)),
-        Span::styled(format!("{} ms", data.average_latency_ms), Style::default().fg(lat_color).add_modifier(Modifier::BOLD)),
-        Span::styled(" (millisecond-accuracy HTTP round-trip)", Style::default().fg(colors.gray)),
+        Span::styled(
+            format!("{} ms", data.average_latency_ms),
+            Style::default().fg(lat_color).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            " (millisecond-accuracy HTTP round-trip)",
+            Style::default().fg(colors.gray),
+        ),
     ]));
 
     let peer_count = data.active_peers.len();
-    let peer_color = if peer_count > 0 { colors.green } else { colors.gray };
+    let peer_color = if peer_count > 0 {
+        colors.green
+    } else {
+        colors.gray
+    };
     net_lines.push(Line::from(vec![
         Span::styled("Discovered:    ", Style::default().fg(colors.text)),
-        Span::styled(format!("{} active peer(s)", peer_count), Style::default().fg(peer_color).add_modifier(Modifier::BOLD)),
+        Span::styled(
+            format!("{} active peer(s)", peer_count),
+            Style::default().fg(peer_color).add_modifier(Modifier::BOLD),
+        ),
     ]));
     net_lines.push(Line::from(""));
 
@@ -1475,8 +1684,18 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     } else {
         net_lines.push(Line::from(vec![
             Span::styled("  [Local Node] ", Style::default().fg(colors.text)),
-            Span::styled("<── Gossipsub ──>", Style::default().fg(colors.green).add_modifier(Modifier::BOLD)),
-            Span::styled(format!(" [ {} Peer(s) Online ]", peer_count), Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD)),
+            Span::styled(
+                "<── Gossipsub ──>",
+                Style::default()
+                    .fg(colors.green)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!(" [ {} Peer(s) Online ]", peer_count),
+                Style::default()
+                    .fg(colors.cyan)
+                    .add_modifier(Modifier::BOLD),
+            ),
         ]));
     }
     net_lines.push(Line::from(""));
@@ -1489,7 +1708,9 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     )));
 
     if data.active_peers.is_empty() {
-        net_lines.push(Line::from("  No peers discovered yet. Listening on port 8379 via mDNS..."));
+        net_lines.push(Line::from(
+            "  No peers discovered yet. Listening on port 8379 via mDNS...",
+        ));
     } else {
         for peer_id in &data.active_peers {
             net_lines.push(Line::from(vec![
@@ -1510,9 +1731,6 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         right_chunks[1],
     );
 }
-
-
-
 
 fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
     let chunks = Layout::default()
@@ -1548,11 +1766,19 @@ fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColor
 
     // AI Summary
     let mut summary_lines = vec![
-        Line::from(Span::styled("AI Executive Summary:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
+        Line::from(Span::styled(
+            "AI Executive Summary:",
+            Style::default()
+                .fg(colors.cyan)
+                .add_modifier(Modifier::BOLD),
+        )),
         Line::from(""),
     ];
     for line in brief.summary.lines() {
-        summary_lines.push(Line::from(Span::styled(line, Style::default().fg(colors.text))));
+        summary_lines.push(Line::from(Span::styled(
+            line,
+            Style::default().fg(colors.text),
+        )));
     }
     f.render_widget(
         Paragraph::new(summary_lines)
@@ -1569,15 +1795,25 @@ fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColor
 
     // Key threats detected
     let mut threat_lines = vec![
-        Line::from(Span::styled("Key Operational Threats Identified:", Style::default().fg(colors.cyan).add_modifier(Modifier::BOLD))),
+        Line::from(Span::styled(
+            "Key Operational Threats Identified:",
+            Style::default()
+                .fg(colors.cyan)
+                .add_modifier(Modifier::BOLD),
+        )),
         Line::from(""),
     ];
     if brief.key_threats.is_empty() {
-        threat_lines.push(Line::from("  No major operational threats identified in current feed."));
+        threat_lines.push(Line::from(
+            "  No major operational threats identified in current feed.",
+        ));
     } else {
         for (idx, threat) in brief.key_threats.iter().enumerate() {
             threat_lines.push(Line::from(vec![
-                Span::styled(format!("  {:2}. ", idx + 1), Style::default().fg(colors.gray)),
+                Span::styled(
+                    format!("  {:2}. ", idx + 1),
+                    Style::default().fg(colors.gray),
+                ),
                 Span::styled(threat, Style::default().fg(colors.text)),
             ]));
         }

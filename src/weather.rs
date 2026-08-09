@@ -1,7 +1,8 @@
-use serde::Deserialize;
 use anyhow::Result;
+use serde::Deserialize;
 use std::time::Duration;
 
+/// Raw deserialized payload containing current weather metrics from the Open-Meteo API.
 #[derive(Debug, Clone, Deserialize)]
 pub struct CurrentWeatherRaw {
     pub temperature_2m: f64,
@@ -18,6 +19,8 @@ pub struct WeatherResponseRaw {
     pub current: CurrentWeatherRaw,
 }
 
+/// A processed and formatted weather model ready for UI rendering.
+/// Contains converted string values like emojis and compass directions.
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct CurrentWeather {
@@ -31,11 +34,14 @@ pub struct CurrentWeather {
     pub is_day: bool,
 }
 
+/// Wrapper struct for overall weather data returned by the fetcher.
 #[derive(Debug, Clone)]
 pub struct WeatherData {
     pub current: CurrentWeather,
 }
 
+/// Converts a WMO (World Meteorological Organization) weather code into a representative emoji and description string.
+/// Adjusts the returned emoji based on whether it is day or night (e.g., Sun vs Moon for clear skies).
 pub fn wmo_code_to_emoji(code: i64, is_day: bool) -> (String, String) {
     match code {
         0 => {
@@ -59,8 +65,11 @@ pub fn wmo_code_to_emoji(code: i64, is_day: bool) -> (String, String) {
     }
 }
 
+/// Converts wind direction in degrees (0-360) to a standard 8-wind compass rose string (e.g., "N", "NE").
 pub fn wind_direction_str(deg: i64) -> String {
     let dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    // Add 22.5 degrees (integer approx 22) to shift sectors so that North is centered around 0/360.
+    // Dividing by 45 maps the 360 degrees into 8 distinct compass sectors.
     let idx = (((deg + 22) % 360) / 45) as usize;
     if idx < dirs.len() {
         dirs[idx].to_string()
@@ -77,7 +86,8 @@ pub async fn fetch_weather(lat: f64, lon: f64) -> Result<WeatherData> {
         "https://api.open-meteo.com/v1/forecast?latitude={:.4}&longitude={:.4}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m",
         lat, lon
     );
-    let res = client.get(&url)
+    let res = client
+        .get(&url)
         .header("User-Agent", "live-news-tui")
         .send()
         .await?
@@ -99,6 +109,6 @@ pub async fn fetch_weather(lat: f64, lon: f64) -> Result<WeatherData> {
             description,
             icon,
             is_day,
-        }
+        },
     })
 }

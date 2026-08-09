@@ -102,7 +102,6 @@ impl Default for Config {
     }
 }
 
-
 impl Config {
     #[allow(clippy::collapsible_if)]
     pub fn load() -> Self {

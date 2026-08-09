@@ -10,10 +10,15 @@ lazy_static! {
         .unwrap();
 }
 
+/// A utility struct for fetching and parsing raw web content asynchronously.
+/// Uses a lazily-initialized shared `reqwest::Client` with a timeout and mocked User-Agent.
 pub struct Scraper;
 
 impl Scraper {
+    /// Fetches the raw byte content of a given URL with exponential backoff retries.
+    /// Returns the raw bytes and the latency in milliseconds if successful.
     pub async fn fetch_raw(url: &str) -> Result<(Vec<u8>, u64)> {
+        // Retry mechanism: Attempt the network request up to 3 times
         let max_attempts = 3;
         let mut delay = std::time::Duration::from_millis(500);
         let start = std::time::Instant::now();
@@ -24,6 +29,7 @@ impl Scraper {
                     if resp.status().is_success() {
                         match resp.bytes().await {
                             Ok(bytes) => {
+                                // Record total network latency across possible retries
                                 let latency = start.elapsed().as_millis() as u64;
                                 return Ok((bytes.to_vec(), latency));
                             }
@@ -43,6 +49,7 @@ impl Scraper {
                     }
                 }
             }
+            // Exponential backoff: Wait before the next attempt, doubling the delay each time
             tokio::time::sleep(delay).await;
             delay = delay * 2;
         }

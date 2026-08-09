@@ -1,12 +1,13 @@
+use futures::Future;
 use quick_xml::events::*;
 use quick_xml::reader::*;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 use tokio::io::AsyncRead;
 use tokio::io::BufReader;
 use tokio_stream::Stream;
-use std::pin::Pin;
-use std::task::{Context, Poll};
-use futures::Future;
 
+/// Represents a single parsed XML node, containing its tag name and any extracted text or CDATA content.
 pub struct XmlNode {
     pub tag: String,
     pub value: Option<String>,
@@ -14,6 +15,7 @@ pub struct XmlNode {
 }
 
 impl XmlNode {
+    /// Creates a new empty `XmlNode` with the given tag name.
     fn new(tag: String) -> Self {
         XmlNode {
             tag,
@@ -25,17 +27,24 @@ impl XmlNode {
 
 const XML_KEY_ITEM: &str = "item";
 
+/// A trait for items that can be incrementally populated from an XML stream.
+/// This allows for memory-efficient stream parsing without loading the entire document.
 pub trait GradualRssItem {
+    /// Initializes a new, empty instance of the item.
     fn init() -> Self;
+    /// Populates the item's fields using data from the provided `XmlNode`.
     fn populate(&mut self, node: XmlNode);
 }
 
+/// An asynchronous stream parser for RSS feeds.
+/// Extracts items of type `T` from an `AsyncRead` source `R`.
 pub struct RssParser<T, R> {
     reader: Reader<BufReader<R>>,
     _phantom: std::marker::PhantomData<T>,
 }
 
 impl<T: GradualRssItem, R: AsyncRead + Unpin> RssParser<T, R> {
+    /// Creates a new `RssParser` reading from the given asynchronous input stream.
     pub async fn new(input: R) -> Self {
         let buffer = BufReader::new(input);
         let reader = Reader::from_reader(buffer);
@@ -45,15 +54,20 @@ impl<T: GradualRssItem, R: AsyncRead + Unpin> RssParser<T, R> {
         }
     }
 
+    /// Advances the stream to parse and return the next RSS item.
+    /// Yields `None` when the end of the stream is reached.
     pub async fn next(&mut self) -> Option<T> {
+        // Stack to maintain the hierarchy of currently open XML tags
         let mut node_stacks: Vec<XmlNode> = Vec::new();
         let mut processing: Option<T> = None;
         let mut buf = Vec::new();
 
+        // Process XML events asynchronously as they are read from the stream
         while let Ok(event) = self.reader.read_event_into_async(&mut buf).await {
             match event {
                 Event::Start(name) => {
                     let tag = String::from_utf8_lossy(name.as_ref()).to_lowercase();
+                    // When an <item> tag is encountered, initialize a new processing item
                     if tag == XML_KEY_ITEM {
                         processing = Some(T::init());
                     }
@@ -61,21 +75,25 @@ impl<T: GradualRssItem, R: AsyncRead + Unpin> RssParser<T, R> {
                 }
                 Event::End(name) => {
                     let tag = String::from_utf8_lossy(name.as_ref()).to_lowercase();
+                    // When an <item> tag is encountered, initialize a new processing item
                     if tag == XML_KEY_ITEM {
                         break;
                     }
+                    // As tags close, pop them from the stack and populate the processing item if active
                     if let (Some(node), Some(raw_item)) = (node_stacks.pop(), processing.as_mut()) {
                         raw_item.populate(node);
                     }
                 }
                 Event::CData(content) => {
+                    // Capture CDATA content and attach it to the current open tag
                     if let Some(item) = node_stacks.last_mut() {
                         item.cdata = content.decode().ok().map(|s| s.into_owned());
                     }
                 }
                 Event::Text(cmt) => {
+                    // Capture CDATA content and attach it to the current open tag
                     if let Some(item) = node_stacks.last_mut() {
-                        item.value = cmt.decode().ok().map(|s| s.into_owned());
+                        item.value = cmt.decode().ok().map(|s| s.into_owned()); // Capture standard text content
                     }
                 }
                 Event::Eof => break,
@@ -110,7 +128,10 @@ mod tests {
 
     impl GradualRssItem for TestRssItem {
         fn init() -> Self {
-            TestRssItem { title: None, description: None }
+            TestRssItem {
+                title: None,
+                description: None,
+            }
         }
         fn populate(&mut self, node: XmlNode) {
             match node.tag.as_str() {

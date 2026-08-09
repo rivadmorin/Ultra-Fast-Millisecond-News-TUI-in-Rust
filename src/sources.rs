@@ -5675,7 +5675,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Sports",
             source_name: "Fox Sports",
         },
-    
         FeedSource {
             url: "https://feeds.bbci.co.uk/news/world/rss.xml",
             category: "World",
@@ -5741,7 +5740,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
-
         FeedSource {
             url: "https://feeds.bbci.co.uk/news/world/rss.xml",
             category: "World",
@@ -5807,7 +5805,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
-
         FeedSource {
             url: "https://feeds.bbci.co.uk/news/world/rss.xml",
             category: "World",
@@ -5873,7 +5870,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
-
         FeedSource {
             url: "https://feeds.bbci.co.uk/news/world/rss.xml",
             category: "World",
@@ -5939,7 +5935,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
-
         FeedSource {
             url: "https://feeds.bbci.co.uk/news/world/rss.xml",
             category: "World",
@@ -6005,7 +6000,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Health",
             source_name: "World Health Organization News",
         },
-
         FeedSource {
             url: "https://www.antaranews.com/rss/hukum",
             category: "Legal",
@@ -6956,7 +6950,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Legal",
             source_name: "Google News - plea bargain",
         },
-
         FeedSource {
             url: "https://electrek.co/feed/",
             category: "Auto",
@@ -6967,7 +6960,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Auto",
             source_name: "Tempo Otomotif",
         },
-
         FeedSource {
             url: "https://news.google.com/rss/search?q=geopolitik+indonesia&hl=id&gl=ID&ceid=ID:id",
             category: "Geopolitics",
@@ -8018,7 +8010,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Geopolitics",
             source_name: "Google News - african union",
         },
-
         FeedSource {
             url: "https://www.cnnindonesia.com/teknologi/rss",
             category: "Science",
@@ -8119,7 +8110,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Science",
             source_name: "Quanta Magazine",
         },
-
         FeedSource {
             url: "https://www.kompas.com/tag/kecerdasan-buatan?otomatis=1",
             category: "AI",
@@ -9105,7 +9095,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "AI",
             source_name: "Google News AI Global - hnsw algorithm",
         },
-
         FeedSource {
             url: "https://rss.nytimes.com/services/xml/rss/nyt/DiningandWine.xml",
             category: "Lifestyle",
@@ -9151,7 +9140,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Lifestyle",
             source_name: "CNN Indonesia Gaya Hidup",
         },
-
         FeedSource {
             url: "https://cryptoslate.com/feed/",
             category: "Crypto",
@@ -10132,7 +10120,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Crypto",
             source_name: "Saham Kripto ID",
         },
-
         FeedSource {
             url: "https://krebsonsecurity.com/feed/",
             category: "Security",
@@ -11128,7 +11115,6 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Security",
             source_name: "Google News - spionase siber",
         },
-
         FeedSource {
             url: "https://news.google.com/rss/search?q=startup%20indonesia&hl=id&gl=ID&ceid=ID:id",
             category: "Tech",
@@ -12144,7 +12130,7 @@ pub fn get_sources() -> Vec<FeedSource> {
             category: "Tech",
             source_name: "Tech Global - fcc net neutrality",
         },
-];
+    ];
     for feed in extra_feeds {
         sources.push(feed);
     }
@@ -13334,7 +13320,7 @@ pub fn get_sources() -> Vec<FeedSource> {
         "velg racing",
         "knalpot racing",
     ];
-let auto_global_kws = vec![
+    let auto_global_kws = vec![
         "electric vehicles",
         "ev battery tech",
         "solid state battery",
@@ -13437,7 +13423,7 @@ let auto_global_kws = vec![
         "gran turismo",
     ];
 
-let science_id_kws = vec![
+    let science_id_kws = vec![
         "astronomi",
         "misi luar angkasa",
         "fisika",
@@ -13535,7 +13521,7 @@ let science_id_kws = vec![
         "nutrisi",
     ];
 
-let science_en_kws = vec![
+    let science_en_kws = vec![
         "astronomy",
         "space missions",
         "physics",
@@ -13630,7 +13616,7 @@ let science_en_kws = vec![
         "food technology",
     ];
 
-let lifestyle_id_kws = vec![
+    let lifestyle_id_kws = vec![
         "fashion wanita",
         "hijab style",
         "resep masakan",
@@ -13728,7 +13714,7 @@ let lifestyle_id_kws = vec![
         "outfit of the day",
     ];
 
-let lifestyle_us_kws = vec![
+    let lifestyle_us_kws = vec![
         "milan fashion week",
         "vogue trends",
         "paris fashion week",
@@ -13821,7 +13807,7 @@ let lifestyle_us_kws = vec![
         "hair trends",
     ];
 
-let categories_kws = vec![
+    let categories_kws = vec![
         ("Indonesia", "id", indonesia_kws),
         ("Finance", "en", saham_kws),
         ("Geopolitics", "en", geopolitics_kws),
@@ -13833,19 +13819,13 @@ let categories_kws = vec![
         ("Environment", "en", environment_kws_en),
         ("Gaming", "id", gaming_indonesia_kws),
         ("Gaming", "en", gaming_global_kws),
-    
         ("Auto", "id", auto_indo_kws),
-
         ("Auto", "en", auto_global_kws),
-
         ("Science", "id", science_id_kws),
-
         ("Science", "en", science_en_kws),
-
         ("Lifestyle", "id", lifestyle_id_kws),
-
         ("Lifestyle", "en", lifestyle_us_kws),
-];
+    ];
 
     for (cat, lang, kws) in categories_kws {
         for kw in kws {
