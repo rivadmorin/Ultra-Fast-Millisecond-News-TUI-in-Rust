@@ -148,7 +148,7 @@ pub async fn start_fetcher(
 
         // Sort sources by URL to get a stable, identical order across all nodes
         let mut stable_sources = sources.clone();
-        stable_sources.sort_by(|a, b| a.url.cmp(&b.url));
+        stable_sources.sort_by(|a, b| a.url.cmp(b.url));
 
         // Shard the fetch load dynamically using modulo sharding if P2P load sharing is active
         let mut active_sources = Vec::new();
@@ -169,7 +169,7 @@ pub async fn start_fetcher(
                     continue;
                 }
             }
-            active_sources.push(source.clone());
+            active_sources.push(*source);
         }
 
         // Add randomized jitter (0 to 1000ms) after topology change to prevent spikes
@@ -218,12 +218,12 @@ pub async fn start_fetcher(
                     let start_time = Instant::now();
                     let mut final_url = url.clone();
                     // Apply AI Search Prefix globally to any RSS feed url containing ?q= if not empty
-                    if !config.ai_search_prefix.is_empty() {
-                        if let Some(pos) = final_url.find("?q=") {
-                            let (base, query_part) = final_url.split_at(pos + 3);
-                            let encoded_prefix = url_encode(&config.ai_search_prefix);
-                            final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
-                        }
+                    if !config.ai_search_prefix.is_empty()
+                        && let Some(pos) = final_url.find("?q=")
+                    {
+                        let (base, query_part) = final_url.split_at(pos + 3);
+                        let encoded_prefix = url_encode(&config.ai_search_prefix);
+                        final_url = format!("{}{}%20{}", base, encoded_prefix, query_part);
                     }
 
                     let domain = get_domain(&final_url).unwrap_or("unknown").to_string();
@@ -231,16 +231,13 @@ pub async fn start_fetcher(
                     // Per-host/domain Circuit Breaker check
                     {
                         let fail_map = failures.lock().unwrap();
-                        if let Some(&count) = fail_map.get(&domain) {
-                            if count >= 3 {
-                                log::warn!(
-                                    "Domain {} circuit breaker active. Skipping fetch.",
-                                    domain
-                                );
-                                let latency = start_time.elapsed().as_millis() as u64;
-                                let _ = db.update_feed_status(&url, &source_name, false, latency);
-                                return;
-                            }
+                        if let Some(&count) = fail_map.get(&domain)
+                            && count >= 3
+                        {
+                            log::warn!("Domain {} circuit breaker active. Skipping fetch.", domain);
+                            let latency = start_time.elapsed().as_millis() as u64;
+                            let _ = db.update_feed_status(&url, &source_name, false, latency);
+                            return;
                         }
                     }
 
@@ -251,7 +248,7 @@ pub async fn start_fetcher(
                         let next_allowed = limits.entry(domain.clone()).or_insert(now_instant);
                         if *next_allowed > now_instant {
                             let delay = *next_allowed - now_instant;
-                            *next_allowed = *next_allowed + Duration::from_millis(500);
+                            *next_allowed += Duration::from_millis(500);
                             Some(delay)
                         } else {
                             *next_allowed = now_instant + Duration::from_millis(500);

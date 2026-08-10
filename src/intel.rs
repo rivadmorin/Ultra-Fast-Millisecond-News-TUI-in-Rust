@@ -24,12 +24,12 @@ fn cache_path() -> PathBuf {
 
 pub fn load_cached_brief() -> Option<Brief> {
     let path = cache_path();
-    if let Ok(data) = fs::read_to_string(path) {
-        if let Ok(brief) = serde_json::from_str::<Brief>(&data) {
-            // Return if it's less than 4 hours old
-            if chrono::Utc::now().timestamp() - brief.generated_at < 4 * 3600 {
-                return Some(brief);
-            }
+    if let Ok(data) = fs::read_to_string(path)
+        && let Ok(brief) = serde_json::from_str::<Brief>(&data)
+    {
+        // Return if it's less than 4 hours old
+        if chrono::Utc::now().timestamp() - brief.generated_at < 4 * 3600 {
+            return Some(brief);
         }
     }
     None
@@ -86,11 +86,11 @@ pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Resu
                 .await?
                 .json::<serde_json::Value>()
                 .await?;
-            let raw_text = res["candidates"][0]["content"]["parts"][0]["text"]
+
+            res["candidates"][0]["content"]["parts"][0]["text"]
                 .as_str()
                 .unwrap_or("{}")
-                .to_string();
-            raw_text
+                .to_string()
         }
         _ => {
             let url = if config.ai_base_url.is_empty() {
@@ -128,22 +128,21 @@ pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Resu
                 req = req.header("Authorization", format!("Bearer {}", config.ai_api_key));
             }
             let res = req.send().await?.json::<serde_json::Value>().await?;
-            let raw_text = res["choices"][0]["message"]["content"]
+
+            res["choices"][0]["message"]["content"]
                 .as_str()
                 .unwrap_or("{}")
-                .to_string();
-            raw_text
+                .to_string()
         }
     };
 
     // Clean up possible markdown code block wrappers (e.g. ```json ... ```)
     let mut cleaned_str = content_str.trim();
-    if cleaned_str.starts_with("```") {
-        if let Some(start_idx) = cleaned_str.find('{') {
-            if let Some(end_idx) = cleaned_str.rfind('}') {
-                cleaned_str = &cleaned_str[start_idx..=end_idx];
-            }
-        }
+    if cleaned_str.starts_with("```")
+        && let Some(start_idx) = cleaned_str.find('{')
+        && let Some(end_idx) = cleaned_str.rfind('}')
+    {
+        cleaned_str = &cleaned_str[start_idx..=end_idx];
     }
 
     let mut brief: Brief = serde_json::from_str(cleaned_str)?;

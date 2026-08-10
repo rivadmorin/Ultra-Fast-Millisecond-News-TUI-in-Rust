@@ -40,13 +40,12 @@ pub fn get_or_create_keypair() -> Keypair {
             std::path::PathBuf::from("p2p_keypair.bin")
         };
 
-    if path.exists() {
-        if let Ok(bytes) = std::fs::read(&path) {
-            if let Ok(key) = Keypair::from_protobuf_encoding(&bytes) {
-                log::info!("Loaded existing P2P keypair from {:?}", path);
-                return key;
-            }
-        }
+    if path.exists()
+        && let Ok(bytes) = std::fs::read(&path)
+        && let Ok(key) = Keypair::from_protobuf_encoding(&bytes)
+    {
+        log::info!("Loaded existing P2P keypair from {:?}", path);
+        return key;
     }
 
     let key = Keypair::generate_ed25519();
@@ -61,13 +60,13 @@ pub fn get_or_create_keypair() -> Keypair {
 }
 
 pub fn publish_news_item(item: &NewsItem) {
-    if let Ok(data) = serde_json::to_vec(item) {
-        if let Some(tx) = &*P2P_PUBLISH_TX.lock().unwrap() {
-            let tx = tx.clone();
-            tokio::spawn(async move {
-                let _ = tx.send(data).await;
-            });
-        }
+    if let Ok(data) = serde_json::to_vec(item)
+        && let Some(tx) = &*P2P_PUBLISH_TX.lock().unwrap()
+    {
+        let tx = tx.clone();
+        tokio::spawn(async move {
+            let _ = tx.send(data).await;
+        });
     }
 }
 
@@ -107,14 +106,14 @@ fn handle_gossipsub_message(
 
         let mut cache = RECENT_SYNC_URLS.lock().unwrap();
         if cache.insert(item.url.clone()) {
-            if cache.len() > 200 {
-                if let Some(first) = cache.iter().next().cloned() {
-                    cache.remove(&first);
-                }
+            if cache.len() > 200
+                && let Some(first) = cache.iter().next().cloned()
+            {
+                cache.remove(&first);
             }
             log::info!("Received synced article via Gossipsub: {}", item.title);
             let item_clone = item.clone();
-            if let Ok(_) = db.insert_item(item) {
+            if db.insert_item(item).is_ok() {
                 GOSSIPSUB_RECV_COUNT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 let _ = event_tx.send(AppEvent::P2pNewsReceived(item_clone));
             }
@@ -143,9 +142,9 @@ pub async fn start_libp2p_node(
                 .duplicate_cache_time(std::time::Duration::from_secs(10))
                 .max_transmit_size(262144)
                 .build()
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+                .map_err(|e| std::io::Error::other(e.to_string()))?;
             let gossipsub = gossipsub::Behaviour::new(message_authenticity, gossipsub_config)
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+                .map_err(|e| std::io::Error::other(e.to_string()))?;
             let mdns =
                 mdns::tokio::Behaviour::new(mdns::Config::default(), key.public().to_peer_id())?;
             Ok(NewsBehaviour { gossipsub, mdns })

@@ -59,6 +59,8 @@ pub struct NewsItem {
 }
 
 impl Db {
+    /// Initializes a new database connection pool and runs schema migrations.
+    /// Sets up separate read/write pools, WAL mode, and FTS5 virtual tables.
     pub fn new<P: AsRef<Path>>(path: P) -> Result<Self> {
         let db_path = path.as_ref().to_path_buf();
 
@@ -132,6 +134,7 @@ impl Db {
         // Setup triggers to keep FTS5 synchronized with news table
         write_conn.execute(
             "CREATE TRIGGER IF NOT EXISTS news_ai AFTER INSERT ON news BEGIN
+                -- TRIGGER: Automatically populates the FTS5 full-text search table immediately after a new article is inserted.
                 INSERT INTO news_fts(rowid, title, description) VALUES (new.id, new.title, new.description);
             END",
             [],
@@ -139,6 +142,7 @@ impl Db {
 
         write_conn.execute(
             "CREATE TRIGGER IF NOT EXISTS news_ad AFTER DELETE ON news BEGIN
+                -- TRIGGER: Removes the corresponding FTS5 index row when an article is deleted from the main table.
                 INSERT INTO news_fts(news_fts, rowid, title, description) VALUES('delete', old.id, old.title, old.description);
             END",
             [],
@@ -146,6 +150,7 @@ impl Db {
 
         write_conn.execute(
             "CREATE TRIGGER IF NOT EXISTS news_au AFTER UPDATE ON news BEGIN
+                -- TRIGGER: Maintains FTS5 index consistency by simulating a deletion followed by an insertion during updates.
                 INSERT INTO news_fts(news_fts, rowid, title, description) VALUES('delete', old.id, old.title, old.description);
                 INSERT INTO news_fts(rowid, title, description) VALUES (new.id, new.title, new.description);
             END",
@@ -213,6 +218,7 @@ impl Db {
         })
     }
 
+    /// Returns the current change counter value used for cache invalidation.
     pub fn get_change_count(&self) -> u64 {
         self.change_counter.load(Ordering::Relaxed)
     }
@@ -221,6 +227,8 @@ impl Db {
         self.change_counter.fetch_add(1, Ordering::SeqCst);
     }
 
+    /// Inserts multiple news items into the database within a single immediate transaction.
+    /// Trims titles and descriptions, and avoids duplicates via URL uniqueness.
     pub fn insert_items(&self, items: &[NewsItem]) -> Result<usize> {
         let conn = self.write_pool.get()?;
         // SQLite permits only one write transaction at a time. Using IMMEDIATE mode prevents deadlock.
@@ -241,18 +249,14 @@ impl Db {
                     trimmed_title.to_string()
                 };
 
-                let description = item
-                    .description
-                    .as_ref()
-                    .map(|d| {
-                        let td = d.trim();
-                        if td.is_empty() {
-                            None
-                        } else {
-                            Some(td.to_string())
-                        }
-                    })
-                    .flatten();
+                let description = item.description.as_ref().and_then(|d| {
+                    let td = d.trim();
+                    if td.is_empty() {
+                        None
+                    } else {
+                        Some(td.to_string())
+                    }
+                });
 
                 let res = stmt.execute(params![
                     title,
@@ -273,10 +277,12 @@ impl Db {
         Ok(count)
     }
 
+    /// Inserts a single news item into the database.
     pub fn insert_item(&self, item: NewsItem) -> Result<usize> {
         self.insert_items(&[item])
     }
 
+    /// Retrieves the latest news items, optionally filtered by category, search query, or highlight keywords.
     pub fn get_latest_items(
         &self,
         limit: usize,
@@ -296,36 +302,36 @@ impl Db {
             params_vec.push(rusqlite::types::Value::Text(cat.to_string()));
         }
 
-        if let Some(q) = search {
-            if !q.is_empty() {
-                // SQLite FTS5 Match Query for ultra fast word search
-                query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
-                // Format query to match keywords, support trailing prefix matches optionally
-                let formatted_query = q
-                    .split_whitespace()
-                    .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
-                    .collect::<Vec<_>>()
-                    .join(" AND ");
-                params_vec.push(rusqlite::types::Value::Text(formatted_query));
-            }
+        if let Some(q) = search
+            && !q.is_empty()
+        {
+            // SQLite FTS5 Match Query for ultra fast word search
+            query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
+            // Format query to match keywords, support trailing prefix matches optionally
+            let formatted_query = q
+                .split_whitespace()
+                .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(" AND ");
+            params_vec.push(rusqlite::types::Value::Text(formatted_query));
         }
 
-        if let Some(kws) = highlight_keywords {
-            if !kws.is_empty() {
-                let mut kw_clauses = Vec::new();
-                for kw in kws {
-                    if !kw.is_empty() {
-                        kw_clauses.push("(title LIKE ? OR description LIKE ?)".to_string());
-                        let pattern = format!("%{}%", kw);
-                        params_vec.push(rusqlite::types::Value::Text(pattern.clone()));
-                        params_vec.push(rusqlite::types::Value::Text(pattern));
-                    }
+        if let Some(kws) = highlight_keywords
+            && !kws.is_empty()
+        {
+            let mut kw_clauses = Vec::new();
+            for kw in kws {
+                if !kw.is_empty() {
+                    kw_clauses.push("(title LIKE ? OR description LIKE ?)".to_string());
+                    let pattern = format!("%{}%", kw);
+                    params_vec.push(rusqlite::types::Value::Text(pattern.clone()));
+                    params_vec.push(rusqlite::types::Value::Text(pattern));
                 }
-                if !kw_clauses.is_empty() {
-                    query.push_str(" AND (");
-                    query.push_str(&kw_clauses.join(" OR "));
-                    query.push_str(")");
-                }
+            }
+            if !kw_clauses.is_empty() {
+                query.push_str(" AND (");
+                query.push_str(&kw_clauses.join(" OR "));
+                query.push(')');
             }
         }
 
@@ -366,6 +372,8 @@ impl Db {
         Ok(items)
     }
 
+    /// Cleans up old news items based on the provided retention policy.
+    /// Returns the number of items deleted.
     pub fn cleanup_old_data(&self, policy: &RetentionPolicy) -> Result<usize> {
         let conn = self.write_pool.get()?;
         let cutoff = Utc::now().timestamp() - (policy.as_seconds() as i64);
@@ -377,6 +385,7 @@ impl Db {
         Ok(deleted)
     }
 
+    /// Runs a database VACUUM operation to reclaim unused space and optimize fragmentation.
     pub fn vacuum(&self) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("PRAGMA incremental_vacuum(5000)", [])?;
@@ -384,6 +393,7 @@ impl Db {
         Ok(())
     }
 
+    /// Deletes all news items and rebuilds the FTS5 search index.
     pub fn clear_all_news(&self) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("DELETE FROM news", [])?;
@@ -393,6 +403,7 @@ impl Db {
         Ok(())
     }
 
+    /// Forces a WAL checkpoint to flush pending write-ahead log operations to the main database file.
     pub fn force_checkpoint(&self) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("PRAGMA wal_checkpoint(TRUNCATE)", [])?;
@@ -400,6 +411,7 @@ impl Db {
         Ok(())
     }
 
+    /// Returns a tuple containing the total number of unread and read news items in the database.
     pub fn get_stats(&self) -> Result<(usize, usize)> {
         let conn = self.read_pool.get()?;
         let count: usize = conn.query_row("SELECT COUNT(*) FROM news", [], |r| r.get(0))?;
@@ -408,6 +420,7 @@ impl Db {
         Ok((count, sources))
     }
 
+    /// Updates the health and latency statistics for a specific feed URL after a fetch attempt.
     pub fn update_feed_status(
         &self,
         url: &str,
@@ -436,6 +449,7 @@ impl Db {
         Ok(())
     }
 
+    /// Calculates overall feed health by returning the number of successful vs total fetch attempts.
     pub fn get_feed_health_stats(&self) -> Result<(usize, usize)> {
         let conn = self.read_pool.get()?;
         let mut stmt = conn
@@ -450,6 +464,7 @@ impl Db {
         }
     }
 
+    /// Calculates the current rate of incoming news items per minute and the total volume over the last 24 hours.
     pub fn get_ingestion_rate_stats(&self) -> Result<(f64, usize)> {
         let conn = self.read_pool.get()?;
         let cutoff = Utc::now().timestamp() - 86400; // 24 hours ago
@@ -462,6 +477,7 @@ impl Db {
         Ok((rate, count as usize))
     }
 
+    /// Fetches the titles of the most recent news items for quick display.
     pub fn get_recent_titles(&self, limit: usize) -> Result<Vec<String>> {
         let conn = self.read_pool.get()?;
         let mut stmt =
@@ -474,6 +490,7 @@ impl Db {
         Ok(titles)
     }
 
+    /// Groups and counts the total number of news items per category.
     pub fn get_category_counts(&self) -> Result<Vec<(String, usize)>> {
         let conn = self.read_pool.get()?;
         let mut stmt = conn.prepare_cached(
@@ -487,6 +504,7 @@ impl Db {
         Ok(counts)
     }
 
+    /// Identifies the most active news sources based on total published item count.
     pub fn get_top_sources(&self, limit: usize) -> Result<Vec<(String, usize)>> {
         let conn = self.read_pool.get()?;
         let mut stmt = conn.prepare_cached(
@@ -500,6 +518,7 @@ impl Db {
         Ok(sources)
     }
 
+    /// Returns the physical size of the main database file in bytes.
     pub fn get_db_size(&self) -> std::io::Result<u64> {
         let metadata = std::fs::metadata(&self.db_path)?;
         Ok(metadata.len())
@@ -527,6 +546,7 @@ impl Db {
         Ok(dist)
     }
 
+    /// Marks a specific news item (identified by URL) as read.
     pub fn mark_as_read(&self, url: &str) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
@@ -539,6 +559,7 @@ impl Db {
         Ok(())
     }
 
+    /// Marks all news items within a specific category (or entirely) as read.
     pub fn mark_all_as_read(&self, category: Option<&str>) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
@@ -557,6 +578,7 @@ impl Db {
         Ok(())
     }
 
+    /// Searches unread news items for specified keywords using FTS5 and returns the match count per category.
     pub fn get_highlight_unread_counts(
         &self,
         keywords: &[String],
@@ -595,6 +617,7 @@ impl Db {
         Ok(counts)
     }
 
+    /// Calculates the average network fetch latency across all successful feed sources.
     pub fn get_average_latency(&self) -> Result<u64> {
         let conn = self.read_pool.get()?;
         let avg: Option<f64> = conn.query_row(
@@ -605,6 +628,7 @@ impl Db {
         Ok(avg.unwrap_or(0.0) as u64)
     }
 
+    /// Inserts or replaces a custom RSS feed source configuration.
     pub fn insert_custom_source(&self, url: &str, category: &str, name: &str) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
@@ -619,6 +643,7 @@ impl Db {
         Ok(())
     }
 
+    /// Deletes a custom RSS feed source by its URL.
     pub fn delete_custom_source(&self, url: &str) -> Result<()> {
         let conn = self.write_pool.get()?;
         conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
@@ -631,6 +656,7 @@ impl Db {
         Ok(())
     }
 
+    /// Retrieves all custom RSS feed sources configured by the user.
     pub fn get_custom_sources(&self) -> Result<Vec<(String, String, String)>> {
         let conn = self.read_pool.get()?;
         let mut stmt =

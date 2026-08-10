@@ -51,7 +51,7 @@ impl Scraper {
             }
             // Exponential backoff: Wait before the next attempt, doubling the delay each time
             tokio::time::sleep(delay).await;
-            delay = delay * 2;
+            delay *= 2;
         }
         Err(anyhow!("Failed after maximum retry attempts"))
     }
