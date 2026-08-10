@@ -185,12 +185,11 @@ impl App {
 }
 
 fn get_local_ip() -> String {
-    if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") {
-        if socket.connect("8.8.8.8:80").is_ok() {
-            if let Ok(local_addr) = socket.local_addr() {
-                return local_addr.ip().to_string();
-            }
-        }
+    if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0")
+        && socket.connect("8.8.8.8:80").is_ok()
+        && let Ok(local_addr) = socket.local_addr()
+    {
+        return local_addr.ip().to_string();
     }
     "127.0.0.1".to_string()
 }
@@ -361,16 +360,16 @@ impl App {
             None
         };
 
-        if let Some(ref key) = cache_key {
-            if let Some(cached_items) = self.category_cache.get(key) {
-                self.items = cached_items.clone();
-                if self.items.is_empty() {
-                    self.selected_item = 0;
-                } else if self.selected_item >= self.items.len() {
-                    self.selected_item = self.items.len() - 1;
-                }
-                return; // Return immediately from memory cache!
+        if let Some(ref key) = cache_key
+            && let Some(cached_items) = self.category_cache.get(key)
+        {
+            self.items = cached_items.clone();
+            if self.items.is_empty() {
+                self.selected_item = 0;
+            } else if self.selected_item >= self.items.len() {
+                self.selected_item = self.items.len() - 1;
             }
+            return; // Return immediately from memory cache!
         }
 
         // If not in cache, fetch asynchronously using spawn_blocking
@@ -1285,83 +1284,77 @@ impl App {
                                     return;
                                 }
                                 let mut final_url = url.clone();
-                                if !config.ai_search_prefix.is_empty() {
-                                    if let Some(pos) = final_url.find("?q=") {
-                                        let (base, query_part) = final_url.split_at(pos + 3);
-                                        let encoded_prefix = url_encode(&config.ai_search_prefix);
-                                        final_url =
-                                            format!("{}{}%20{}", base, encoded_prefix, query_part);
-                                    }
+                                if !config.ai_search_prefix.is_empty()
+                                    && let Some(pos) = final_url.find("?q=")
+                                {
+                                    let (base, query_part) = final_url.split_at(pos + 3);
+                                    let encoded_prefix = url_encode(&config.ai_search_prefix);
+                                    final_url =
+                                        format!("{}{}%20{}", base, encoded_prefix, query_part);
                                 }
                                 let fetch_result =
                                     crate::scraper::Scraper::fetch_raw(&final_url).await;
                                 let mut fetch_success = false;
                                 let mut latency = 0;
-                                match fetch_result {
-                                    Ok((bytes, lat)) => {
-                                        latency = lat;
-                                        let cursor = std::io::Cursor::new(bytes);
-                                        if let Ok(feed) = feed_rs::parser::parse(cursor) {
-                                            fetch_success = true;
-                                            let mut items = Vec::new();
-                                            for entry in feed.entries {
-                                                let title = entry
-                                                    .title
-                                                    .map(|t| t.content)
-                                                    .unwrap_or_else(|| "No Title".to_string());
-                                                let item_url = entry
-                                                    .links
-                                                    .first()
-                                                    .map(|l| l.href.clone())
-                                                    .unwrap_or_default();
-                                                let description = entry
-                                                    .summary
-                                                    .map(|s| html2md::parse_html(&s.content));
-                                                let mut timestamp = entry
-                                                    .published
-                                                    .map(|d| d.timestamp())
-                                                    .unwrap_or_else(|| {
-                                                        chrono::Utc::now().timestamp()
-                                                    });
-                                                let now_ts = chrono::Utc::now().timestamp();
-                                                if timestamp > now_ts + 600 {
-                                                    timestamp = now_ts;
-                                                }
-                                                if !item_url.is_empty() {
-                                                    let datetime = chrono::Utc
-                                                        .timestamp_opt(timestamp, 0)
-                                                        .latest()
-                                                        .unwrap_or_else(|| {
-                                                            chrono::Utc.timestamp_opt(0, 0).unwrap()
-                                                        });
-                                                    let offset =
-                                                        chrono::FixedOffset::east_opt(7 * 3600)
-                                                            .unwrap();
-                                                    let local_datetime =
-                                                        datetime.with_timezone(&offset);
-                                                    let formatted_time =
-                                                        local_datetime.format("%H:%M").to_string();
-                                                    let formatted_source =
-                                                        format!("[{}]", source_name);
-                                                    items.push(NewsItem {
-                                                        title,
-                                                        source: source_name.clone(),
-                                                        category: category.clone(),
-                                                        url: item_url,
-                                                        description,
-                                                        timestamp,
-                                                        formatted_time,
-                                                        formatted_source,
-                                                        read: false,
-                                                    });
-                                                }
+                                if let Ok((bytes, lat)) = fetch_result {
+                                    latency = lat;
+                                    let cursor = std::io::Cursor::new(bytes);
+                                    if let Ok(feed) = feed_rs::parser::parse(cursor) {
+                                        fetch_success = true;
+                                        let mut items = Vec::new();
+                                        for entry in feed.entries {
+                                            let title = entry
+                                                .title
+                                                .map(|t| t.content)
+                                                .unwrap_or_else(|| "No Title".to_string());
+                                            let item_url = entry
+                                                .links
+                                                .first()
+                                                .map(|l| l.href.clone())
+                                                .unwrap_or_default();
+                                            let description = entry
+                                                .summary
+                                                .map(|s| html2md::parse_html(&s.content));
+                                            let mut timestamp = entry
+                                                .published
+                                                .map(|d| d.timestamp())
+                                                .unwrap_or_else(|| chrono::Utc::now().timestamp());
+                                            let now_ts = chrono::Utc::now().timestamp();
+                                            if timestamp > now_ts + 600 {
+                                                timestamp = now_ts;
                                             }
-                                            if !items.is_empty() {
-                                                let _ = db.insert_items(&items);
+                                            if !item_url.is_empty() {
+                                                let datetime = chrono::Utc
+                                                    .timestamp_opt(timestamp, 0)
+                                                    .latest()
+                                                    .unwrap_or_else(|| {
+                                                        chrono::Utc.timestamp_opt(0, 0).unwrap()
+                                                    });
+                                                let offset =
+                                                    chrono::FixedOffset::east_opt(7 * 3600)
+                                                        .unwrap();
+                                                let local_datetime =
+                                                    datetime.with_timezone(&offset);
+                                                let formatted_time =
+                                                    local_datetime.format("%H:%M").to_string();
+                                                let formatted_source = format!("[{}]", source_name);
+                                                items.push(NewsItem {
+                                                    title,
+                                                    source: source_name.clone(),
+                                                    category: category.clone(),
+                                                    url: item_url,
+                                                    description,
+                                                    timestamp,
+                                                    formatted_time,
+                                                    formatted_source,
+                                                    read: false,
+                                                });
                                             }
                                         }
+                                        if !items.is_empty() {
+                                            let _ = db.insert_items(&items);
+                                        }
                                     }
-                                    _ => {}
                                 }
                                 let _ = db.update_feed_status(
                                     &url,

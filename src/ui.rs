@@ -631,7 +631,7 @@ fn draw_reading_view(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors)
         Paragraph::new(text)
             .block(block)
             .wrap(Wrap { trim: true })
-            .scroll((app.reading_scroll as u16, 0)),
+            .scroll((app.reading_scroll, 0)),
         area,
     );
 }

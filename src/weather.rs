@@ -78,6 +78,9 @@ pub fn wind_direction_str(deg: i64) -> String {
     }
 }
 
+/// Fetches current weather data for a given coordinate pair (latitude, longitude) from the Open-Meteo API.
+/// Converts the raw metrics into a structured UI format, including emoji icons and compass directions.
+/// Returns the processed `WeatherData` on success.
 pub async fn fetch_weather(lat: f64, lon: f64) -> Result<WeatherData> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
