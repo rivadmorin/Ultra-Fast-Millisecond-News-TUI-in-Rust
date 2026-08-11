@@ -306,17 +306,26 @@ impl Db {
         }
 
         if let Some(q) = search
-            && !q.is_empty()
+            && !q.trim().is_empty()
         {
-            // SQLite FTS5 Match Query for ultra fast word search
-            query.push_str(" AND id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?)");
-            // Format query to match keywords, support trailing prefix matches optionally
-            let formatted_query = q
+            let clean_q = q.trim();
+            // SQLite FTS5 Match Query + LIKE fallback for instant character-by-character search
+            let formatted_query = clean_q
                 .split_whitespace()
-                .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+                .map(|word| {
+                    let sanitized = word.replace('"', "");
+                    format!("\"{}\"*", sanitized)
+                })
                 .collect::<Vec<_>>()
                 .join(" AND ");
+
+            query.push_str(
+                " AND (id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?) OR title LIKE ? OR description LIKE ?)",
+            );
             params_vec.push(rusqlite::types::Value::Text(formatted_query));
+            let like_pattern = format!("%{}%", clean_q);
+            params_vec.push(rusqlite::types::Value::Text(like_pattern.clone()));
+            params_vec.push(rusqlite::types::Value::Text(like_pattern));
         }
 
         if let Some(kws) = highlight_keywords

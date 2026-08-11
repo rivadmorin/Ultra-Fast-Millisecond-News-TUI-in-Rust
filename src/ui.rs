@@ -415,7 +415,7 @@ fn draw_help_bar(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
     } else if app.is_searching {
         " [Enter] search | [Esc] cancel "
     } else {
-        " [1] Feed | [2] AI Brief | [/] search | [i] insights | [c] settings | [t] theme | [Enter] read | [r] refresh | [h] highlights | [m] mark all read | [b] boss | [q] quit | [?] help "
+        " [1] Feed | [2] AI Brief | [/] search | [h/l] category | [i] insights | [c] settings | [t] theme | [Enter] read | [r] refresh | [H] highlights | [m] mark all read | [b] boss | [q] quit | [?] help "
     };
 
     let help_content = Line::from(vec![Span::styled(
@@ -483,16 +483,22 @@ fn highlight_line<'a>(
     let mut matches = Vec::new();
     let text_lower = text.to_lowercase();
     for keyword in keywords {
-        if keyword.is_empty() {
+        if keyword.trim().is_empty() {
             continue;
         }
-        let kw_lower = keyword.to_lowercase();
+        let kw_lower = keyword.trim().to_lowercase();
         let mut start = 0;
-        while let Some(idx) = text_lower[start..].find(&kw_lower) {
-            let match_start = start + idx;
-            let match_end = match_start + keyword.len();
-            matches.push((match_start, match_end));
-            start = match_end;
+        while start < text_lower.len() && text_lower.is_char_boundary(start) {
+            if let Some(idx) = text_lower[start..].find(&kw_lower) {
+                let match_start = start + idx;
+                let match_end = match_start + kw_lower.len();
+                if text.is_char_boundary(match_start) && text.is_char_boundary(match_end) {
+                    matches.push((match_start, match_end));
+                }
+                start = match_end.max(start + 1);
+            } else {
+                break;
+            }
         }
     }
     if matches.is_empty() {
@@ -515,14 +521,19 @@ fn highlight_line<'a>(
     let mut spans = Vec::new();
     let mut last_idx = 0;
     for (start, end) in merged {
-        if start > last_idx {
+        if start > last_idx && text.is_char_boundary(last_idx) && text.is_char_boundary(start) {
             spans.push(Span::styled(&text[last_idx..start], normal_style));
         }
-        spans.push(Span::styled(&text[start..end], highlight_style));
+        if text.is_char_boundary(start) && text.is_char_boundary(end) {
+            spans.push(Span::styled(&text[start..end], highlight_style));
+        }
         last_idx = end;
     }
-    if last_idx < text.len() {
+    if last_idx < text.len() && text.is_char_boundary(last_idx) {
         spans.push(Span::styled(&text[last_idx..], normal_style));
+    }
+    if spans.is_empty() {
+        spans.push(Span::styled(text, normal_style));
     }
     spans
 }

@@ -250,65 +250,63 @@ fn get_network_type(ip: &str) -> String {
 impl App {
     /// Populate InsightsData diagnostics metrics from SQLite database queries.
     pub fn load_insights_data(&mut self) {
-        if let (Ok(titles), Ok(cat_counts), Ok(sources), Ok(health), Ok(rate)) = (
-            self.db.get_recent_titles(2000),
-            self.db.get_category_counts(),
-            self.db.get_top_sources(5),
-            self.db.get_feed_health_stats(),
-            self.db.get_ingestion_rate_stats(),
-        ) {
-            let stopwords: std::collections::HashSet<&str> = [
-                "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah",
-                "itu", "ini", "sebagai", "bagi", "akan", "oleh", "atau", "juga", "dapat", "ia",
-                "kami", "mereka", "kita", "kamu", "saya", "dia", "tentang", "serta", "tersebut",
-                "telah", "bisa", "ada", "berita", "kota", "hari", "terkait", "banyak", "menurut",
-                "the", "to", "and", "a", "of", "in", "for", "on", "is", "at", "by", "an", "with",
-                "from", "as", "about", "that", "this", "it", "are", "be", "was", "were", "or",
-                "new", "us", "uk", "not", "but", "with", "after", "before", "news", "top",
-                "latest", "how", "why", "who", "what", "where", "when", "which",
-            ]
-            .iter()
-            .cloned()
-            .collect();
+        let titles = self.db.get_recent_titles(2000).unwrap_or_default();
+        let cat_counts = self.db.get_category_counts().unwrap_or_default();
+        let sources = self.db.get_top_sources(5).unwrap_or_default();
+        let health = self.db.get_feed_health_stats().unwrap_or_default();
+        let rate = self.db.get_ingestion_rate_stats().unwrap_or_default();
 
-            let mut word_counts = std::collections::HashMap::new();
-            for title in &titles {
-                for word in title.split_whitespace() {
-                    let cleaned: String = word
-                        .chars()
-                        .filter(|c| c.is_alphanumeric())
-                        .collect::<String>()
-                        .to_lowercase();
-                    // Exclude purely numeric tokens (like "2026")
-                    let is_numeric = !cleaned.is_empty() && cleaned.chars().all(|c| c.is_numeric());
-                    if cleaned.len() > 2 && !stopwords.contains(cleaned.as_str()) && !is_numeric {
-                        *word_counts.entry(cleaned).or_insert(0) += 1;
-                    }
+        let stopwords: std::collections::HashSet<&str> = [
+            "dan", "di", "yang", "ke", "dari", "untuk", "dalam", "pada", "dengan", "adalah",
+            "itu", "ini", "sebagai", "bagi", "akan", "oleh", "atau", "juga", "dapat", "ia",
+            "kami", "mereka", "kita", "kamu", "saya", "dia", "tentang", "serta", "tersebut",
+            "telah", "bisa", "ada", "berita", "kota", "hari", "terkait", "banyak", "menurut",
+            "the", "to", "and", "a", "of", "in", "for", "on", "is", "at", "by", "an", "with",
+            "from", "as", "about", "that", "this", "it", "are", "be", "was", "were", "or",
+            "new", "us", "uk", "not", "but", "with", "after", "before", "news", "top",
+            "latest", "how", "why", "who", "what", "where", "when", "which",
+        ]
+        .iter()
+        .cloned()
+        .collect();
+
+        let mut word_counts = std::collections::HashMap::new();
+        for title in &titles {
+            for word in title.split_whitespace() {
+                let cleaned: String = word
+                    .chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .collect::<String>()
+                    .to_lowercase();
+                // Exclude purely numeric tokens (like "2026")
+                let is_numeric = !cleaned.is_empty() && cleaned.chars().all(|c| c.is_numeric());
+                if cleaned.len() > 2 && !stopwords.contains(cleaned.as_str()) && !is_numeric {
+                    *word_counts.entry(cleaned).or_insert(0) += 1;
                 }
             }
-            let mut top_keywords: Vec<(String, usize)> = word_counts.into_iter().collect();
-            top_keywords.sort_by_key(|b| std::cmp::Reverse(b.1));
-            top_keywords.truncate(10);
-
-            let db_size_bytes = self.db.get_db_size().unwrap_or(0);
-
-            // Network Diagnostics
-            let local_ip = get_local_ip();
-            let network_type = get_network_type(&local_ip);
-            let average_latency_ms = self.db.get_average_latency().unwrap_or(0);
-
-            self.insights_data = Some(InsightsData {
-                top_keywords,
-                top_sources: sources,
-                category_counts: cat_counts,
-                feed_health: health,
-                ingestion_rate: rate,
-                db_size_bytes,
-                local_ip,
-                network_type,
-                average_latency_ms,
-            });
         }
+        let mut top_keywords: Vec<(String, usize)> = word_counts.into_iter().collect();
+        top_keywords.sort_by_key(|b| std::cmp::Reverse(b.1));
+        top_keywords.truncate(10);
+
+        let db_size_bytes = self.db.get_db_size().unwrap_or(0);
+
+        // Network Diagnostics
+        let local_ip = get_local_ip();
+        let network_type = get_network_type(&local_ip);
+        let average_latency_ms = self.db.get_average_latency().unwrap_or(0);
+
+        self.insights_data = Some(InsightsData {
+            top_keywords,
+            top_sources: sources,
+            category_counts: cat_counts,
+            feed_health: health,
+            ingestion_rate: rate,
+            db_size_bytes,
+            local_ip,
+            network_type,
+            average_latency_ms,
+        });
     }
 
     /// Asynchronously fetch weather data from Open-Meteo REST API.
@@ -1182,13 +1180,16 @@ impl App {
                 }
                 KeyCode::Esc => {
                     self.is_searching = false;
+                    self.search_query.clear();
                     self.fetch_items_from_db();
                 }
                 KeyCode::Backspace => {
                     self.search_query.pop();
+                    self.fetch_items_from_db();
                 }
                 KeyCode::Char(c) => {
                     self.search_query.push(c);
+                    self.fetch_items_from_db();
                 }
                 _ => {}
             }
@@ -1228,7 +1229,7 @@ impl App {
             KeyCode::Char('b') => {
                 self.boss_mode = true;
             }
-            KeyCode::Char('h') => {
+            KeyCode::Char('H') => {
                 self.show_highlights_only = !self.show_highlights_only;
                 self.selected_item = 0;
                 self.fetch_items_from_db();
@@ -1412,16 +1413,15 @@ impl App {
                     self.selected_item -= 1;
                 }
             }
-            KeyCode::Right | KeyCode::Char('l') => {
+            KeyCode::Right | KeyCode::Char('l')
                 if self.view_mode == ViewMode::Main
-                    && self.selected_category < self.categories.len() - 1
-                {
-                    self.selected_category += 1;
-                    self.selected_item = 0;
-                    self.fetch_items_from_db();
-                }
+                    && self.selected_category < self.categories.len() - 1 =>
+            {
+                self.selected_category += 1;
+                self.selected_item = 0;
+                self.fetch_items_from_db();
             }
-            KeyCode::Left
+            KeyCode::Left | KeyCode::Char('h')
                 if self.view_mode == ViewMode::Main && self.selected_category > 0 =>
             {
                 self.selected_category -= 1;
