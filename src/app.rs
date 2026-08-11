@@ -14,7 +14,12 @@ pub enum AppEvent {
     /// Terminal keyboard input event.
     Input(crossterm::event::KeyEvent),
     /// Asynchronous database query result containing retrieved news items.
-    DbResult(Vec<NewsItem>),
+    DbResult {
+        category: String,
+        search: String,
+        show_highlights_only: bool,
+        items: Vec<NewsItem>,
+    },
     /// Asynchronous AI briefing generation result.
     BriefResult(crate::intel::Brief),
     /// Asynchronous weather update result.
@@ -176,7 +181,7 @@ impl App {
             .get_highlight_unread_counts(&config.highlight_keywords)
             .unwrap_or_default();
 
-        App {
+        let mut app = App {
             db,
             config,
             categories,
@@ -221,7 +226,9 @@ impl App {
             category_cache: std::collections::HashMap::new(),
             ai_brief: None,
             weather_data: None,
-        }
+        };
+        app.load_insights_data();
+        app
     }
 }
 
@@ -399,6 +406,9 @@ impl App {
         if let Some(ref tx) = self.event_tx {
             let db = Arc::clone(&self.db);
             let tx_clone = tx.clone();
+            let req_category = self.categories[self.selected_category].to_string();
+            let req_search = self.search_query.clone();
+            let req_highlights = self.show_highlights_only;
 
             tokio::spawn(async move {
                 let res = tokio::task::spawn_blocking(move || {
@@ -412,7 +422,12 @@ impl App {
                 .await;
 
                 if let Ok(Ok(items)) = res {
-                    let _ = tx_clone.send(AppEvent::DbResult(items));
+                    let _ = tx_clone.send(AppEvent::DbResult {
+                        category: req_category,
+                        search: req_search,
+                        show_highlights_only: req_highlights,
+                        items,
+                    });
                 }
             });
         } else {
@@ -423,6 +438,9 @@ impl App {
                 search.as_deref(),
                 highlight_kws.as_deref(),
             ) {
+                if let Some(ref key) = cache_key {
+                    self.category_cache.insert(key.clone(), new_items.clone());
+                }
                 self.items = new_items;
                 if self.items.is_empty() {
                     self.selected_item = 0;
@@ -434,21 +452,31 @@ impl App {
     }
 
     /// Handle incoming database query result payload and update article list.
-    pub fn on_db_result(&mut self, items: Vec<NewsItem>) {
-        // Cache the items if we are not in search mode
-        if self.search_query.is_empty() {
-            let key = format!(
-                "{}:{}",
-                self.categories[self.selected_category], self.show_highlights_only
-            );
+    pub fn on_db_result(
+        &mut self,
+        res_category: String,
+        res_search: String,
+        res_highlights: bool,
+        items: Vec<NewsItem>,
+    ) {
+        // Cache the items under its exact category if not in search mode
+        if res_search.is_empty() {
+            let key = format!("{}:{}", res_category, res_highlights);
             self.category_cache.insert(key, items.clone());
         }
 
-        self.items = items;
-        if self.items.is_empty() {
-            self.selected_item = 0;
-        } else if self.selected_item >= self.items.len() {
-            self.selected_item = self.items.len() - 1;
+        // Only update current UI items if the response matches current active view filters!
+        let current_category = self.categories[self.selected_category];
+        if res_category == current_category
+            && res_search == self.search_query
+            && res_highlights == self.show_highlights_only
+        {
+            self.items = items;
+            if self.items.is_empty() {
+                self.selected_item = 0;
+            } else if self.selected_item >= self.items.len() {
+                self.selected_item = self.items.len() - 1;
+            }
         }
     }
 
@@ -1413,7 +1441,7 @@ impl App {
                     self.selected_item -= 1;
                 }
             }
-            KeyCode::Right | KeyCode::Char('l')
+            KeyCode::Right | KeyCode::Char('l') | KeyCode::Tab
                 if self.view_mode == ViewMode::Main
                     && self.selected_category < self.categories.len() - 1 =>
             {
@@ -1421,7 +1449,7 @@ impl App {
                 self.selected_item = 0;
                 self.fetch_items_from_db();
             }
-            KeyCode::Left | KeyCode::Char('h')
+            KeyCode::Left | KeyCode::Char('h') | KeyCode::BackTab
                 if self.view_mode == ViewMode::Main && self.selected_category > 0 =>
             {
                 self.selected_category -= 1;

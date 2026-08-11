@@ -309,23 +309,20 @@ impl Db {
             && !q.trim().is_empty()
         {
             let clean_q = q.trim();
-            // SQLite FTS5 Match Query + LIKE fallback for instant character-by-character search
-            let formatted_query = clean_q
-                .split_whitespace()
-                .map(|word| {
-                    let sanitized = word.replace('"', "");
-                    format!("\"{}\"*", sanitized)
-                })
-                .collect::<Vec<_>>()
-                .join(" AND ");
-
-            query.push_str(
-                " AND (id IN (SELECT rowid FROM news_fts WHERE news_fts MATCH ?) OR title LIKE ? OR description LIKE ?)",
-            );
-            params_vec.push(rusqlite::types::Value::Text(formatted_query));
-            let like_pattern = format!("%{}%", clean_q);
-            params_vec.push(rusqlite::types::Value::Text(like_pattern.clone()));
-            params_vec.push(rusqlite::types::Value::Text(like_pattern));
+            let words: Vec<&str> = clean_q.split_whitespace().collect();
+            if !words.is_empty() {
+                let mut search_clauses = Vec::new();
+                for word in &words {
+                    search_clauses.push("(title LIKE ? OR description LIKE ? OR source LIKE ?)".to_string());
+                    let pattern = format!("%{}%", word);
+                    params_vec.push(rusqlite::types::Value::Text(pattern.clone()));
+                    params_vec.push(rusqlite::types::Value::Text(pattern.clone()));
+                    params_vec.push(rusqlite::types::Value::Text(pattern));
+                }
+                query.push_str(" AND (");
+                query.push_str(&search_clauses.join(" AND "));
+                query.push(')');
+            }
         }
 
         if let Some(kws) = highlight_keywords

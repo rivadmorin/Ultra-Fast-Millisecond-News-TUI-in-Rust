@@ -206,7 +206,12 @@ async fn main() -> Result<(), Box<dyn Error>> {
                 match ev {
                     AppEvent::Input(key) => app.on_key(key),
                     AppEvent::Tick => app.on_tick(),
-                    AppEvent::DbResult(items) => app.on_db_result(items),
+                    AppEvent::DbResult {
+                        category,
+                        search,
+                        show_highlights_only,
+                        items,
+                    } => app.on_db_result(category, search, show_highlights_only, items),
                     AppEvent::BriefResult(brief) => {
                         app.ai_brief = Some(brief);
                     }
