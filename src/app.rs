@@ -1,74 +1,119 @@
+//! Application state module managing TUI view modes, events, user navigation, and settings.
+
 use crate::config::{Config, Theme};
 use crate::db::{Db, NewsItem};
 use crate::sources::get_categories;
 use chrono::TimeZone;
+use std::borrow::Cow;
 use std::sync::Arc;
 
+/// Event enum dispatched to the main TUI event loop.
 pub enum AppEvent {
+    /// Periodic tick event for UI redrawing and background polling.
     Tick,
+    /// Terminal keyboard input event.
     Input(crossterm::event::KeyEvent),
+    /// Asynchronous database query result containing retrieved news items.
     DbResult(Vec<NewsItem>),
+    /// Asynchronous AI briefing generation result.
     BriefResult(crate::intel::Brief),
+    /// Asynchronous weather update result.
     WeatherResult(crate::weather::WeatherData),
-    P2pNewsReceived(NewsItem),
-    P2pPeersUpdated,
 }
 
+/// Active user interface view mode.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ViewMode {
+    /// Main split dashboard view showing news list and live updates.
     Main,
+    /// Detailed reading mode for a selected article.
     Reading,
+    /// System configuration and settings management panel.
     Settings,
-    Insights,
+    /// High-level AI summary and intelligence briefing view.
     Brief,
+    /// Network diagnostics and system insights dashboard.
+    Insights,
+    /// Boss screen mode masking TUI with fake system terminal log output.
+    #[allow(dead_code)]
+    BossScreen,
 }
 
+/// Interactive settings configuration fields.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SettingsField {
-    Keywords,
+    /// Custom prompt prefix prepended to AI search queries.
     AiSearchPrefix,
+    /// Active hours fetch interval in seconds.
     FetchIntervalActive,
+    /// Idle hours fetch interval in seconds.
     FetchIntervalIdle,
+    /// Active hours window start time (0-23 hour).
     ActiveHoursStart,
+    /// Active hours window end time (0-23 hour).
     ActiveHoursEnd,
+    /// Visual color palette theme selector.
     Theme,
+    /// Manual database retention cleanup action.
     DatabaseCleanup,
+    /// Database vacuum and space compaction action.
     DatabaseVacuum,
+    /// Full database reset and news wipe action.
     DatabaseClear,
-    P2pTestConnection,
+    /// Add Google Alert RSS feed URL input.
     AddGoogleAlert,
+    /// Add custom feed URL.
     AddCustomFeedUrl,
+    /// Add custom feed name.
     AddCustomFeedName,
+    /// Add custom feed category.
     AddCustomFeedCat,
+    /// Delete selected custom source.
     DeleteCustomSource,
+    /// Selected AI provider dropdown.
     AiProvider,
+    /// AI provider API key input field.
     AiApiKey,
+    /// AI model name configuration.
     AiModel,
+    /// AI provider base URL endpoint.
     AiBaseUrl,
+    /// Weather latitude location coordinate.
     WeatherLatitude,
+    /// Weather longitude location coordinate.
     WeatherLongitude,
+    /// Toggle advertisement filter engine.
     AdFilterEnabled,
+    /// Highlight keywords list field.
+    Keywords,
+    /// Filter/Ad keywords list field.
     FilterKeywords,
-    P2pLoadSharing,
 }
 
+/// Aggregated system diagnostics and network metrics dataset.
+#[derive(Debug, Clone, Default)]
 pub struct InsightsData {
+    /// Most frequent keywords extracted across database articles.
     pub top_keywords: Vec<(String, usize)>,
+    /// Top news sources by total ingested article count.
     pub top_sources: Vec<(String, usize)>,
+    /// Distribution count of articles grouped by news category.
     pub category_counts: Vec<(String, usize)>,
+    /// Feed health statistics (healthy feeds count, total feeds count).
     pub feed_health: (usize, usize),
+    /// Ingestion rate metrics (articles per hour rate, 24h total count).
     pub ingestion_rate: (f64, usize),
+    /// Current SQLite news database size in bytes.
     pub db_size_bytes: u64,
+    /// Local machine IP address.
     pub local_ip: String,
+    /// Active network interface type.
     pub network_type: String,
+    /// Average HTTP fetch latency in milliseconds.
     pub average_latency_ms: u64,
-    pub active_peers: Vec<String>,
-    pub local_peer_id: String,
-    pub listen_addresses: Vec<String>,
-    pub p2p_sent: usize,
-    pub p2p_recv: usize,
 }
 
+/// Core application state container for the TUI interface.
 pub struct App {
     pub db: Arc<Db>,
     pub config: Config,
@@ -92,7 +137,7 @@ pub struct App {
     pub settings_edit_buffer: String,
     pub settings_selected_keyword_idx: usize,
     pub settings_selected_filter_keyword_idx: usize,
-    pub category_counts: std::collections::HashMap<&'static str, usize>,
+    pub category_counts: std::collections::HashMap<Cow<'static, str>, usize>,
     pub total_sources: usize,
     pub insights_data: Option<InsightsData>,
     pub reading_scroll: u16,
@@ -103,7 +148,6 @@ pub struct App {
     pub settings_error_msg: Option<String>,
     pub settings_success_msg: Option<String>,
     pub settings_confirm_clear_db: bool,
-    pub local_peer_id: String,
     pub cached_selected_category: usize,
     pub cached_search_query: String,
     pub cached_show_highlights_only: bool,
@@ -118,13 +162,14 @@ pub struct App {
 }
 
 impl App {
+    /// Construct a new App instance with initial database connection pool and config state.
     pub fn new(db: Arc<Db>, config: Config) -> Self {
         let categories = get_categories();
         let sources = crate::sources::get_sources();
         let total_sources = sources.len();
         let mut category_counts = std::collections::HashMap::new();
         for s in &sources {
-            *category_counts.entry(s.category).or_insert(0) += 1;
+            *category_counts.entry(s.category.clone()).or_insert(0) += 1;
         }
 
         let highlight_unread_counts = db
@@ -165,10 +210,6 @@ impl App {
             settings_error_msg: None,
             settings_success_msg: None,
             settings_confirm_clear_db: false,
-            local_peer_id: crate::p2p::get_or_create_keypair()
-                .public()
-                .to_peer_id()
-                .to_string(),
             cached_selected_category: 9999,
             cached_search_query: String::new(),
             cached_show_highlights_only: false,
@@ -184,6 +225,7 @@ impl App {
     }
 }
 
+/// Retrieve local machine IP address string.
 fn get_local_ip() -> String {
     if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0")
         && socket.connect("8.8.8.8:80").is_ok()
@@ -194,6 +236,7 @@ fn get_local_ip() -> String {
     "127.0.0.1".to_string()
 }
 
+/// Determine network type classification based on IP address string.
 fn get_network_type(ip: &str) -> String {
     if ip == "127.0.0.1" {
         "Loopback/Offline".to_string()
@@ -205,6 +248,7 @@ fn get_network_type(ip: &str) -> String {
 }
 
 impl App {
+    /// Populate InsightsData diagnostics metrics from SQLite database queries.
     pub fn load_insights_data(&mut self) {
         if let (Ok(titles), Ok(cat_counts), Ok(sources), Ok(health), Ok(rate)) = (
             self.db.get_recent_titles(2000),
@@ -243,7 +287,7 @@ impl App {
                 }
             }
             let mut top_keywords: Vec<(String, usize)> = word_counts.into_iter().collect();
-            top_keywords.sort_by(|a, b| b.1.cmp(&a.1));
+            top_keywords.sort_by_key(|b| std::cmp::Reverse(b.1));
             top_keywords.truncate(10);
 
             let db_size_bytes = self.db.get_db_size().unwrap_or(0);
@@ -252,23 +296,6 @@ impl App {
             let local_ip = get_local_ip();
             let network_type = get_network_type(&local_ip);
             let average_latency_ms = self.db.get_average_latency().unwrap_or(0);
-
-            let active_peers = {
-                let peers = crate::p2p::ACTIVE_PEER_IDS.lock().unwrap();
-                peers.iter().map(|id| id.to_string()).collect()
-            };
-
-            let listen_addresses = {
-                if let Ok(addrs) = crate::p2p::LISTEN_ADDRESSES.lock() {
-                    addrs.clone()
-                } else {
-                    Vec::new()
-                }
-            };
-            let p2p_sent =
-                crate::p2p::GOSSIPSUB_SENT_COUNT.load(std::sync::atomic::Ordering::Relaxed);
-            let p2p_recv =
-                crate::p2p::GOSSIPSUB_RECV_COUNT.load(std::sync::atomic::Ordering::Relaxed);
 
             self.insights_data = Some(InsightsData {
                 top_keywords,
@@ -280,15 +307,11 @@ impl App {
                 local_ip,
                 network_type,
                 average_latency_ms,
-                active_peers,
-                local_peer_id: self.local_peer_id.clone(),
-                listen_addresses,
-                p2p_sent,
-                p2p_recv,
             });
         }
     }
 
+    /// Asynchronously fetch weather data from Open-Meteo REST API.
     pub fn fetch_weather_async(&mut self) {
         if let Some(tx) = &self.event_tx {
             let tx_clone = tx.clone();
@@ -302,6 +325,7 @@ impl App {
         }
     }
 
+    /// Asynchronously generate AI intelligence briefing from recent articles.
     pub fn fetch_brief_async(&mut self) {
         if let Some(tx) = &self.event_tx {
             let tx_clone = tx.clone();
@@ -315,6 +339,7 @@ impl App {
         }
     }
 
+    /// Retrieve news items from SQLite database matching current category and search filter.
     fn fetch_items_from_db(&mut self) {
         let current_change = self.db.get_change_count();
         if self.last_db_change == current_change
@@ -410,6 +435,7 @@ impl App {
         }
     }
 
+    /// Handle incoming database query result payload and update article list.
     pub fn on_db_result(&mut self, items: Vec<NewsItem>) {
         // Cache the items if we are not in search mode
         if self.search_query.is_empty() {
@@ -428,6 +454,7 @@ impl App {
         }
     }
 
+    /// Refresh unread count statistics for configured highlight keywords.
     pub fn update_highlight_counts(&mut self) {
         if let Ok(counts) = self
             .db
@@ -437,6 +464,7 @@ impl App {
         }
     }
 
+    /// Process keyboard input in Settings mode for navigation and editing.
     #[allow(clippy::collapsible_if)]
     pub fn handle_settings_input(&mut self, key: crossterm::event::KeyEvent) {
         use crossterm::event::KeyCode;
@@ -716,8 +744,7 @@ impl App {
                     SettingsField::Theme => SettingsField::DatabaseCleanup,
                     SettingsField::DatabaseCleanup => SettingsField::DatabaseVacuum,
                     SettingsField::DatabaseVacuum => SettingsField::DatabaseClear,
-                    SettingsField::DatabaseClear => SettingsField::P2pTestConnection,
-                    SettingsField::P2pTestConnection => SettingsField::AddGoogleAlert,
+                    SettingsField::DatabaseClear => SettingsField::AddGoogleAlert,
                     SettingsField::AddGoogleAlert => SettingsField::AddCustomFeedUrl,
                     SettingsField::AddCustomFeedUrl => SettingsField::AddCustomFeedName,
                     SettingsField::AddCustomFeedName => SettingsField::AddCustomFeedCat,
@@ -730,16 +757,14 @@ impl App {
                     SettingsField::WeatherLatitude => SettingsField::WeatherLongitude,
                     SettingsField::WeatherLongitude => SettingsField::AdFilterEnabled,
                     SettingsField::AdFilterEnabled => SettingsField::FilterKeywords,
-                    SettingsField::FilterKeywords => SettingsField::P2pLoadSharing,
-                    SettingsField::P2pLoadSharing => SettingsField::Keywords,
+                    SettingsField::FilterKeywords => SettingsField::Keywords,
                 };
             }
             KeyCode::Up | KeyCode::Char('k') => {
                 self.settings_success_msg = None;
                 self.settings_error_msg = None;
                 self.settings_selected_field = match self.settings_selected_field {
-                    SettingsField::Keywords => SettingsField::P2pLoadSharing,
-                    SettingsField::P2pLoadSharing => SettingsField::FilterKeywords,
+                    SettingsField::Keywords => SettingsField::FilterKeywords,
                     SettingsField::FilterKeywords => SettingsField::AdFilterEnabled,
                     SettingsField::AdFilterEnabled => SettingsField::WeatherLongitude,
                     SettingsField::WeatherLongitude => SettingsField::WeatherLatitude,
@@ -752,8 +777,7 @@ impl App {
                     SettingsField::AddCustomFeedCat => SettingsField::AddCustomFeedName,
                     SettingsField::AddCustomFeedName => SettingsField::AddCustomFeedUrl,
                     SettingsField::AddCustomFeedUrl => SettingsField::AddGoogleAlert,
-                    SettingsField::AddGoogleAlert => SettingsField::P2pTestConnection,
-                    SettingsField::P2pTestConnection => SettingsField::DatabaseClear,
+                    SettingsField::AddGoogleAlert => SettingsField::DatabaseClear,
                     SettingsField::DatabaseClear => SettingsField::DatabaseVacuum,
                     SettingsField::DatabaseVacuum => SettingsField::DatabaseCleanup,
                     SettingsField::DatabaseCleanup => SettingsField::Theme,
@@ -822,10 +846,6 @@ impl App {
                 }
                 SettingsField::AdFilterEnabled => {
                     self.config.ad_filter_enabled = !self.config.ad_filter_enabled;
-                    let _ = self.config.save();
-                }
-                SettingsField::P2pLoadSharing => {
-                    self.config.p2p_load_sharing_enabled = !self.config.p2p_load_sharing_enabled;
                     let _ = self.config.save();
                 }
                 SettingsField::AiSearchPrefix => {
@@ -905,35 +925,6 @@ impl App {
                     } else {
                         self.settings_confirm_clear_db = true;
                     }
-                }
-                SettingsField::P2pTestConnection => {
-                    let active_peers_count = {
-                        if let Ok(peers) = crate::p2p::ACTIVE_PEER_IDS.lock() {
-                            peers.len()
-                        } else {
-                            0
-                        }
-                    };
-
-                    let mock_ping = crate::db::NewsItem {
-                        url: format!(
-                            "https://example.com/p2p-ping-{}",
-                            chrono::Utc::now().timestamp_millis()
-                        ),
-                        title: "PING_TEST".to_string(),
-                        description: Some("Diagnostic Ping".to_string()),
-                        category: "debug".to_string(),
-                        timestamp: chrono::Utc::now().timestamp(),
-                        source: "Diagnostics".to_string(),
-                        formatted_time: String::new(),
-                        formatted_source: String::new(),
-                        read: false,
-                    };
-                    crate::p2p::publish_news_item(&mock_ping);
-                    self.settings_success_msg = Some(format!(
-                        "[SUCCESS] P2P Ping sent to Gossipsub mesh. Connected peers: {}",
-                        active_peers_count
-                    ));
                 }
                 SettingsField::AddGoogleAlert => {
                     self.settings_edit_mode = true;
@@ -1059,6 +1050,7 @@ impl App {
         }
     }
 
+    /// Handle periodic TUI timer tick for background database polling and state refresh.
     pub fn on_tick(&mut self) {
         use std::sync::atomic::Ordering;
         let current_change = self.db.get_change_count();
@@ -1091,6 +1083,7 @@ impl App {
         }
     }
 
+    /// Primary keyboard event handler routing inputs to active TUI view modes.
     pub fn on_key(&mut self, key: crossterm::event::KeyEvent) {
         use crossterm::event::KeyCode;
         use std::sync::Arc;
@@ -1164,8 +1157,7 @@ impl App {
                     self.reading_scroll = self.reading_scroll.saturating_sub(1);
                 }
                 KeyCode::Char('o') => {
-                    if !self.items.is_empty() {
-                        let item = &self.items[self.selected_item];
+                    if let Some(item) = self.items.get(self.selected_item) {
                         let mut query = item.title.clone();
                         if !self.config.ai_search_prefix.is_empty() {
                             query = format!("{} {}", self.config.ai_search_prefix, query);
@@ -1260,9 +1252,9 @@ impl App {
                     if let Ok(customs) = db_clone.get_custom_sources() {
                         for (url, category, source_name) in customs {
                             sources.push(crate::sources::FeedSource {
-                                url: Box::leak(url.into_boxed_str()),
-                                category: Box::leak(category.into_boxed_str()),
-                                source_name: Box::leak(source_name.into_boxed_str()),
+                                url: Cow::Owned(url),
+                                category: Cow::Owned(category),
+                                source_name: Cow::Owned(source_name),
                             });
                         }
                     }
@@ -1377,8 +1369,7 @@ impl App {
                 });
             }
             KeyCode::Char('o') => {
-                if !self.items.is_empty() {
-                    let item = &self.items[self.selected_item];
+                if let Some(item) = self.items.get(self.selected_item) {
                     let mut query = item.title.clone();
                     if !self.config.ai_search_prefix.is_empty() {
                         query = format!("{} {}", self.config.ai_search_prefix, query);
@@ -1397,10 +1388,12 @@ impl App {
                 }
             }
             KeyCode::Enter => {
-                if !self.items.is_empty() && self.view_mode == ViewMode::Main {
+                if self.view_mode == ViewMode::Main
+                    && let Some(item) = self.items.get(self.selected_item)
+                {
                     self.view_mode = ViewMode::Reading;
                     self.reading_scroll = 0;
-                    let url = self.items[self.selected_item].url.clone();
+                    let url = item.url.clone();
                     let _ = self.db.mark_as_read(&url);
                     self.fetch_items_from_db();
                     self.update_highlight_counts();
@@ -1428,12 +1421,12 @@ impl App {
                     self.fetch_items_from_db();
                 }
             }
-            KeyCode::Left => {
-                if self.view_mode == ViewMode::Main && self.selected_category > 0 {
-                    self.selected_category -= 1;
-                    self.selected_item = 0;
-                    self.fetch_items_from_db();
-                }
+            KeyCode::Left
+                if self.view_mode == ViewMode::Main && self.selected_category > 0 =>
+            {
+                self.selected_category -= 1;
+                self.selected_item = 0;
+                self.fetch_items_from_db();
             }
             _ => {}
         }
@@ -1503,5 +1496,161 @@ mod tests {
         // Call fetch_items_from_db again, should cache miss and update last_db_change
         app.fetch_items_from_db();
         assert_eq!(app.last_db_change, db.get_change_count());
+    }
+
+    #[test]
+    fn test_app_initialization() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_app_init.db");
+        let db = Arc::new(Db::new(&db_path).expect("Failed to open db"));
+        let config = Config::default();
+
+        let app = App::new(db, config);
+        assert_eq!(app.view_mode, ViewMode::Main);
+        assert_eq!(app.selected_category, 0);
+        assert_eq!(app.selected_item, 0);
+        assert!(!app.should_quit);
+        assert!(!app.is_searching);
+        assert!(!app.is_showing_help);
+    }
+
+    #[test]
+    fn test_get_local_ip_and_network_type() {
+        let ip = get_local_ip();
+        assert!(!ip.is_empty());
+
+        assert_eq!(get_network_type("127.0.0.1"), "Loopback/Offline");
+        assert_eq!(get_network_type("192.168.1.100"), "LAN/WiFi (Private)");
+        assert_eq!(get_network_type("10.0.0.1"), "LAN/WiFi (Private)");
+        assert_eq!(get_network_type("8.8.8.8"), "WAN/Cellular (Public)");
+    }
+
+    #[test]
+    fn test_url_encode_app() {
+        assert_eq!(url_encode("hello world"), "hello+world");
+        assert_eq!(url_encode("test&query=1"), "test%26query%3D1");
+    }
+
+    #[test]
+    fn test_app_on_key_navigation() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_nav.db");
+        let db = Arc::new(Db::new(&db_path).expect("Failed to open db"));
+        let config = Config::default();
+
+        let mut app = App::new(db, config);
+
+        // Test mode switches
+        let press = |code| KeyEvent::new(code, KeyModifiers::NONE);
+
+        app.on_key(press(KeyCode::Char('c')));
+        assert_eq!(app.view_mode, ViewMode::Settings);
+
+        app.on_key(press(KeyCode::Esc));
+        assert_eq!(app.view_mode, ViewMode::Main);
+
+        app.on_key(press(KeyCode::Char('i')));
+        assert_eq!(app.view_mode, ViewMode::Insights);
+
+        app.on_key(press(KeyCode::Char('i')));
+        assert_eq!(app.view_mode, ViewMode::Main);
+
+        app.on_key(press(KeyCode::Char('2')));
+        assert_eq!(app.view_mode, ViewMode::Brief);
+
+        app.on_key(press(KeyCode::Char('1')));
+        assert_eq!(app.view_mode, ViewMode::Main);
+
+        // Test theme toggle
+        let initial_theme = app.config.theme;
+        app.on_key(press(KeyCode::Char('t')));
+        assert_ne!(app.config.theme, initial_theme);
+
+        // Test boss mode toggle
+        app.on_key(press(KeyCode::Char('b')));
+        assert!(app.boss_mode);
+        app.on_key(press(KeyCode::Char('b')));
+        assert!(!app.boss_mode);
+
+        // Test search mode toggle
+        app.on_key(press(KeyCode::Char('/')));
+        assert!(app.is_searching);
+        app.on_key(press(KeyCode::Char('r')));
+        app.on_key(press(KeyCode::Char('u')));
+        app.on_key(press(KeyCode::Char('s')));
+        app.on_key(press(KeyCode::Char('t')));
+        assert_eq!(app.search_query, "rust");
+        app.on_key(press(KeyCode::Enter));
+        assert!(!app.is_searching);
+
+        // Test quit toggle
+        app.on_key(press(KeyCode::Char('q')));
+        assert!(app.should_quit);
+    }
+
+    #[test]
+    fn test_app_settings_input_handling() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_settings.db");
+        let db = Arc::new(Db::new(&db_path).expect("Failed to open db"));
+        let config = Config::default();
+
+        let mut app = App::new(db, config);
+        app.view_mode = ViewMode::Settings;
+        app.settings_selected_field = SettingsField::Keywords;
+
+        let press = |code| KeyEvent::new(code, KeyModifiers::NONE);
+
+        // Navigate fields
+        app.on_key(press(KeyCode::Up));
+        assert_eq!(app.settings_selected_field, SettingsField::FilterKeywords);
+
+        app.on_key(press(KeyCode::Down));
+        assert_eq!(app.settings_selected_field, SettingsField::Keywords);
+
+        // Toggle edit mode
+        app.on_key(press(KeyCode::Enter));
+        assert!(app.settings_edit_mode);
+
+        // Type new keyword
+        app.on_key(press(KeyCode::Char('A')));
+        app.on_key(press(KeyCode::Char('I')));
+        assert_eq!(app.settings_edit_buffer, "IndonesiaAI");
+
+        app.on_key(press(KeyCode::Enter));
+        assert!(!app.settings_edit_mode);
+    }
+
+    #[test]
+    fn test_app_load_insights_data() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_insights.db");
+        let db = Arc::new(Db::new(&db_path).expect("Failed to open db"));
+        let config = Config::default();
+
+        let mut app = App::new(db.clone(), config);
+
+        let item = NewsItem {
+            url: "https://example.com/insight-1".to_string(),
+            title: "Artificial Intelligence and Machine Learning in 2026".to_string(),
+            description: Some("AI technology is advancing rapidly.".to_string()),
+            category: "Technology".to_string(),
+            timestamp: 1700000000,
+            source: "Tech Crunch".to_string(),
+            formatted_time: "12:00".to_string(),
+            formatted_source: "[Tech Crunch]".to_string(),
+            read: false,
+        };
+        db.insert_items(&[item]).unwrap();
+
+        app.load_insights_data();
+        assert!(app.insights_data.is_some());
+        let insights = app.insights_data.unwrap();
+        assert!(!insights.top_keywords.is_empty());
+        assert!(!insights.top_sources.is_empty());
     }
 }

@@ -1,3 +1,5 @@
+//! Asynchronous streaming RSS/XML parser module powered by `quick-xml`.
+
 use futures::Future;
 use quick_xml::events::*;
 use quick_xml::reader::*;
@@ -108,6 +110,7 @@ impl<T: GradualRssItem, R: AsyncRead + Unpin> RssParser<T, R> {
 impl<T: GradualRssItem + Unpin, R: AsyncRead + Unpin> Stream for RssParser<T, R> {
     type Item = T;
 
+    /// Poll next item from asynchronous RSS XML stream.
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         let fut = self.next();
         let mut pinned_future = Box::pin(fut);

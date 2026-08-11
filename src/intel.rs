@@ -1,3 +1,5 @@
+//! Intelligence module generating AI summaries, threat alerts, and automated briefings from recent news.
+
 use crate::db::Db;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -6,42 +8,49 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+/// AI Generated Intelligence Briefing payload struct.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Brief {
+    /// Concise narrative summary of key news events.
     pub summary: String,
+    /// Extracted high-priority security or economic threats.
     pub key_threats: Vec<String>,
+    /// Unix timestamp when briefing was generated.
     pub generated_at: i64,
 }
 
+/// Helper function to retrieve local briefing cache JSON file path.
 fn cache_path() -> PathBuf {
-    if let Some(proj_dirs) = directories::ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
-        let cache_dir = proj_dirs.cache_dir();
-        let _ = fs::create_dir_all(cache_dir);
-        return cache_dir.join("brief.json");
-    }
-    PathBuf::from("brief.json")
+    directories::ProjectDirs::from("", "", "LiveNewsTUI")
+        .map(|proj| proj.config_dir().join("brief_cache.json"))
+        .unwrap_or_else(|| PathBuf::from("brief_cache.json"))
 }
 
+/// Load cached intelligence briefing from disk if present and not expired.
 pub fn load_cached_brief() -> Option<Brief> {
     let path = cache_path();
-    if let Ok(data) = fs::read_to_string(path)
-        && let Ok(brief) = serde_json::from_str::<Brief>(&data)
+    if path.exists()
+        && let Ok(content) = fs::read_to_string(path)
+        && let Ok(brief) = serde_json::from_str::<Brief>(&content)
+        && chrono::Utc::now().timestamp() - brief.generated_at < 4 * 3600
     {
-        // Return if it's less than 4 hours old
-        if chrono::Utc::now().timestamp() - brief.generated_at < 4 * 3600 {
-            return Some(brief);
-        }
+        return Some(brief);
     }
     None
 }
 
+/// Save generated intelligence briefing payload to local JSON cache.
 pub fn save_cached_brief(brief: &Brief) {
     let path = cache_path();
-    if let Ok(json) = serde_json::to_string_pretty(brief) {
-        let _ = fs::write(path, json);
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(content) = serde_json::to_string_pretty(brief) {
+        let _ = fs::write(path, content);
     }
 }
 
+/// Query database articles and invoke AI provider API to generate intelligence briefing.
 pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Result<Brief> {
     let items = db.get_recent_titles(20)?;
     if items.is_empty() {
@@ -149,4 +158,49 @@ pub async fn generate_brief(db: Arc<Db>, config: &crate::config::Config) -> Resu
     brief.generated_at = chrono::Utc::now().timestamp();
     save_cached_brief(&brief);
     Ok(brief)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn test_brief_serialization() {
+        let brief = Brief {
+            summary: "Geopolitical summary test".to_string(),
+            key_threats: vec!["Cyberattack alert".to_string()],
+            generated_at: 1700000000,
+        };
+
+        let json = serde_json::to_string(&brief).unwrap();
+        let parsed: Brief = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed.summary, "Geopolitical summary test");
+        assert_eq!(parsed.key_threats.len(), 1);
+    }
+
+    #[test]
+    fn test_brief_cache_save_and_load() {
+        let brief = Brief {
+            summary: "Cached briefing test".to_string(),
+            key_threats: vec!["Threat A".to_string()],
+            generated_at: chrono::Utc::now().timestamp(),
+        };
+
+        save_cached_brief(&brief);
+        let loaded = load_cached_brief();
+        assert!(loaded.is_some());
+        assert_eq!(loaded.unwrap().summary, "Cached briefing test");
+    }
+
+    #[tokio::test]
+    async fn test_generate_brief_empty_db() {
+        let tmp = tempdir().unwrap();
+        let db = Arc::new(Db::new(tmp.path().join("empty_brief.db")).unwrap());
+        let config = crate::config::Config::default();
+
+        let brief = generate_brief(db, &config).await.unwrap();
+        assert_eq!(brief.summary, "No news items available to summarize.");
+        assert_eq!(brief.key_threats[0], "No active threats detected");
+    }
 }

@@ -8,6 +8,11 @@ if exist "target\release\live_news_tui.exe" (
     goto end
 )
 
+if exist "target\x86_64-pc-windows-gnu\release\live_news_tui.exe" (
+    "target\x86_64-pc-windows-gnu\release\live_news_tui.exe" %*
+    goto end
+)
+
 where live_news_tui.exe >nul 2>nul
 if %errorlevel% equ 0 (
     live_news_tui.exe %*
@@ -26,10 +31,13 @@ if /I "%choice%"=="Y" (
     powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
     if exist "%USERPROFILE%\.local\bin\live_news_tui.exe" (
         "%USERPROFILE%\.local\bin\live_news_tui.exe" %*
+    ) else if exist "target\release\live_news_tui.exe" (
+        "target\release\live_news_tui.exe" %*
+    ) else if exist "target\x86_64-pc-windows-gnu\release\live_news_tui.exe" (
+        "target\x86_64-pc-windows-gnu\release\live_news_tui.exe" %*
     )
 ) else (
     echo Launch cancelled.
 )
 
 :end
-pause

@@ -6,7 +6,7 @@ Write-Host "    Live News TUI Uninstaller" -ForegroundColor Yellow
 Write-Host "======================================" -ForegroundColor Yellow
 
 function Prompt-YesNo ($message, $default = $true) {
-    $suffix = $default ? "[Y/n]" : "[y/N]"
+    $suffix = if ($default) { "[Y/n]" } else { "[y/N]" }
     $choice = Read-Host "$message $suffix"
     if ([string]::IsNullOrWhiteSpace($choice)) { return $default }
     return ($choice -match "^y(es)?$")

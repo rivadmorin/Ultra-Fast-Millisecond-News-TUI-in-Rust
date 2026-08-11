@@ -1,13 +1,20 @@
 # Windows Interactive PowerShell Installer for Live News TUI
 $ErrorActionPreference = "Stop"
 
+# Ensure Cargo/Rust binaries are in PATH for current session
+if (Test-Path "$HOME\.cargo\bin") {
+    if ($env:PATH -notlike "*$HOME\.cargo\bin*") {
+        $env:PATH += ";$HOME\.cargo\bin"
+    }
+}
+
 Write-Host "======================================" -ForegroundColor Cyan
 Write-Host "    Live News TUI Installer (Windows)" -ForegroundColor Cyan
 Write-Host "======================================" -ForegroundColor Cyan
 
 # Interactive Prompt helper
 function Prompt-YesNo ($message, $default = $true) {
-    $suffix = $default ? "[Y/n]" : "[y/N]"
+    $suffix = if ($default) { "[Y/n]" } else { "[y/N]" }
     $choice = Read-Host "$message $suffix"
     if ([string]::IsNullOrWhiteSpace($choice)) { return $default }
     return ($choice -match "^y(es)?$")
@@ -24,8 +31,6 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     }
 }
 
-# Python check is no longer needed
-
 # Check Cargo/Rust
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     Write-Host "WARNING: Rust/Cargo is not installed." -ForegroundColor Yellow
@@ -40,15 +45,34 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     }
 }
 
-# Python dependencies are no longer needed
-
 # Compile Release binary
 if (Prompt-YesNo "Do you want to compile the application in Release mode?" $true) {
     Write-Host "Compiling Live News TUI..." -ForegroundColor Green
-    cargo build --release
+    
+    # Detect available linker (MSVC link.exe vs MinGW gcc.exe)
+    $hasMsvcLinker = [bool](Get-Command link.exe -ErrorAction SilentlyContinue)
+    $hasGcc = [bool](Get-Command gcc.exe -ErrorAction SilentlyContinue)
+    
+    if (-not $hasMsvcLinker -and $hasGcc) {
+        Write-Host "MSVC Linker (link.exe) not found. Using MinGW GCC toolchain (x86_64-pc-windows-gnu)..." -ForegroundColor Yellow
+        & rustup target add x86_64-pc-windows-gnu | Out-Null
+        & cargo build --release --target x86_64-pc-windows-gnu
+    } else {
+        & cargo build --release
+    }
 } else {
     Write-Host "Compilation cancelled. Exiting." -ForegroundColor Yellow
     exit 0
+}
+
+# Find built release executable
+$sourceBin = if (Test-Path "target\release\live_news_tui.exe") {
+    "target\release\live_news_tui.exe"
+} elseif (Test-Path "target\x86_64-pc-windows-gnu\release\live_news_tui.exe") {
+    "target\x86_64-pc-windows-gnu\release\live_news_tui.exe"
+} else {
+    Write-Host "ERROR: Compiled binary not found in target directories." -ForegroundColor Red
+    exit 1
 }
 
 # Choose install directory
@@ -65,7 +89,7 @@ if (-not (Test-Path $installDir)) {
 $binPath = "$installDir\live_news_tui.exe"
 Write-Host "Installing binary to $binPath" -ForegroundColor Green
 Stop-Process -Name "live_news_tui" -ErrorAction SilentlyContinue
-Copy-Item "target\release\live_news_tui.exe" -Destination $binPath -Force
+Copy-Item $sourceBin -Destination $binPath -Force
 
 # Add to PATH persistently if not already there
 $userPath = [Environment]::GetEnvironmentVariable("PATH", "User")

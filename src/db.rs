@@ -1,3 +1,5 @@
+//! Database module wrapping SQLite storage, thread-safe connection pooling, WAL mode, and news queries.
+
 use crate::config::RetentionPolicy;
 use anyhow::Result;
 use chrono::{TimeZone, Utc};
@@ -230,13 +232,13 @@ impl Db {
     /// Inserts multiple news items into the database within a single immediate transaction.
     /// Trims titles and descriptions, and avoids duplicates via URL uniqueness.
     pub fn insert_items(&self, items: &[NewsItem]) -> Result<usize> {
-        let conn = self.write_pool.get()?;
+        let mut conn = self.write_pool.get()?;
         // SQLite permits only one write transaction at a time. Using IMMEDIATE mode prevents deadlock.
-        conn.execute("BEGIN IMMEDIATE TRANSACTION", [])?;
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut count = 0;
 
         {
-            let mut stmt = conn.prepare_cached(
+            let mut stmt = tx.prepare_cached(
                 "INSERT OR IGNORE INTO news (title, source, category, url, description, timestamp)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             )?;
@@ -270,7 +272,7 @@ impl Db {
             }
         }
 
-        conn.execute("COMMIT TRANSACTION", [])?;
+        tx.commit()?;
         if count > 0 {
             self.increment_change_counter();
         }
@@ -278,6 +280,7 @@ impl Db {
     }
 
     /// Inserts a single news item into the database.
+    #[allow(dead_code)]
     pub fn insert_item(&self, item: NewsItem) -> Result<usize> {
         self.insert_items(&[item])
     }
@@ -777,5 +780,117 @@ mod tests {
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].title, "Untrimmed Title");
         assert_eq!(items[0].description, Some("Untrimmed Desc".to_string()));
+    }
+
+    #[test]
+    fn test_db_custom_sources_crud() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_custom.db");
+        let db = Db::new(&db_path).expect("Failed to open db");
+
+        assert!(db.get_custom_sources().unwrap().is_empty());
+
+        db.insert_custom_source("https://custom.com/rss", "Tech", "Custom News").unwrap();
+        let sources = db.get_custom_sources().unwrap();
+        assert_eq!(sources.len(), 1);
+        assert_eq!(sources[0].0, "https://custom.com/rss");
+        assert_eq!(sources[0].1, "Tech");
+        assert_eq!(sources[0].2, "Custom News");
+
+        db.delete_custom_source("https://custom.com/rss").unwrap();
+        assert!(db.get_custom_sources().unwrap().is_empty());
+    }
+
+    #[test]
+    fn test_db_mark_as_read_and_counts() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_read.db");
+        let db = Db::new(&db_path).expect("Failed to open db");
+
+        let item1 = NewsItem {
+            url: "https://example.com/item1".to_string(),
+            title: "Urgent AI Security Vulnerability".to_string(),
+            description: None,
+            category: "Tech".to_string(),
+            timestamp: 1700000000,
+            source: "Source 1".to_string(),
+            formatted_time: "12:00".to_string(),
+            formatted_source: "[Source 1]".to_string(),
+            read: false,
+        };
+        db.insert_items(&[item1]).unwrap();
+
+        let unread_map = db.get_highlight_unread_counts(&["AI".to_string()]).unwrap();
+        assert_eq!(*unread_map.get("Tech").unwrap_or(&0), 1);
+
+        db.mark_as_read("https://example.com/item1").unwrap();
+        let items = db.get_latest_items(10, None, None, None).unwrap();
+        assert!(items[0].read);
+
+        let unread_map_after = db.get_highlight_unread_counts(&["AI".to_string()]).unwrap();
+        assert_eq!(*unread_map_after.get("Tech").unwrap_or(&0), 0);
+    }
+
+    #[test]
+    fn test_db_stats_and_health() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_stats.db");
+        let db = Db::new(&db_path).expect("Failed to open db");
+
+        let item = NewsItem {
+            url: "https://example.com/stat-item".to_string(),
+            title: "Market Analysis 2026".to_string(),
+            description: None,
+            category: "Economy".to_string(),
+            timestamp: 1700000000,
+            source: "Financial Times".to_string(),
+            formatted_time: "12:00".to_string(),
+            formatted_source: "[FT]".to_string(),
+            read: false,
+        };
+        db.insert_items(&[item]).unwrap();
+
+        let stats = db.get_stats().unwrap();
+        assert_eq!(stats.0, 1);
+
+        let cat_counts = db.get_category_counts().unwrap();
+        assert!(!cat_counts.is_empty());
+
+        let top_sources = db.get_top_sources(5).unwrap();
+        assert_eq!(top_sources.len(), 1);
+
+        let (healthy, total) = db.get_feed_health_stats().unwrap();
+        let _ = (healthy, total);
+
+        let titles = db.get_recent_titles(10).unwrap();
+        assert_eq!(titles.len(), 1);
+        assert_eq!(titles[0], "Market Analysis 2026");
+    }
+
+    #[test]
+    fn test_db_retention_and_clear() {
+        let tmp_dir = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp_dir.path().join("test_clear.db");
+        let db = Db::new(&db_path).expect("Failed to open db");
+
+        let item = NewsItem {
+            url: "https://example.com/old-item".to_string(),
+            title: "Old News".to_string(),
+            description: None,
+            category: "General".to_string(),
+            timestamp: 1000, // Very old timestamp
+            source: "Old Source".to_string(),
+            formatted_time: "00:00".to_string(),
+            formatted_source: "[Old]".to_string(),
+            read: false,
+        };
+        db.insert_items(&[item]).unwrap();
+
+        db.cleanup_old_data(&RetentionPolicy::Hourly).unwrap();
+        let items_after_cleanup = db.get_latest_items(10, None, None, None).unwrap();
+        assert!(items_after_cleanup.is_empty());
+
+        db.clear_all_news().unwrap();
+        db.vacuum().unwrap();
     }
 }

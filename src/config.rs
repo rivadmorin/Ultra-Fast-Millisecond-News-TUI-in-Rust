@@ -1,45 +1,66 @@
+//! Configuration module handling user preferences, retention policies, AI providers, and TOML persistence.
+
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::fs;
 
+/// News retention cleanup threshold policy.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum RetentionPolicy {
+    /// Keep articles for 1 hour.
     Hourly,
+    /// Keep articles for 1 day (24 hours).
     Daily,
+    /// Keep articles for 1 week (7 days).
     Weekly,
+    /// Keep articles for 1 month (30 days).
     Monthly,
+    /// Custom retention duration threshold in seconds.
     Custom(u64),
 }
 
 impl RetentionPolicy {
+    /// Convert retention policy duration to seconds.
     pub fn as_seconds(&self) -> u64 {
         match self {
             RetentionPolicy::Hourly => 3600,
             RetentionPolicy::Daily => 86400,
             RetentionPolicy::Weekly => 604800,
             RetentionPolicy::Monthly => 2592000,
-            RetentionPolicy::Custom(s) => *s,
+            RetentionPolicy::Custom(secs) => *secs,
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+/// TUI visual color palette theme selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Theme {
+    /// Classic black dark theme.
     Black,
+    /// White light theme.
     White,
+    /// Deep blue dark theme.
     DeepBlue,
+    /// High-contrast matrix green theme.
     Matrix,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+/// Supported AI service providers for automated news briefings and search synthesis.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AiProvider {
+    /// Google Gemini API provider.
     Gemini,
+    /// OpenAI API provider.
     OpenAi,
+    /// DeepSeek API provider.
     DeepSeek,
+    /// Groq API provider.
     Groq,
+    /// Ollama local LLM server endpoint.
     Ollama,
 }
 
+/// Central application configuration parameters struct.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
     pub retention: RetentionPolicy,
@@ -59,11 +80,10 @@ pub struct Config {
     pub weather_longitude: f64,
     pub ad_filter_enabled: bool,
     pub filter_keywords: Vec<String>,
-    pub p2p_load_sharing_enabled: bool,
-    pub static_peers: Vec<String>,
 }
 
 impl Default for Config {
+    /// Initialize default configuration parameters.
     fn default() -> Self {
         Config {
             retention: RetentionPolicy::Daily,
@@ -96,16 +116,14 @@ impl Default for Config {
                 "sale".to_string(),
                 "cashback".to_string(),
             ],
-            p2p_load_sharing_enabled: true,
-            static_peers: vec![],
         }
     }
 }
 
 impl Config {
-    #[allow(clippy::collapsible_if)]
+    /// Load configuration file from system config directory or initialize defaults if absent.
     pub fn load() -> Self {
-        if let Some(proj_dirs) = ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
+        if let Some(proj_dirs) = ProjectDirs::from("", "", "LiveNewsTUI") {
             let config_dir = proj_dirs.config_dir();
             let config_path = config_dir.join("config.toml");
 

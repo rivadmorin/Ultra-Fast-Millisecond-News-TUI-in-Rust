@@ -1,3 +1,5 @@
+//! HTML web page scraper and HTTP article fetcher module.
+
 use anyhow::{Result, anyhow};
 
 use lazy_static::lazy_static;
@@ -54,5 +56,16 @@ impl Scraper {
             delay *= 2;
         }
         Err(anyhow!("Failed after maximum retry attempts"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn test_scraper_invalid_url() {
+        let res = Scraper::fetch_raw("http://127.0.0.1:59999/non_existent_path").await;
+        assert!(res.is_err());
     }
 }

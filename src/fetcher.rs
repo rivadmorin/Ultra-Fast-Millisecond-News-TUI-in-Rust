@@ -1,9 +1,12 @@
+//! News fetcher engine performing asynchronous parallel RSS crawling, HTML scraping, and database persistence.
+
 use crate::config::Config;
 use crate::db::{Db, NewsItem};
 use crate::scraper::Scraper;
 use crate::sources::get_sources;
 use chrono::{Datelike, TimeZone, Timelike, Utc};
 use log::{error, info};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::Arc;
@@ -16,97 +19,92 @@ lazy_static::lazy_static! {
     static ref DOMAIN_LIMITS: Mutex<HashMap<String, Instant>> = Mutex::new(HashMap::new());
 }
 
+/// Helper function to extract hostname domain from full URL string.
 fn get_domain(url: &str) -> Option<&str> {
-    let without_protocol = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))?;
-    let domain = without_protocol.split('/').next()?;
-    Some(domain)
+    let s = url.trim_start_matches("http://").trim_start_matches("https://");
+    s.split('/').next()
 }
 
+/// Percent-encode string for safe URL query parameter insertion.
 pub fn url_encode(s: &str) -> String {
-    let mut encoded = String::new();
+    let mut out = String::new();
     for b in s.bytes() {
         match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                encoded.push(b as char);
-            }
-            b' ' => {
-                encoded.push('+');
+                out.push(b as char);
             }
             _ => {
-                encoded.push_str(&format!("%{:02X}", b));
+                out.push_str(&format!("%{:02X}", b));
             }
         }
     }
-    encoded
+    out
 }
 
+/// Internal accumulator item for parsing streaming RSS elements.
 struct FetchRssItem {
-    pub title: Option<String>,
-    pub link: Option<String>,
-    pub description: Option<String>,
-    pub pub_date: Option<String>,
+    pub title: String,
+    pub link: String,
+    pub description: String,
+    pub pub_date: String,
 }
 
 impl crate::rss_parser::GradualRssItem for FetchRssItem {
+    /// Initialize empty FetchRssItem buffer.
     fn init() -> Self {
-        FetchRssItem {
-            title: None,
-            link: None,
-            description: None,
-            pub_date: None,
+        Self {
+            title: String::new(),
+            link: String::new(),
+            description: String::new(),
+            pub_date: String::new(),
         }
     }
 
+    /// Populate accumulator field from parsed XML node.
     fn populate(&mut self, node: crate::rss_parser::XmlNode) {
-        match node.tag.as_str() {
-            "title" => self.title = node.value.or(node.cdata),
-            "link" => self.link = node.value.or(node.cdata),
-            "description" => self.description = node.value.or(node.cdata),
-            "pubdate" => self.pub_date = node.value.or(node.cdata),
+        let content = node.value.or(node.cdata).unwrap_or_default();
+        match node.tag.to_lowercase().as_str() {
+            "title" => self.title = content,
+            "link" => self.link = content,
+            "description" => self.description = content,
+            "pubdate" | "published" | "dc:date" => self.pub_date = content,
             _ => {}
         }
     }
 }
 
+/// Parse RFC2822/RFC3339 publication date string into unix timestamp seconds.
 fn parse_pub_date(pub_date: &str) -> Option<i64> {
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc2822(pub_date.trim()) {
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc2822(pub_date) {
         return Some(dt.timestamp());
     }
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(pub_date.trim()) {
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(pub_date) {
         return Some(dt.timestamp());
     }
     None
 }
 
+/// Check if article title or description matches advertisement or spam keyword filter rules.
 fn is_ad_or_spam(title: &str, description: Option<&str>, config: &Config) -> bool {
     if !config.ad_filter_enabled {
         return false;
     }
-    let title_lower = title.to_lowercase();
+    let lower_title = title.to_lowercase();
+    let lower_desc = description.unwrap_or("").to_lowercase();
+
     for kw in &config.filter_keywords {
-        let kw_lower = kw.to_lowercase();
-        if title_lower.contains(&kw_lower) {
+        let lkw = kw.to_lowercase();
+        if lower_title.contains(&lkw) || lower_desc.contains(&lkw) {
             return true;
-        }
-    }
-    if let Some(desc) = description {
-        let desc_lower = desc.to_lowercase();
-        for kw in &config.filter_keywords {
-            let kw_lower = kw.to_lowercase();
-            if desc_lower.contains(&kw_lower) {
-                return true;
-            }
         }
     }
     false
 }
 
+/// Start background news fetcher worker loop crawling active RSS sources.
 pub async fn start_fetcher(
     db: Arc<Db>,
     _initial_config: Config,
-    local_peer_id: libp2p::PeerId,
     mut shutdown_rx: tokio::sync::broadcast::Receiver<()>,
 ) {
     let static_sources = get_sources();
@@ -139,49 +137,19 @@ pub async fn start_fetcher(
         if let Ok(customs) = db.get_custom_sources() {
             for (url, category, source_name) in customs {
                 sources.push(crate::sources::FeedSource {
-                    url: Box::leak(url.into_boxed_str()),
-                    category: Box::leak(category.into_boxed_str()),
-                    source_name: Box::leak(source_name.into_boxed_str()),
+                    url: Cow::Owned(url),
+                    category: Cow::Owned(category),
+                    source_name: Cow::Owned(source_name),
                 });
             }
         }
 
-        // Sort sources by URL to get a stable, identical order across all nodes
+        // Sort sources by URL to get a stable, identical order
         let mut stable_sources = sources.clone();
-        stable_sources.sort_by(|a, b| a.url.cmp(b.url));
+        stable_sources.sort_by(|a, b| a.url.cmp(&b.url));
 
-        // Shard the fetch load dynamically using modulo sharding if P2P load sharing is active
-        let mut active_sources = Vec::new();
-        for (idx, source) in stable_sources.iter().enumerate() {
-            if config.p2p_load_sharing_enabled {
-                let mut all_nodes = crate::p2p::ACTIVE_PEER_IDS.lock().unwrap().clone();
-                all_nodes.push(local_peer_id);
-                all_nodes.sort(); // Lexicographical sort for deterministic indexing
-
-                let total_nodes = all_nodes.len();
-                let my_idx = all_nodes
-                    .iter()
-                    .position(|id| id == &local_peer_id)
-                    .unwrap_or(0);
-
-                if idx % total_nodes != my_idx {
-                    // Skip: assigned to another peer node
-                    continue;
-                }
-            }
-            active_sources.push(*source);
-        }
-
-        // Add randomized jitter (0 to 1000ms) after topology change to prevent spikes
-        if config.p2p_load_sharing_enabled {
-            let mut seed = Utc::now().timestamp_nanos_opt().unwrap_or(12345) as u64;
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-            let jitter_ms = seed % 1000;
-            sleep(Duration::from_millis(jitter_ms)).await;
-        }
-
-        // Shuffle active sources deterministically to interleave categories on this node
-        let mut shuffled_sources = active_sources;
+        // Shuffle sources deterministically to interleave categories on this node
+        let mut shuffled_sources = stable_sources;
         let mut seed = 123456789u64;
         for i in (1..shuffled_sources.len()).rev() {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -190,9 +158,8 @@ pub async fn start_fetcher(
         }
 
         info!(
-            "Starting P2P fetch cycle: crawling {}/{} feeds (Mode: {})",
+            "Starting fetch cycle: crawling {} feeds (Mode: {})",
             shuffled_sources.len(),
-            sources.len(),
             if is_active { "Active" } else { "Idle" }
         );
 
@@ -276,10 +243,15 @@ pub async fn start_fetcher(
                                 crate::rss_parser::RssParser::<FetchRssItem, _>::new(cursor).await;
 
                             while let Some(item) = rss_parser.next().await {
-                                if let (Some(title), Some(item_url)) = (item.title, item.link) {
+                                if !item.title.is_empty() && !item.link.is_empty() {
                                     has_items = true;
-                                    let description =
-                                        item.description.map(|d| html2md::parse_html(&d));
+                                    let title = item.title;
+                                    let item_url = item.link;
+                                    let description = if item.description.is_empty() {
+                                        None
+                                    } else {
+                                        Some(html2md::parse_html(&item.description))
+                                    };
 
                                     // Ad / Spam Filter
                                     if is_ad_or_spam(&title, description.as_deref(), &config) {
@@ -287,7 +259,7 @@ pub async fn start_fetcher(
                                         continue;
                                     }
 
-                                    let pub_date_str = item.pub_date.unwrap_or_default();
+                                    let pub_date_str = item.pub_date;
                                     let mut timestamp = parse_pub_date(&pub_date_str)
                                         .unwrap_or_else(|| Utc::now().timestamp());
 
@@ -408,11 +380,6 @@ pub async fn start_fetcher(
                                             source_name
                                         );
                                         if count > 0 {
-                                            // Gossipsub Pub/Sub sync all newly scraped items to the P2P network
-                                            for item in &items {
-                                                crate::p2p::publish_news_item(item);
-                                            }
-
                                             let has_highlight = items.iter().any(|item| {
                                                 config.highlight_keywords.iter().any(|kw| {
                                                     !kw.is_empty()
@@ -432,9 +399,7 @@ pub async fn start_fetcher(
                                                 })
                                             });
                                             if has_highlight {
-                                                print!("\x07");
-                                                let _ =
-                                                    std::io::Write::flush(&mut std::io::stdout());
+                                                log::info!("New highlighted item detected from {}", source_name);
                                             }
                                         }
                                     }
@@ -482,5 +447,22 @@ pub async fn start_fetcher(
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_fetcher_url_encode() {
+        assert_eq!(url_encode("hello world"), "hello%20world");
+        assert_eq!(url_encode("foo@bar.com"), "foo%40bar.com");
+    }
+
+    #[test]
+    fn test_fetcher_get_domain() {
+        assert_eq!(get_domain("https://news.ycombinator.com/rss"), Some("news.ycombinator.com"));
+        assert_eq!(get_domain("http://example.org/feed"), Some("example.org"));
     }
 }

@@ -1,3 +1,5 @@
+//! Terminal User Interface (TUI) rendering module powered by `ratatui` and `crossterm`.
+
 use crate::app::{App, SettingsField, ViewMode};
 use crate::config::Theme;
 use chrono::{TimeZone, Timelike, Utc};
@@ -10,49 +12,56 @@ use ratatui::{
 };
 use std::sync::atomic::Ordering;
 
+/// Color palette mapping container for active TUI theme.
 struct ThemeColors {
     cyan: Color,
     green: Color,
     gray: Color,
-    bg_selected: Color,
-    text: Color,
     bg: Color,
+    fg: Color,
+    text: Color,
+    bg_selected: Color,
 }
 
 impl ThemeColors {
+    /// Construct ThemeColors instance matching the specified Theme enum variant.
     fn from_theme(theme: Theme) -> Self {
         match theme {
             Theme::Black => ThemeColors {
                 cyan: Color::Cyan,
                 green: Color::Green,
-                gray: Color::DarkGray,
-                bg_selected: Color::Rgb(40, 44, 52),
+                gray: Color::Gray,
+                bg: Color::Reset,
+                fg: Color::Reset,
                 text: Color::White,
-                bg: Color::Black,
+                bg_selected: Color::Rgb(40, 44, 52),
             },
             Theme::White => ThemeColors {
                 cyan: Color::Blue,
-                green: Color::DarkGray,
-                gray: Color::Rgb(100, 100, 100),
-                bg_selected: Color::Rgb(220, 220, 220),
-                text: Color::Black,
+                green: Color::Green,
+                gray: Color::DarkGray,
                 bg: Color::White,
+                fg: Color::Black,
+                text: Color::Black,
+                bg_selected: Color::Rgb(220, 220, 220),
             },
             Theme::DeepBlue => ThemeColors {
                 cyan: Color::Rgb(0, 191, 255),
                 green: Color::Rgb(144, 238, 144),
                 gray: Color::Rgb(112, 128, 144),
-                bg_selected: Color::Rgb(25, 25, 112),
-                text: Color::Rgb(240, 248, 255),
                 bg: Color::Rgb(0, 0, 128),
+                fg: Color::White,
+                text: Color::Rgb(240, 248, 255),
+                bg_selected: Color::Rgb(25, 25, 112),
             },
             Theme::Matrix => ThemeColors {
                 cyan: Color::Rgb(0, 255, 0),
                 green: Color::Rgb(0, 128, 0),
                 gray: Color::Rgb(0, 100, 0),
-                bg_selected: Color::Rgb(0, 50, 0),
-                text: Color::Rgb(0, 255, 0),
                 bg: Color::Black,
+                fg: Color::Green,
+                text: Color::Rgb(0, 255, 0),
+                bg_selected: Color::Rgb(0, 50, 0),
             },
         }
     }
@@ -131,47 +140,41 @@ pub fn draw(f: &mut Frame, app: &mut App) {
 
     let colors = ThemeColors::from_theme(app.config.theme);
 
-    f.render_widget(
-        Block::default().style(Style::default().bg(colors.bg)),
-        f.area(),
-    );
-
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Min(0), Constraint::Length(1)])
+        .constraints([
+            Constraint::Length(3), // Top header bar
+            Constraint::Min(0),    // Main active view body
+            Constraint::Length(1), // Bottom status help bar
+        ])
         .split(f.area());
 
+    draw_header(f, app, chunks[0], &colors);
+
     match app.view_mode {
-        ViewMode::Reading => draw_reading_view(f, app, chunks[0], &colors),
-        ViewMode::Main => draw_main_view(f, app, chunks[0], &colors),
-        ViewMode::Settings => draw_settings_view(f, app, chunks[0], &colors),
-        ViewMode::Insights => draw_insights_view(f, app, chunks[0], &colors),
-        ViewMode::Brief => draw_brief_view(f, app, chunks[0], &colors),
+        ViewMode::Main => draw_main_view(f, app, chunks[1], &colors),
+        ViewMode::Reading => draw_reading_view(f, app, chunks[1], &colors),
+        ViewMode::Settings => draw_settings_view(f, app, chunks[1], &colors),
+        ViewMode::Brief => draw_brief_view(f, app, chunks[1], &colors),
+        ViewMode::Insights => draw_insights_view(f, app, chunks[1], &colors),
+        ViewMode::BossScreen => {}
     }
 
-    draw_help_bar(f, app, chunks[1], &colors);
+    draw_help_bar(f, app, chunks[2], &colors);
 
     if app.is_searching {
         draw_search_popup(f, app, &colors);
-    }
-
-    if app.is_showing_help {
+    } else if app.is_showing_help {
         draw_help_popup(f, app, &colors);
     }
 }
 
+/// Render Main View split screen dashboard showing news list and preview pane.
 fn draw_main_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
-    let main_layout = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(3), Constraint::Min(0)])
-        .split(area);
-
-    draw_header(f, app, main_layout[0], colors);
-
     let content_chunks = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Length(24), Constraint::Min(0)])
-        .split(main_layout[1]);
+        .split(area);
 
     {
         let highlight_counts = &app.highlight_unread_counts;
@@ -766,6 +769,7 @@ fn centered_rect(percent_x: u16, percent_y: u16, r: Rect) -> Rect {
         .split(popup_layout[1])[1]
 }
 
+/// Render Settings View configuration panel for core parameters, DB maintenance, and AI provider fields.
 fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
     let block = Block::default()
         .title(Span::styled(
@@ -816,8 +820,8 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     let right_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Percentage(38), // Highlight Keywords
-            Constraint::Percentage(38), // Filter Keywords
+            Constraint::Percentage(30), // Highlight Keywords
+            Constraint::Percentage(30), // Filter Keywords
             Constraint::Min(0),         // AI Briefing & Weather Location
         ])
         .split(columns[1]);
@@ -876,37 +880,32 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         idle_interval_style,
     )));
 
-    let hs_style = get_style(SettingsField::ActiveHoursStart, app.settings_selected_field);
-    let hs_text = if app.settings_selected_field == SettingsField::ActiveHoursStart
-        && app.settings_edit_mode
-    {
-        format!(
-            "  • Active Hours Start (0-23): {}_",
-            app.settings_edit_buffer
-        )
-    } else {
-        format!(
-            "  • Active Hours Start (0-23): {:02}:00",
-            app.config.active_hours_start
-        )
-    };
-    core_lines.push(Line::from(Span::styled(hs_text, hs_style)));
-
-    let he_style = get_style(SettingsField::ActiveHoursEnd, app.settings_selected_field);
-    let he_text =
-        if app.settings_selected_field == SettingsField::ActiveHoursEnd && app.settings_edit_mode {
-            format!("  • Active Hours End (0-23): {}_", app.settings_edit_buffer)
-        } else {
+    let start_style = get_style(
+        SettingsField::ActiveHoursStart,
+        app.settings_selected_field,
+    );
+    let end_style = get_style(SettingsField::ActiveHoursEnd, app.settings_selected_field);
+    core_lines.push(Line::from(vec![
+        Span::styled(
             format!(
-                "  • Active Hours End (0-23): {:02}:00",
-                app.config.active_hours_end
-            )
-        };
-    core_lines.push(Line::from(Span::styled(he_text, he_style)));
+                "  • Active Hours Window        : {:02}:00 ",
+                app.config.active_hours_start
+            ),
+            start_style,
+        ),
+        Span::styled("to ", Style::default().fg(colors.gray)),
+        Span::styled(
+            format!("{:02}:00", app.config.active_hours_end),
+            end_style,
+        ),
+    ]));
 
     let theme_style = get_style(SettingsField::Theme, app.settings_selected_field);
     core_lines.push(Line::from(Span::styled(
-        format!("  • UI Theme (Enter to Cycle): {:?}", app.config.theme),
+        format!(
+            "  • UI Color Theme (Enter to Toggle): {:?}",
+            app.config.theme
+        ),
         theme_style,
     )));
 
@@ -915,36 +914,23 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" Core Parameters ")
+                .title(" Core Engine Parameters ")
                 .border_style(Style::default().fg(colors.gray)),
         ),
         left_chunks[0],
     );
 
-    // 2. P2P & DB Actions Block (Left Column)
-    let mut p2p_db_lines = Vec::new();
-
-    let p2p_style = get_style(SettingsField::P2pLoadSharing, app.settings_selected_field);
-    p2p_db_lines.push(Line::from(Span::styled(
-        format!(
-            "  • P2P Load Sharing (Enter to Toggle): {}",
-            if app.config.p2p_load_sharing_enabled {
-                "ENABLED [Active]"
-            } else {
-                "DISABLED [Solo Mode]"
-            }
-        ),
-        p2p_style,
-    )));
+    // 2. DB Actions Block (Left Column)
+    let mut db_lines = Vec::new();
 
     let cleanup_style = get_style(SettingsField::DatabaseCleanup, app.settings_selected_field);
-    p2p_db_lines.push(Line::from(Span::styled(
+    db_lines.push(Line::from(Span::styled(
         "  • Database Retention Cleanup  -> Deletes news older than policy (reclaims WAL space)",
         cleanup_style,
     )));
 
     let vacuum_style = get_style(SettingsField::DatabaseVacuum, app.settings_selected_field);
-    p2p_db_lines.push(Line::from(Span::styled(
+    db_lines.push(Line::from(Span::styled(
         "  • Database Vacuum & Compact   -> Reclaims unused disk space (shrinks news.db file)",
         vacuum_style,
     )));
@@ -960,23 +946,14 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     } else {
         clear_style
     };
-    p2p_db_lines.push(Line::from(Span::styled(clear_text, clear_color_style)));
-
-    let test_style = get_style(
-        SettingsField::P2pTestConnection,
-        app.settings_selected_field,
-    );
-    p2p_db_lines.push(Line::from(Span::styled(
-        "  • Test P2P Mesh Connection   -> Broadcasts a diagnostic Gossipsub ping to peers",
-        test_style,
-    )));
+    db_lines.push(Line::from(Span::styled(clear_text, clear_color_style)));
 
     f.render_widget(
-        Paragraph::new(p2p_db_lines).block(
+        Paragraph::new(db_lines).block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" P2P Load Sharing & DB Optimization ")
+                .title(" Database Optimization ")
                 .border_style(Style::default().fg(colors.gray)),
         ),
         left_chunks[1],
@@ -1351,30 +1328,17 @@ fn draw_settings_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
             .wrap(Wrap { trim: true });
         f.render_widget(success_p, settings_chunks[1]);
     }
-
-    if app.is_showing_help {
-        draw_help_popup(f, app, colors);
-    }
 }
 
 fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(3), Constraint::Min(0)])
-        .split(area);
-
-    draw_header(f, app, chunks[0], colors);
-
-    let data_area = chunks[1];
-
     let block = Block::default()
         .title(" INSIGHTS & METRICS (Press Esc/q/i to Go Back) ")
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(Style::default().fg(colors.cyan));
 
-    let inner = block.inner(data_area);
-    f.render_widget(block, data_area);
+    let inner = block.inner(area);
+    f.render_widget(block, area);
 
     if app.insights_data.is_none() {
         let p = Paragraph::new("Loading insights data...")
@@ -1399,8 +1363,8 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     let right_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Percentage(45), // System Status & Ingestion Share (Progress Bars)
-            Constraint::Percentage(55), // Network Diagnostics & Peer Topology
+            Constraint::Percentage(65), // System Status & Ingestion Share (Progress Bars)
+            Constraint::Percentage(35), // Network Diagnostics & Peer Topology
         ])
         .split(cols[1]);
 
@@ -1477,7 +1441,7 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     let mut status_lines = Vec::new();
 
     status_lines.push(Line::from(vec![
-        Span::styled("Ingestion Rate: ", Style::default().fg(colors.text)),
+        Span::styled("Ingestion Rate: ", Style::default().fg(colors.fg)),
         Span::styled(
             format!("~{:.1} articles/hour", data.ingestion_rate.0),
             Style::default()
@@ -1491,7 +1455,7 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     ]));
 
     status_lines.push(Line::from(vec![
-        Span::styled("Database Size:  ", Style::default().fg(colors.text)),
+        Span::styled("Database Size:  ", Style::default().fg(colors.fg)),
         Span::styled(
             format!("{:.2} MB", data.db_size_bytes as f64 / 1024.0 / 1024.0),
             Style::default()
@@ -1501,10 +1465,12 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
     ]));
     status_lines.push(Line::from(""));
 
-    let health_percentage = if data.feed_health.1 > 0 {
-        (data.feed_health.0 as f64 / data.feed_health.1 as f64) * 100.0
+    let healthy_count = data.feed_health.0;
+    let total_count = data.feed_health.1;
+    let health_percentage = if total_count > 0 {
+        (healthy_count as f64 / total_count as f64) * 100.0
     } else {
-        0.0
+        100.0
     };
     let health_color = if health_percentage > 90.0 {
         colors.green
@@ -1514,18 +1480,18 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         Color::Red
     };
 
-    let fill_w = (health_percentage / 5.0).round() as usize; // out of 20 chars
+    let fill_w = ((health_percentage / 5.0).round() as usize).min(20); // out of 20 chars
     let bar = format!("{}{}", "█".repeat(fill_w), "░".repeat(20 - fill_w));
 
     status_lines.push(Line::from(vec![
-        Span::styled("Feed Health:    ", Style::default().fg(colors.text)),
+        Span::styled("Feed Health:    ", Style::default().fg(colors.fg)),
         Span::styled(bar, Style::default().fg(health_color)),
         Span::styled(
             format!(
                 " {:.1}% ({}/{})",
-                health_percentage, data.feed_health.0, data.feed_health.1
+                health_percentage, healthy_count, total_count
             ),
-            Style::default().fg(colors.text),
+            Style::default().fg(colors.fg),
         ),
     ]));
     status_lines.push(Line::from(""));
@@ -1571,39 +1537,16 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         right_chunks[0],
     );
 
-    // 4. Network Diagnostics & Peer Topology
+    // 4. Network & Local Diagnostics
     let mut net_lines = Vec::new();
 
-    let mesh_type = if data.active_peers.is_empty() {
-        "Solo / Standalone Node"
-    } else {
-        "mDNS/Gossipsub Dynamic Mesh"
-    };
     net_lines.push(Line::from(vec![
         Span::styled("Network Type:  ", Style::default().fg(colors.text)),
         Span::styled(
-            mesh_type,
+            "Solo / Standalone Mode",
             Style::default()
                 .fg(colors.cyan)
                 .add_modifier(Modifier::BOLD),
-        ),
-    ]));
-
-    let short_peer_id = if data.local_peer_id.len() > 12 {
-        format!(
-            "{}...{}",
-            &data.local_peer_id[..6],
-            &data.local_peer_id[data.local_peer_id.len() - 6..]
-        )
-    } else {
-        data.local_peer_id.clone()
-    };
-    net_lines.push(Line::from(vec![
-        Span::styled("Local Peer ID: ", Style::default().fg(colors.text)),
-        Span::styled(short_peer_id, Style::default().fg(colors.text)),
-        Span::styled(
-            format!(" (full: {})", data.local_peer_id),
-            Style::default().fg(colors.gray),
         ),
     ]));
 
@@ -1614,26 +1557,6 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
             format!(" ({})", data.network_type),
             Style::default().fg(colors.gray),
         ),
-    ]));
-
-    let listen_addrs_str = if data.listen_addresses.is_empty() {
-        "None (initializing...)".to_string()
-    } else {
-        data.listen_addresses.join(", ")
-    };
-    net_lines.push(Line::from(vec![
-        Span::styled("Listen Addrs:  ", Style::default().fg(colors.text)),
-        Span::styled(listen_addrs_str, Style::default().fg(colors.gray)),
-    ]));
-
-    net_lines.push(Line::from(vec![
-        Span::styled("Mesh Pub/Sub:  ", Style::default().fg(colors.text)),
-        Span::styled(
-            format!("Sent: {} | Recv: {} ", data.p2p_sent, data.p2p_recv),
-            Style::default().fg(colors.cyan),
-        ),
-        Span::styled("on topic ", Style::default().fg(colors.text)),
-        Span::styled("\"live-news-sync\"", Style::default().fg(colors.gray)),
     ]));
 
     let lat_color = if data.average_latency_ms < 500 {
@@ -1655,77 +1578,12 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
         ),
     ]));
 
-    let peer_count = data.active_peers.len();
-    let peer_color = if peer_count > 0 {
-        colors.green
-    } else {
-        colors.gray
-    };
-    net_lines.push(Line::from(vec![
-        Span::styled("Discovered:    ", Style::default().fg(colors.text)),
-        Span::styled(
-            format!("{} active peer(s)", peer_count),
-            Style::default().fg(peer_color).add_modifier(Modifier::BOLD),
-        ),
-    ]));
-    net_lines.push(Line::from(""));
-
-    net_lines.push(Line::from(Span::styled(
-        "Connection Topology Graph:",
-        Style::default()
-            .fg(colors.cyan)
-            .add_modifier(Modifier::BOLD),
-    )));
-    if peer_count == 0 {
-        net_lines.push(Line::from(Span::styled(
-            "  [Local Node] ──(Listening via mDNS/Gossipsub)──x (Waiting for peers...)",
-            Style::default().fg(colors.gray),
-        )));
-    } else {
-        net_lines.push(Line::from(vec![
-            Span::styled("  [Local Node] ", Style::default().fg(colors.text)),
-            Span::styled(
-                "<── Gossipsub ──>",
-                Style::default()
-                    .fg(colors.green)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(
-                format!(" [ {} Peer(s) Online ]", peer_count),
-                Style::default()
-                    .fg(colors.cyan)
-                    .add_modifier(Modifier::BOLD),
-            ),
-        ]));
-    }
-    net_lines.push(Line::from(""));
-
-    net_lines.push(Line::from(Span::styled(
-        "Discovered Peers Node List:",
-        Style::default()
-            .fg(colors.cyan)
-            .add_modifier(Modifier::BOLD),
-    )));
-
-    if data.active_peers.is_empty() {
-        net_lines.push(Line::from(
-            "  No peers discovered yet. Listening on port 8379 via mDNS...",
-        ));
-    } else {
-        for peer_id in &data.active_peers {
-            net_lines.push(Line::from(vec![
-                Span::styled("  • ", Style::default().fg(colors.green)),
-                Span::styled(peer_id, Style::default().fg(colors.text)),
-            ]));
-        }
-    }
-
     f.render_widget(
         Paragraph::new(net_lines).block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
-                .title(" Network Diagnostics & Peer Topology ")
+                .title(" Network & Local Diagnostics ")
                 .border_style(Style::default().fg(colors.gray)),
         ),
         right_chunks[1],
@@ -1733,21 +1591,14 @@ fn draw_insights_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeCo
 }
 
 fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColors) {
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([Constraint::Length(3), Constraint::Min(0)])
-        .split(area);
-
-    draw_header(f, app, chunks[0], colors);
-
     let block = Block::default()
         .title(" INTELLIGENCE BRIEFING & RISK ASSESSMENT (Press Esc/q to Go Back) ")
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(Style::default().fg(colors.cyan));
 
-    let inner = block.inner(chunks[1]);
-    f.render_widget(block, chunks[1]);
+    let inner = block.inner(area);
+    f.render_widget(block, area);
 
     if app.ai_brief.is_none() {
         let p = Paragraph::new("\n  Generating AI Briefing summary and intelligence assessment...\n  This might take a few seconds if not cached.")
@@ -1830,4 +1681,134 @@ fn draw_brief_view(f: &mut Frame, app: &mut App, area: Rect, colors: &ThemeColor
             .wrap(Wrap { trim: true }),
         brief_chunks[1],
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+    use std::sync::Arc;
+    use tempfile::tempdir;
+    use crate::config::Config;
+    use crate::db::{Db, NewsItem};
+
+    #[test]
+    fn test_theme_colors_from_theme() {
+        let black = ThemeColors::from_theme(Theme::Black);
+        assert_eq!(black.bg, Color::Reset);
+
+        let white = ThemeColors::from_theme(Theme::White);
+        assert_eq!(white.bg, Color::White);
+
+        let deep_blue = ThemeColors::from_theme(Theme::DeepBlue);
+        assert_eq!(deep_blue.bg, Color::Rgb(0, 0, 128));
+
+        let matrix = ThemeColors::from_theme(Theme::Matrix);
+        assert_eq!(matrix.bg, Color::Black);
+    }
+
+    #[test]
+    fn test_extract_summary() {
+        let desc = "Indonesian tech ecosystem is booming in 2026! High speed AI algorithms are handling real-time data processing. Financial markets report historic gains across sectors.";
+        let summary = extract_summary(desc);
+        assert!(!summary.is_empty());
+        assert!(summary.len() <= 3);
+
+        let empty_summary = extract_summary("short");
+        assert!(empty_summary.is_empty());
+    }
+
+    #[test]
+    fn test_highlight_line() {
+        let text = "Breaking: Rust language 1.90 released today.";
+        let keywords = vec!["Rust".to_string(), "today".to_string()];
+        let normal_style = Style::default().fg(Color::White);
+        let highlight_style = Style::default().fg(Color::Yellow);
+
+        let spans = highlight_line(text, &keywords, normal_style, highlight_style);
+        assert!(spans.len() >= 3);
+
+        let no_match_spans = highlight_line(text, &[], normal_style, highlight_style);
+        assert_eq!(no_match_spans.len(), 1);
+    }
+
+    #[test]
+    fn test_centered_rect() {
+        let parent = Rect::new(0, 0, 100, 100);
+        let centered = centered_rect(60, 40, parent);
+        assert_eq!(centered.width, 60);
+        assert_eq!(centered.height, 40);
+        assert_eq!(centered.x, 20);
+        assert_eq!(centered.y, 30);
+    }
+
+    #[test]
+    fn test_ui_draw_renders_all_views_without_panic() {
+        let backend = TestBackend::new(120, 40);
+        let mut terminal = Terminal::new(backend).expect("Failed to create TestBackend terminal");
+        let tmp = tempdir().expect("Failed to create temp dir");
+        let db_path = tmp.path().join("ui_test.db");
+        let db = Arc::new(Db::new(&db_path).expect("Failed to open db"));
+        let config = Config::default();
+
+        let mut app = App::new(db.clone(), config);
+
+        // Add mock news item
+        let item = NewsItem {
+            url: "https://example.com/ui-test".to_string(),
+            title: "UI Test News Title".to_string(),
+            description: Some("This is a test description for UI rendering test.".to_string()),
+            category: "Technology".to_string(),
+            timestamp: 1700000000,
+            source: "Test Source".to_string(),
+            formatted_time: "12:00".to_string(),
+            formatted_source: "[Test]".to_string(),
+            read: false,
+        };
+        db.insert_items(&[item]).unwrap();
+        app.items = vec![db.get_latest_items(10, None, None, None).unwrap().remove(0)];
+
+        // Test Main View
+        app.view_mode = ViewMode::Main;
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Reading View
+        app.view_mode = ViewMode::Reading;
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Settings View
+        app.view_mode = ViewMode::Settings;
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Insights View
+        app.view_mode = ViewMode::Insights;
+        app.load_insights_data();
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Brief View
+        app.view_mode = ViewMode::Brief;
+        app.ai_brief = Some(crate::intel::Brief {
+            summary: "AI Summary Test".to_string(),
+            key_threats: vec!["Threat 1".to_string()],
+            generated_at: 1700000000,
+        });
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Search Popup Overlay
+        app.view_mode = ViewMode::Main;
+        app.is_searching = true;
+        app.search_query = "Rust".to_string();
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Help Popup Overlay
+        app.is_searching = false;
+        app.is_showing_help = true;
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+        // Test Boss Mode
+        app.is_showing_help = false;
+        app.boss_mode = true;
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+    }
 }

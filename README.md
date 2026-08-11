@@ -173,36 +173,15 @@ live_news_tui
 irm https://raw.githubusercontent.com/rivadmorin/Ultra-Fast-Millisecond-News-TUI-in-Rust/master/uninstall.ps1 | iex
 ```
 
-## 📡 Jaringan P2P & Arsitektur Terdesentralisasi (P2P Mesh Architecture)
+## 📡 Arsitektur Standalone Direct Fetching
 
-Live News TUI mengadopsi protokol jaringan terdesentralisasi P2P tingkat lanjut berbasis **libp2p** untuk sinkronisasi artikel tanpa server terpusat (serverless) dan pembagian beban kerja secara dinamis.
+Live News TUI beroperasi secara independen dalam **Standalone Direct Fetching Mode** yang sangat cepat dan efisien. Sistem secara langsung melakukan permintaan asinkron HTTP ke ratusan sumber berita RSS terpercaya dan menyimpan data secara lokal pada database SQLite.
 
-### 🌟 Fitur & Mekanisme Jaringan P2P
-1. **Dynamic mDNS Discovery (UDP 5353)**:
-   Penemuan otomatis instansi (node) lain dalam satu jaringan lokal (LAN) tanpa konfigurasi manual. Menggunakan protokol Multicast DNS standar di port **UDP 5353** untuk menukar alamat multiaddress libp2p.
-2. **Gossipsub Pub/Sub (TCP 8379)**:
-   Mesin sinkronisasi data real-time berbasis topik `"live-news-sync"`. Setiap artikel yang berhasil ditarik oleh suatu node akan disiarkan ke seluruh node tetangga secara efisien menggunakan algoritma gossip.
-3. **Pembagian Kerja Kooperatif (Cooperative Sharding)**:
-   Mencegah duplikasi scraping dan pemborosan bandwidth. Sebelum menarik konten dari sumber RSS, node menghitung nilai hash URL feed dan mencocokkannya dengan daftar Peer ID aktif. Penarikan feed secara dinamis dibagikan hanya kepada satu node yang bertanggung jawab, lalu hasilnya disebarkan via Gossipsub ke seluruh node mesh.
-4. **Dynamic Port Fallback**:
-   Secara default, node libp2p mencoba mengikat (bind) ke port **TCP 8379**. Jika port tersebut telah terpakai oleh instansi lain pada mesin yang sama, sistem secara otomatis mundur ke port acak (ephemeral port `TCP 0`) untuk memastikan beberapa instansi lokal dapat berjalan berdampingan tanpa konflik.
-5. **Keamanan & Penjinakan Loop (Loop Guard & Hardening)**:
-   - **Deduplication Cache**: Cache memori mencatat hash 200 URL terakhir untuk mencegah penyiaran berulang-ulang yang dapat memicu loop Gossipsub.
-   - **Bounded Message Channels**: Saluran Gossipsub dibatasi dengan antrean berkapasitas 100 pesan untuk mencegah banjir data (data flooding).
-   - **Strict Connection Limits**: Membatasi jumlah koneksi aktif untuk menjaga stabilitas memori dan konsumsi CPU.
-   - **Keep-Alive**: Menjaga stabilitas rute tabel DHT/Kademlia dan mencegah degradasi koneksi.
-6. **Pengujian Koneksi Diagnostik (PING_TEST)**:
-   Pengguna dapat mengirimkan ping Gossipsub tiruan melalui menu Pengaturan (`c`). Jika ping didengar oleh rekan di dalam mesh, data akan divalidasi dan dicatat untuk mengukur kesehatan koneksi dan latensi antar node.
-
-### 🔒 Konfigurasi Firewall (UFW - Linux)
-Jalankan perintah berikut untuk mengizinkan komunikasi port P2P masuk:
-```bash
-# Izinkan port sinkronisasi berita Gossipsub
-sudo ufw allow 8379/tcp comment 'Live News TUI Gossipsub'
-
-# Izinkan mDNS untuk peer discovery lokal
-sudo ufw allow 5353/udp comment 'mDNS Peer Discovery'
-```
+### 🌟 Keunggulan Arsitektur Standalone
+1. **Kecepatan Asinkron Millisecond-Level**: Menggunakan `tokio` runtime dan `reqwest` HTTP client berkinerja tinggi untuk scraping RSS secara paralel.
+2. **Direct SQLite Storage**: Menggunakan database SQLite lokal (`news.db`) dengan indeks pencarian cepat dan pembersihan otomatis (retention policy).
+3. **Efisiensi Sumber Daya**: Biner aplikasi berukuran sangat kecil tanpa dependensi jaringan terdesentralisasi tambahan.
+4. **Tanpa Port Khusus**: Berjalan sepenuhnya di tingkat pengguna tanpa memerlukan pembukaan port TCP/UDP tambahan pada sistem lokal.
 
 ---
 

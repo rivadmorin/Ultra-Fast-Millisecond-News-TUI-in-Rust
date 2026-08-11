@@ -1,3 +1,5 @@
+//! Live weather fetching module querying Open-Meteo REST API for local temperature and meteorological metrics.
+
 use anyhow::Result;
 use serde::Deserialize;
 use std::time::Duration;
@@ -14,6 +16,7 @@ pub struct CurrentWeatherRaw {
     pub wind_direction_10m: i64,
 }
 
+/// Raw JSON API response wrapper struct deserialized from Open-Meteo REST service.
 #[derive(Debug, Clone, Deserialize)]
 pub struct WeatherResponseRaw {
     pub current: CurrentWeatherRaw,
@@ -114,4 +117,55 @@ pub async fn fetch_weather(lat: f64, lon: f64) -> Result<WeatherData> {
             is_day,
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_wmo_code_to_emoji() {
+        let (icon_day, desc_day) = wmo_code_to_emoji(0, true);
+        assert_eq!(icon_day, "☀️");
+        assert_eq!(desc_day, "Clear sky");
+
+        let (icon_night, desc_night) = wmo_code_to_emoji(0, false);
+        assert_eq!(icon_night, "🌙");
+        assert_eq!(desc_night, "Clear night");
+
+        let (rain_icon, _) = wmo_code_to_emoji(61, true);
+        assert_eq!(rain_icon, "🌧️");
+
+        let (storm_icon, _) = wmo_code_to_emoji(95, true);
+        assert_eq!(storm_icon, "⛈️");
+    }
+
+    #[test]
+    fn test_wind_direction_str() {
+        assert_eq!(wind_direction_str(0), "N");
+        assert_eq!(wind_direction_str(90), "E");
+        assert_eq!(wind_direction_str(180), "S");
+        assert_eq!(wind_direction_str(270), "W");
+        assert_eq!(wind_direction_str(45), "NE");
+    }
+
+    #[test]
+    fn test_weather_json_deserialization() {
+        let json_str = r#"{
+            "current": {
+                "temperature_2m": 28.5,
+                "relative_humidity_2m": 75,
+                "apparent_temperature": 31.0,
+                "is_day": 1,
+                "weather_code": 0,
+                "wind_speed_10m": 12.4,
+                "wind_direction_10m": 90
+            }
+        }"#;
+
+        let res: WeatherResponseRaw = serde_json::from_str(json_str).unwrap();
+        assert_eq!(res.current.temperature_2m, 28.5);
+        assert_eq!(res.current.relative_humidity_2m, 75);
+        assert_eq!(res.current.is_day, 1);
+    }
 }

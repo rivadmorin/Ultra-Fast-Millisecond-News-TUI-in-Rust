@@ -12,3 +12,11 @@ news.db-shm
 .DS_Store
 docs/
 graphify-out/
+
+# Planning files
+task_plan.md
+findings.md
+progress.md
+implementation_plan.md
+.planning/
+.codegraph/

@@ -1,16 +1,18 @@
+//! Live News TUI - Ultra-Fast Millisecond News Terminal User Interface
+//! Main entry point initializing application state, terminal rendering backend, and background tasks.
+
 mod app;
 mod config;
 mod db;
 mod fetcher;
 mod intel;
-mod p2p;
 mod rss_parser;
 mod scraper;
 mod sources;
 mod ui;
 mod weather;
 
-use app::{App, AppEvent, ViewMode};
+use app::{App, AppEvent};
 use config::Config;
 use db::Db;
 use directories::ProjectDirs;
@@ -26,6 +28,7 @@ use crossterm::{
 use ratatui::{Terminal, backend::CrosstermBackend};
 use tokio::time::Duration;
 
+/// Main entry point initializing application state, logging, terminal interface, and background tasks.
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
     let log_path = if let Some(proj_dirs) = ProjectDirs::from("com", "LiveNewsTUI", "LiveNews") {
@@ -43,7 +46,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     std::panic::set_hook(Box::new(move |panic_info| {
         let _ = disable_raw_mode();
         let mut stdout = io::stdout();
-        let _ = execute!(stdout, LeaveAlternateScreen);
+        let _ = execute!(stdout, LeaveAlternateScreen, crossterm::cursor::Show);
         original_hook(panic_info);
     }));
 
@@ -81,14 +84,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let (shutdown_tx, _) = tokio::sync::broadcast::channel::<()>(1);
 
-    let local_keypair = p2p::get_or_create_keypair();
-    let local_peer_id = local_keypair.public().to_peer_id();
-
     let fetch_db = Arc::clone(&db);
     let fetch_config = config.clone();
     let fetcher_shutdown_rx = shutdown_tx.subscribe();
     tokio::spawn(async move {
-        fetcher::start_fetcher(fetch_db, fetch_config, local_peer_id, fetcher_shutdown_rx).await;
+        fetcher::start_fetcher(fetch_db, fetch_config, fetcher_shutdown_rx).await;
     });
 
     enable_raw_mode()?;
@@ -98,16 +98,6 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let mut terminal = Terminal::new(backend)?;
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-
-    let p2p_db = Arc::clone(&db);
-    let p2p_tx = tx.clone();
-    let p2p_key = local_keypair.clone();
-    let p2p_shutdown_rx = shutdown_tx.subscribe();
-    tokio::spawn(async move {
-        if let Err(e) = p2p::start_libp2p_node(p2p_key, p2p_db, p2p_tx, p2p_shutdown_rx).await {
-            log::error!("libp2p node error: {:?}", e);
-        }
-    });
     let tick_rate = Duration::from_millis(200);
 
     let tick_tx = tx.clone();
@@ -128,14 +118,20 @@ async fn main() -> Result<(), Box<dyn Error>> {
     });
 
     let key_tx = tx.clone();
-    tokio::spawn(async move {
+    tokio::task::spawn_blocking(move || {
         loop {
-            #[allow(clippy::collapsible_if)]
+            if key_tx.is_closed() {
+                break;
+            }
             if let Ok(true) = crossterm::event::poll(Duration::from_millis(100)) {
-                if let Ok(CEvent::Key(key)) = event::read() {
-                    if key_tx.send(AppEvent::Input(key)).is_ok() {
-                        // Successfully sent
+                match event::read() {
+                    Ok(CEvent::Key(key)) if key_tx.send(AppEvent::Input(key)).is_err() => {
+                        break;
                     }
+                    Ok(CEvent::Resize(_, _)) if key_tx.send(AppEvent::Tick).is_err() => {
+                        break;
+                    }
+                    _ => {}
                 }
             }
         }
@@ -201,23 +197,21 @@ async fn main() -> Result<(), Box<dyn Error>> {
         terminal.draw(|f| ui::draw(f, &mut app))?;
 
         if let Some(event) = rx.recv().await {
-            match event {
-                AppEvent::Input(key) => app.on_key(key),
-                AppEvent::Tick => app.on_tick(),
-                AppEvent::DbResult(items) => app.on_db_result(items),
-                AppEvent::BriefResult(brief) => {
-                    app.ai_brief = Some(brief);
-                }
-                AppEvent::WeatherResult(weather) => {
-                    app.weather_data = Some(weather);
-                }
-                AppEvent::P2pNewsReceived(item) => {
-                    log::info!("P2P received synced item: {}", item.title);
-                    app.on_tick();
-                }
-                AppEvent::P2pPeersUpdated => {
-                    if app.view_mode == ViewMode::Insights {
-                        app.load_insights_data();
+            let mut events = vec![event];
+            while let Ok(next_event) = rx.try_recv() {
+                events.push(next_event);
+            }
+
+            for ev in events {
+                match ev {
+                    AppEvent::Input(key) => app.on_key(key),
+                    AppEvent::Tick => app.on_tick(),
+                    AppEvent::DbResult(items) => app.on_db_result(items),
+                    AppEvent::BriefResult(brief) => {
+                        app.ai_brief = Some(brief);
+                    }
+                    AppEvent::WeatherResult(weather) => {
+                        app.weather_data = Some(weather);
                     }
                 }
             }
@@ -231,8 +225,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let _ = shutdown_tx.send(());
     tokio::time::sleep(Duration::from_millis(150)).await;
 
-    disable_raw_mode()?;
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    disable_raw_mode()?;
     terminal.show_cursor()?;
 
     Ok(())
